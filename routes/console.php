@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('payments:reconcile')->everyMinute();
+Schedule::command('pricing:sync-holidays')->weeklyOn(1, '02:00');

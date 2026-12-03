@@ -25,6 +25,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\Staff\PosController;
 use App\Http\Controllers\TicketVerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -175,6 +176,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // Create booking
     Route::post('/showtimes/{showtime}/bookings', [BookingController::class, 'store'])
+        ->middleware('throttle:5,1')
         ->name('bookings.store');
 
     // Concession selection - integrated into booking
@@ -215,12 +217,40 @@ Route::middleware(['auth', 'active'])->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| Staff Point of Sale
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('staff')
+    ->name('staff.')
+    ->middleware(['auth', 'active', 'can:use-pos'])
+    ->group(function () {
+        Route::get('/', [PosController::class, 'index'])
+            ->name('dashboard');
+
+        Route::get('/pos/showtimes/{showtime}', [PosController::class, 'showtime'])
+            ->name('pos.showtimes.show');
+
+        Route::get('/pos/showtimes/{showtime}/seat-status', [PosController::class, 'seatStatus'])
+            ->middleware('throttle:30,1')
+            ->name('pos.showtimes.seat-status');
+
+        Route::post('/pos/sales', [PosController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('pos.sales.store');
+
+        Route::get('/pos/sales/{booking}/receipt', [PosController::class, 'receipt'])
+            ->name('pos.receipt');
+    });
+
+/*
+|--------------------------------------------------------------------------
 | Ticket Check-in
 |--------------------------------------------------------------------------
 */
 
 Route::post('/tickets/{bookingCode}/check-in', [TicketVerificationController::class, 'checkIn'])
-    ->middleware(['auth', 'active', 'admin', 'can:check-tickets'])
+    ->middleware(['auth', 'active', 'admin', 'can:check-tickets', 'throttle:10,1'])
     ->name('tickets.checkin');
 
 /*
@@ -243,7 +273,7 @@ Route::prefix('admin')
                 ->name('activity-logs.index');
         });
 
-        // Services and concessions
+        // Global product catalog management
         Route::middleware('can:manage-services')->group(function () {
 
             Route::patch(
@@ -256,7 +286,10 @@ Route::prefix('admin')
                 ->parameters([
                     'concession-products' => 'concessionProduct',
                 ]);
+        });
 
+        // Orders may be scoped to a branch manager's assigned cinema.
+        Route::middleware('can:manage-concession-orders')->group(function () {
             Route::get('/concession-orders', [ConcessionOrderController::class, 'index'])
                 ->name('concession-orders.index');
 
@@ -273,6 +306,10 @@ Route::prefix('admin')
         // Cinema management
         Route::middleware('can:manage-cinema')->group(function () {
 
+            Route::get('/showtimes/available-slots', [ShowtimeController::class, 'availableSlots'])
+                ->middleware('throttle:60,1')
+                ->name('showtimes.available-slots');
+
             Route::get('/showtimes/auto', [ScheduleGeneratorController::class, 'index'])
                 ->name('showtimes.auto');
 
@@ -286,7 +323,7 @@ Route::prefix('admin')
                 ->except(['show']);
 
             Route::resource('cinemas', CinemaController::class)
-                ->except(['show']);
+                ->only(['index', 'edit', 'update']);
 
             Route::resource('rooms', RoomController::class)
                 ->except(['show']);
@@ -378,6 +415,9 @@ Route::prefix('admin')
             Route::post('/pricing', [PricingRuleController::class, 'store'])
                 ->name('pricing.store');
 
+            Route::get('/pricing/{pricingRule}/edit', [PricingRuleController::class, 'edit'])
+                ->name('pricing.edit');
+
             Route::put('/pricing/{pricingRule}', [PricingRuleController::class, 'update'])
                 ->name('pricing.update');
 
@@ -386,6 +426,9 @@ Route::prefix('admin')
 
             Route::post('/pricing/holidays', [PricingRuleController::class, 'storeHoliday'])
                 ->name('pricing.holidays.store');
+
+            Route::post('/pricing/base-prices', [PricingRuleController::class, 'updateBasePrices'])
+                ->name('pricing.base-prices');
 
             Route::delete('/pricing/holidays/{pricingHoliday}', [PricingRuleController::class, 'destroyHoliday'])
                 ->name('pricing.holidays.destroy');

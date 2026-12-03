@@ -24,10 +24,45 @@
         </div>
     @endif
 
+    <div class="card bg-dark border-secondary mb-4">
+        <div class="card-body">
+            <h2 class="h5 fw-bold mb-2">Bảng giá cơ bản theo hạng ghế</h2>
+            <p class="small text-secondary">
+                Giá này được lưu vào suất chiếu mới. Suất chiếu và vé đã tạo vẫn giữ snapshot giá cũ.
+            </p>
+            <form method="POST" action="{{ route('admin.pricing.base-prices') }}" class="row g-3">
+                @csrf
+                @foreach (['standard' => 'Ghế thường', 'vip' => 'Ghế VIP', 'couple' => 'Ghế đôi'] as $seatType => $label)
+                    <div class="col-md-4">
+                        <label class="form-label" for="base-price-{{ $seatType }}">{{ $label }} (VNĐ)</label>
+                        <input
+                            id="base-price-{{ $seatType }}"
+                            type="number"
+                            name="{{ $seatType }}"
+                            class="form-control"
+                            min="1"
+                            max="99999999.99"
+                            step="1000"
+                            value="{{ old($seatType, $basePrices[$seatType]->amount ?? config('pricing.base_prices.'.$seatType)) }}"
+                            required
+                        >
+                    </div>
+                @endforeach
+                <div class="col-12">
+                    <button class="btn btn-red" type="submit">Lưu bảng giá</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     {{-- QUẢN LÝ NGÀY LỄ --}}
     <div class="card bg-dark border-secondary mb-4">
         <div class="card-body">
             <h2 class="h5 fw-bold mb-3">Quản lý ngày lễ / Tết</h2>
+            <p class="small text-secondary">
+                Lịch công khai được đồng bộ hàng tuần; danh sách bên dưới bổ sung ngày lễ Việt Nam mà nguồn ngoài
+                chưa liệt kê và là phương án dự phòng khi API không khả dụng.
+            </p>
 
             <form method="POST" action="{{ route('admin.pricing.holidays.store') }}" class="row g-3 mb-4">
                 @csrf
@@ -141,6 +176,15 @@
                 </div>
 
                 <div class="col-md-2">
+                    <label class="form-label">Loại suất</label>
+                    <select name="is_special" class="form-select">
+                        <option value="">Mọi suất</option>
+                        <option value="1">Suất đặc biệt</option>
+                        <option value="0">Suất thường</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
                     <label class="form-label">Ưu tiên</label>
                     <input type="number" name="priority" class="form-control" value="0" min="0" max="65535" required>
                 </div>
@@ -169,17 +213,30 @@
     >
 </div>
 
-                <div class="col-md-2">
-                    <label class="form-label">Kiểu giá</label>
-                    <select name="amount_type" class="form-select">
-                        <option value="surcharge">Cộng vào giá cơ bản</option>
-                        <option value="fixed">Giá cố định</option>
+                <div class="col-md-3">
+                    <label class="form-label">Điều chỉnh</label>
+                    <select name="adjustment_type" class="form-select" required>
+                        <option value="increase_fixed">Tăng số tiền</option>
+                        <option value="decrease_fixed">Giảm số tiền</option>
+                        <option value="increase_percent">Tăng phần trăm</option>
+                        <option value="decrease_percent">Giảm phần trăm</option>
+                        <option value="fixed_price">Đặt giá cuối cùng</option>
                     </select>
                 </div>
 
-                <div class="col-md-2">
-                    <label class="form-label">Số tiền (đ)</label>
+                <div class="col-md-3">
+                    <label class="form-label">Giá trị (đ hoặc %)</label>
                     <input type="number" name="amount" class="form-control" min="0" step="1000" required>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Có hiệu lực từ</label>
+                    <input type="date" name="valid_from" class="form-control">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Có hiệu lực đến</label>
+                    <input type="date" name="valid_until" class="form-control">
                 </div>
 
                 <div class="col-md-2">
@@ -199,7 +256,8 @@
 
             <div class="small text-secondary mt-3">
                 Có thể nhập khung giờ qua đêm, ví dụ từ 22:00 đến 02:00.
-                Để trống cả hai ô giờ nếu áp dụng cả ngày.
+                Để trống cả hai ô giờ nếu áp dụng cả ngày. Quy tắc có ưu tiên cao hơn và cụ thể hơn được chọn;
+                các quy tắc không cộng dồn. Với giá phần trăm, nhập từ 0 đến 100.
             </div>
         </div>
     </div>
@@ -230,7 +288,7 @@
                             </td>
 
                             <td>
-                                {{ $rule->seat_type ?: 'Mọi ghế' }}
+                                {{ match ($rule->seat_type) { 'standard' => 'Thường', 'vip' => 'VIP', 'couple' => 'Đôi', default => 'Mọi ghế' } }}
                                 · {{ $rule->format?->name ?? 'Mọi định dạng' }}
                                 ·
                                 @switch($rule->day_type)
@@ -239,16 +297,32 @@
                                     @case('holiday') Ngày lễ / Tết @break
                                     @default Mọi ngày
                                 @endswitch
+                                · {{ $rule->is_special === null ? 'Mọi suất' : ($rule->is_special ? 'Suất đặc biệt' : 'Suất thường') }}
                             </td>
 
                             <td>
                                 {{ $rule->time_start ? substr($rule->time_start, 0, 5) : 'Cả ngày' }}
                                 {{ $rule->time_end ? '–' . substr($rule->time_end, 0, 5) : '' }}
+                                <div class="small text-secondary">
+                                    {{ $rule->valid_from?->format('d/m/Y') ?? 'Không giới hạn' }}
+                                    –
+                                    {{ $rule->valid_until?->format('d/m/Y') ?? 'Không giới hạn' }}
+                                </div>
                             </td>
 
                             <td>
-                                {{ $rule->amount_type === 'fixed' ? 'Giá cố định' : 'Phụ thu' }}
-                                {{ number_format((float) $rule->amount, 0, ',', '.') }} đ
+                                @switch($rule->adjustment_type ?? ($rule->amount_type === 'fixed' ? 'fixed_price' : 'increase_fixed'))
+                                    @case('decrease_fixed') Giảm @break
+                                    @case('increase_percent') Tăng @break
+                                    @case('decrease_percent') Giảm @break
+                                    @case('fixed_price') Giá cuối @break
+                                    @default Tăng
+                                @endswitch
+                                @if (str_ends_with($rule->adjustment_type ?? '', '_percent'))
+                                    {{ number_format((float) $rule->amount, 2, ',', '.') }}%
+                                @else
+                                    {{ number_format((float) $rule->amount, 0, ',', '.') }} đ
+                                @endif
                             </td>
 
                             <td>
@@ -256,6 +330,13 @@
                             </td>
 
                             <td class="text-nowrap">
+                                <a
+                                    href="{{ route('admin.pricing.edit', $rule) }}"
+                                    class="btn btn-sm btn-outline-light"
+                                >
+                                    Sửa
+                                </a>
+
                                 <form
                                     method="POST"
                                     action="{{ route('admin.pricing.update', $rule) }}"
@@ -268,10 +349,13 @@
                                     <input type="hidden" name="seat_type" value="{{ $rule->seat_type }}">
                                     <input type="hidden" name="format_id" value="{{ $rule->format_id }}">
                                     <input type="hidden" name="day_type" value="{{ $rule->day_type }}">
+                                    <input type="hidden" name="is_special" value="{{ $rule->is_special === null ? '' : (int) $rule->is_special }}">
                                     <input type="hidden" name="time_start" value="{{ $rule->time_start ? substr($rule->time_start, 0, 5) : '' }}">
                                     <input type="hidden" name="time_end" value="{{ $rule->time_end ? substr($rule->time_end, 0, 5) : '' }}">
-                                    <input type="hidden" name="amount_type" value="{{ $rule->amount_type }}">
+                                    <input type="hidden" name="adjustment_type" value="{{ $rule->adjustment_type ?? ($rule->amount_type === 'fixed' ? 'fixed_price' : 'increase_fixed') }}">
                                     <input type="hidden" name="amount" value="{{ $rule->amount }}">
+                                    <input type="hidden" name="valid_from" value="{{ $rule->valid_from?->format('Y-m-d') }}">
+                                    <input type="hidden" name="valid_until" value="{{ $rule->valid_until?->format('Y-m-d') }}">
                                     <input type="hidden" name="priority" value="{{ $rule->priority }}">
                                     <input type="hidden" name="is_active" value="{{ $rule->is_active ? 0 : 1 }}">
 

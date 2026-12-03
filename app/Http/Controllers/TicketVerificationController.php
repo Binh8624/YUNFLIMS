@@ -19,10 +19,6 @@ class TicketVerificationController extends Controller
             ->where('payment_status', 'paid')
             ->firstOrFail();
 
-        if (($booking->ticket_status ?? 'available') === 'used') {
-            abort(410, 'Vé đã được quét và sử dụng.');
-        }
-
         return view('tickets.verify', compact('booking'));
     }
 

@@ -42,6 +42,15 @@
             </div>
 
             <div class="mb-3">
+                <label for="register-phone" class="form-label">Số điện thoại (không bắt buộc)</label>
+                <input id="register-phone" type="tel" name="phone"
+                       class="form-control"
+                       value="{{ old('phone') }}"
+                       maxlength="30"
+                       autocomplete="tel">
+            </div>
+
+            <div class="mb-3">
                 <label for="register-password" class="form-label">Mật khẩu</label>
                 <input id="register-password" type="password" name="password"
                        class="form-control" required

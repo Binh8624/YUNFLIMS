@@ -25,12 +25,14 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+().\s-]+$/'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
             'password' => Hash::make($validated['password']),
             'role' => 'customer',
             'member_tier' => 'new',
@@ -95,6 +97,10 @@ class AuthController extends Controller
                     'response_status' => 302,
                 ]);
 
+                if (Auth::user()->role === User::ROLE_TICKET_SELLER) {
+                    return redirect()->intended(route('staff.dashboard'));
+                }
+
                 return redirect()->intended(route('admin.dashboard'));
             }
 
@@ -129,6 +135,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+().\s-]+$/'],
         ]);
 
         if (strtolower($validated['email']) !== strtolower($user->email)) {
@@ -136,6 +143,7 @@ class AuthController extends Controller
         }
         $user->name = $validated['name'];
         $user->email = $validated['email'];
+        $user->phone = $validated['phone'] ?? null;
         if (isset($validated['email_verified_at'])) {
             $user->email_verified_at = null;
         }

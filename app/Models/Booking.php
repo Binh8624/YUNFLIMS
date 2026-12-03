@@ -9,9 +9,12 @@ use Illuminate\Support\Str;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 class Booking extends Model
 {
+    public const MAX_ACTIVE_HOLDS_PER_USER = 3;
+
     protected $fillable = [
         'user_id',
         'showtime_id',
@@ -65,33 +68,58 @@ class Booking extends Model
 
     public static function releaseExpiredHolds(): int
     {
-        $expiredIds = self::where('status', 'pending')
-            ->whereNotNull('hold_expires_at')
-            ->where('hold_expires_at', '<=', now())
-            ->pluck('id');
+        return DB::transaction(function () {
+            $expiredBookings = self::query()
+                ->where('status', 'pending')
+                ->whereNotNull('hold_expires_at')
+                ->where('hold_expires_at', '<=', now())
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        if ($expiredIds->isEmpty()) {
-            return 0;
-        }
+            if ($expiredBookings->isEmpty()) {
+                return 0;
+            }
 
-        self::whereIn('id', $expiredIds)->update([
-            'status' => 'cancelled',
-            'payment_status' => 'timeout',
-        ]);
-        Payment::whereIn('booking_id', $expiredIds)
-            ->where('status', Payment::STATUS_PENDING)
-            ->update(['status' => Payment::STATUS_TIMEOUT]);
-        BookingSeat::whereIn('booking_id', $expiredIds)
-            ->whereNull('released_at')
-            ->update(['released_at' => now()]);
-        \App\Models\ConcessionOrder::whereIn('booking_id', $expiredIds)
-            ->whereIn('payment_status', ['pending', 'unpaid'])
-            ->update([
+            $pendingPaymentBookingIds = Payment::query()
+                ->whereIn('booking_id', $expiredBookings->modelKeys())
+                ->where('status', Payment::STATUS_PENDING)
+                ->pluck('booking_id')
+                ->map(fn ($bookingId) => (int) $bookingId)
+                ->all();
+
+            $expiredIds = $expiredBookings
+                ->reject(fn (Booking $booking) => in_array(
+                    (int) $booking->id,
+                    $pendingPaymentBookingIds,
+                    true
+                ))
+                ->modelKeys();
+
+            if ($expiredIds === []) {
+                return 0;
+            }
+
+            self::whereIn('id', $expiredIds)->update([
                 'status' => 'cancelled',
-                'payment_status' => 'cancelled',
+                'payment_status' => 'timeout',
+                'ticket_status' => 'cancelled',
             ]);
+            Payment::whereIn('booking_id', $expiredIds)
+                ->where('status', Payment::STATUS_PENDING)
+                ->update(['status' => Payment::STATUS_TIMEOUT]);
+            BookingSeat::whereIn('booking_id', $expiredIds)
+                ->whereNull('released_at')
+                ->update(['released_at' => now()]);
+            \App\Models\ConcessionOrder::whereIn('booking_id', $expiredIds)
+                ->whereIn('payment_status', ['pending', 'unpaid'])
+                ->update([
+                    'status' => 'cancelled',
+                    'payment_status' => 'cancelled',
+                ]);
 
-        return $expiredIds->count();
+            return count($expiredIds);
+        }, 3);
     }
 
     public function user(): BelongsTo

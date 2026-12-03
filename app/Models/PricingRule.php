@@ -10,12 +10,19 @@ class PricingRule extends Model
     protected $fillable = [
         'name', 'seat_type', 'format_id', 'day_type',
         'time_start', 'time_end', 'amount_type', 'amount',
+        'adjustment_type', 'is_special', 'valid_from', 'valid_until',
         'priority', 'is_active',
     ];
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'is_active' => 'boolean'];
+        return [
+            'amount' => 'decimal:2',
+            'is_active' => 'boolean',
+            'is_special' => 'boolean',
+            'valid_from' => 'date',
+            'valid_until' => 'date',
+        ];
     }
 
     public function format(): BelongsTo

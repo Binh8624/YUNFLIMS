@@ -13,11 +13,13 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Tests\Concerns\CreatesTestBooking;
 use Tests\TestCase;
 
 class BookingSeatValidationTest extends TestCase
 {
     use DatabaseTransactions;
+    use CreatesTestBooking;
 
     public function test_seat_selector_shows_the_price_for_each_seat_type(): void
     {
@@ -234,5 +236,34 @@ class BookingSeatValidationTest extends TestCase
             'payment_status' => 'paid',
             'total_amount' => 80000,
         ]);
+    }
+
+    public function test_customer_cannot_exceed_the_active_hold_limit(): void
+    {
+        $existingBooking = $this->makeBooking();
+        $user = $existingBooking->user;
+        $showtime = $existingBooking->showtime;
+
+        foreach (range(1, Booking::MAX_ACTIVE_HOLDS_PER_USER - 1) as $index) {
+            Booking::create([
+                'user_id' => $user->id,
+                'showtime_id' => $showtime->id,
+                'booking_code' => Booking::generateBookingCode(),
+                'total_amount' => 0,
+                'status' => 'pending',
+                'payment_status' => 'pending',
+                'hold_expires_at' => now()->addMinutes(5),
+                'qr_code' => Booking::generateQrSvg('YF-HOLD-LIMIT-'.$index),
+                'ticket_status' => 'available',
+            ]);
+        }
+
+        $seat = Seat::where('room_id', $showtime->room_id)
+            ->where('seat_number', 3)
+            ->firstOrFail();
+
+        $this->actingAs($user)
+            ->post(route('bookings.store', $showtime), ['seats' => [$seat->id]])
+            ->assertSessionHasErrors('seats');
     }
 }

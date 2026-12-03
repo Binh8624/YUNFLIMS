@@ -27,6 +27,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'phone',
         'password',
         'role',
         'is_active',
@@ -168,9 +169,11 @@ class User extends Authenticatable
                 'manage_users',
                 'check_tickets',
                 'manage_services',
+                'manage_concession_orders',
                 'manage_promotions',
                 'manage_members',
                 'manage_gift_cards',
+                'pos',
             ],
             self::ROLE_ADMIN => [
                 'access_admin',
@@ -182,27 +185,28 @@ class User extends Authenticatable
                 'manage_users',
                 'check_tickets',
                 'manage_services',
+                'manage_concession_orders',
                 'manage_promotions',
                 'manage_members',
                 'manage_gift_cards',
+                'pos',
             ],
-self::ROLE_BRANCH_MANAGER => [
+            self::ROLE_BRANCH_MANAGER => [
                 'access_admin',
                 'manage_cinema',
                 'manage_bookings',
                 'manage_payments',
                 'manage_reports',
                 'check_tickets',
-                'manage_services',
+                'manage_concession_orders',
                 'manage_gift_cards',
+                'pos',
             ],
 
             self::ROLE_TICKET_SELLER => [
                 'access_admin',
                 'manage_bookings',
-                'manage_payments',
-                'check_tickets',
-                'manage_gift_cards',
+                'pos',
             ],
 
             self::ROLE_TICKET_CHECKER => [

@@ -18,9 +18,18 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        if (! $request->user()->canManageCinema(null)) {
-            $request->merge(['cinema_id' => $request->user()->cinema_id]);
+        $user = $request->user();
+        if (! $user->hasPermission('manage_reports')) {
+            return $user->hasPermission('manage_bookings')
+                ? redirect()->route('admin.bookings.index')
+                : redirect()->route('home');
         }
+
+        if (! $user->canManageCinema(null)) {
+            abort_unless($user->cinema_id, 403);
+            $request->merge(['cinema_id' => $user->cinema_id]);
+        }
+
         $filters = $request->validate([
             'period' => ['nullable', 'in:today,7d,30d,month,custom'],
             'from' => ['nullable', 'date', 'required_if:period,custom'],
@@ -132,9 +141,19 @@ class DashboardController extends Controller
                     fn ($room) => $room->where('cinema_id', $cinemaId)
                 ))
                 ->count(),
-            'movies_now_showing' => Movie::where('status', 'now_showing')->count(),
+            'movies_now_showing' => Movie::where('status', 'now_showing')
+                ->when($cinemaId, fn ($query) => $query->whereHas(
+                    'showtimes.room',
+                    fn ($room) => $room->where('cinema_id', $cinemaId)
+                ))
+                ->count(),
             'showtimes_today' => $todayShowtimes->count(),
-            'customers' => User::where('role', 'customer')->count(),
+            'customers' => User::where('role', 'customer')
+                ->when($cinemaId, fn ($query) => $query->whereHas(
+                    'bookings.showtime.room',
+                    fn ($room) => $room->where('cinema_id', $cinemaId)
+                ))
+                ->count(),
             'occupancy' => $seatCapacityToday > 0
                 ? min(100, round($occupiedSeatsToday / $seatCapacityToday * 100, 1))
                 : 0,
@@ -144,6 +163,10 @@ class DashboardController extends Controller
         ];
 
         $recentBookings = Booking::with(['user', 'showtime.movie', 'showtime.room.cinema'])
+            ->when($cinemaId, fn ($query) => $query->whereHas(
+                'showtime.room',
+                fn ($room) => $room->where('cinema_id', $cinemaId)
+            ))
             ->latest()
             ->limit(8)
             ->get();
@@ -151,8 +174,14 @@ class DashboardController extends Controller
         $upcomingShowtimes = $todayShowtimes
             ->filter(fn ($showtime) => $showtime->starts_at->isFuture())
             ->take(6);
-        $roomsWithoutSeats = Room::where('is_active', true)->whereDoesntHave('seats')->count();
-        $cinemas = Cinema::where('is_active', true)->orderBy('name')->get();
+        $roomsWithoutSeats = Room::where('is_active', true)
+            ->whereDoesntHave('seats')
+            ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId))
+            ->count();
+        $cinemas = Cinema::where('is_active', true)
+            ->when($cinemaId, fn ($query) => $query->whereKey($cinemaId))
+            ->orderBy('name')
+            ->get();
 
         return view('admin.dashboard', compact(
             'stats',

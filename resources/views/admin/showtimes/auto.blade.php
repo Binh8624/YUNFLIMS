@@ -103,47 +103,20 @@
                     >
                 </div>
 
-                {{-- Giá vé --}}
-                <div class="col-md-4">
-                    <label class="form-label">Giá ghế thường (VNĐ)</label>
-                    <input
-                        type="number"
-                        name="price"
-                        value="{{ old('price', 80000) }}"
-                        min="0"
-                        max="99999999.99"
-                        step="1000"
-                        class="form-control"
-                        required
-                    >
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Giá ghế VIP (VNĐ)</label>
-                    <input
-                        type="number"
-                        name="vip_price"
-                        value="{{ old('vip_price', 100000) }}"
-                        min="0"
-                        max="99999999.99"
-                        step="1000"
-                        class="form-control"
-                        required
-                    >
-                </div>
-
-                <div class="col-md-4">
-                    <label class="form-label">Giá ghế đôi (VNĐ)</label>
-                    <input
-                        type="number"
-                        name="couple_price"
-                        value="{{ old('couple_price', 160000) }}"
-                        min="0"
-                        max="99999999.99"
-                        step="1000"
-                        class="form-control"
-                        required
-                    >
+                <div class="col-12">
+                    <div class="form-check">
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            name="is_special"
+                            id="auto-is-special"
+                            value="1"
+                            @checked(old('is_special'))
+                        >
+                        <label class="form-check-label" for="auto-is-special">
+                            Đánh dấu các suất được tạo là suất chiếu đặc biệt
+                        </label>
+                    </div>
                 </div>
 
                 {{-- Tự động phân phòng --}}
@@ -346,10 +319,7 @@
                         'movie_id',
                         'format_id',
                         'starts_on',
-                        'ends_on',
-                        'price',
-                        'vip_price',
-                        'couple_price'
+                        'ends_on'
                     ] as $field)
                         <input
                             type="hidden"
@@ -357,6 +327,9 @@
                             value="{{ old($field) }}"
                         >
                     @endforeach
+                    @if (old('is_special'))
+                        <input type="hidden" name="is_special" value="1">
+                    @endif
 
                     @if (old('auto_allocate'))
                         <input

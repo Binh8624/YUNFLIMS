@@ -23,7 +23,7 @@
         <div class="mb-3">
             <label class="form-label">Phim *</label>
 
-            <select name="movie_id" class="form-select" required>
+            <select name="movie_id" id="movie_id" class="form-select" required>
                 @foreach ($movies as $movie)
                     <option
                         value="{{ $movie->id }}"
@@ -40,7 +40,7 @@
         <div class="mb-3">
             <label class="form-label">Rạp và phòng chiếu *</label>
 
-            <select name="room_id" class="form-select" required>
+            <select name="room_id" id="room_id" class="form-select" required>
                 @foreach ($rooms as $room)
                     <option
                         value="{{ $room->id }}"
@@ -59,7 +59,7 @@
         <div class="mb-3">
             <label class="form-label">Định dạng *</label>
 
-            <select name="format_id" class="form-select" required>
+            <select name="format_id" id="format_id" class="form-select" required>
                 @foreach ($formats as $format)
                     <option
                         value="{{ $format->id }}"
@@ -91,16 +91,10 @@
             </div>
 
             <div class="col-md-6">
-                <label for="starts_time" class="form-label">Giờ bắt đầu *</label>
-
-                <input
-                    type="time"
-                    id="starts_time"
-                    name="starts_time"
-                    class="form-control"
-                    value="{{ old('starts_time', $showtime->starts_at->format('H:i')) }}"
-                    required
-                >
+                @include('admin.showtimes._slot-selector', [
+                    'ignoreShowtimeId' => $showtime->id,
+                    'selectedTime' => old('starts_time', $showtime->starts_at->format('H:i')),
+                ])
             </div>
         </div>
 
@@ -118,54 +112,18 @@
             >
         </div>
 
-        <div class="row g-3 mt-1 mb-3">
-            <div class="col-md-4">
-                <label for="price" class="form-label">Giá ghế thường (VNĐ) *</label>
-
-                <input
-                    type="number"
-                    id="price"
-                    name="price"
-                    class="form-control"
-                    min="0"
-                    max="99999999.99"
-                    step="1000"
-                    value="{{ old('price', $showtime->price) }}"
-                    required
-                >
-            </div>
-
-            <div class="col-md-4">
-                <label for="vip_price" class="form-label">Giá ghế VIP (VNĐ) *</label>
-
-                <input
-                    type="number"
-                    id="vip_price"
-                    name="vip_price"
-                    class="form-control"
-                    min="0"
-                    max="99999999.99"
-                    step="1000"
-                    value="{{ old('vip_price', $showtime->vip_price ?? $showtime->price) }}"
-                    required
-                >
-            </div>
-
-            <div class="col-md-4">
-                <label for="couple_price" class="form-label">Giá ghế đôi (VNĐ) *</label>
-
-                <input
-                    type="number"
-                    id="couple_price"
-                    name="couple_price"
-                    class="form-control"
-                    min="0"
-                    max="99999999.99"
-                    step="1000"
-                    value="{{ old('couple_price', $showtime->couple_price ?? $showtime->price) }}"
-                    required
-                >
-            </div>
+        <div class="form-check my-3">
+            <input
+                class="form-check-input"
+                type="checkbox"
+                name="is_special"
+                id="is_special"
+                value="1"
+                @checked(old('is_special', $showtime->is_special))
+            >
+            <label class="form-check-label" for="is_special">
+                Suất chiếu đặc biệt
+            </label>
         </div>
 
         <div class="mb-4">

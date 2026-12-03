@@ -144,16 +144,10 @@
             </div>
 
             <div class="col-md-6">
-                <label for="starts_time" class="form-label">Giờ bắt đầu *</label>
-
-                <input
-                    type="time"
-                    id="starts_time"
-                    name="starts_time"
-                    class="form-control"
-                    value="{{ old('starts_time') }}"
-                    required
-                >
+                @include('admin.showtimes._slot-selector', [
+                    'ignoreShowtimeId' => null,
+                    'selectedTime' => old('starts_time'),
+                ])
             </div>
         </div>
 
@@ -171,61 +165,18 @@
             >
         </div>
 
-        {{-- Giá vé --}}
-        <div class="row g-3 mt-1 mb-3">
-            <div class="col-md-4">
-                <label for="price" class="form-label">
-                    Giá ghế thường (VNĐ) *
-                </label>
-
-                <input
-                    type="number"
-                    id="price"
-                    name="price"
-                    class="form-control"
-                    min="0"
-                    max="99999999.99"
-                    step="1000"
-                    value="{{ old('price', 80000) }}"
-                    required
-                >
-            </div>
-
-            <div class="col-md-4">
-                <label for="vip_price" class="form-label">
-                    Giá ghế VIP (VNĐ) *
-                </label>
-
-                <input
-                    type="number"
-                    id="vip_price"
-                    name="vip_price"
-                    class="form-control"
-                    min="0"
-                    max="99999999.99"
-                    step="1000"
-                    value="{{ old('vip_price', 100000) }}"
-                    required
-                >
-            </div>
-
-            <div class="col-md-4">
-                <label for="couple_price" class="form-label">
-                    Giá ghế đôi (VNĐ) *
-                </label>
-
-                <input
-                    type="number"
-                    id="couple_price"
-                    name="couple_price"
-                    class="form-control"
-                    min="0"
-                    max="99999999.99"
-                    step="1000"
-                    value="{{ old('couple_price', 160000) }}"
-                    required
-                >
-            </div>
+        <div class="form-check my-3">
+            <input
+                class="form-check-input"
+                type="checkbox"
+                name="is_special"
+                id="is_special"
+                value="1"
+                @checked(old('is_special'))
+            >
+            <label class="form-check-label" for="is_special">
+                Suất chiếu đặc biệt
+            </label>
         </div>
 
         {{-- Trạng thái --}}

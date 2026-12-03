@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Cinema;
 use App\Models\Format;
 use App\Models\Movie;
+use App\Models\PricingBasePrice;
 use App\Models\Room;
 use App\Models\Showtime;
 use App\Models\User;
@@ -65,9 +66,6 @@ class ScheduleManagementTest extends TestCase
             'starts_on' => $startDate,
             'ends_on' => $startDate,
             'times' => ['09:00', '10:00'],
-            'price' => 80000,
-            'vip_price' => 100000,
-            'couple_price' => 160000,
         ];
 
         $this->actingAs($admin)
@@ -116,9 +114,6 @@ class ScheduleManagementTest extends TestCase
             'starts_on' => $startDate,
             'ends_on' => $startDate,
             'times' => ['18:00'],
-            'price' => 80000,
-            'vip_price' => 100000,
-            'couple_price' => 160000,
         ];
 
         $this->actingAs($admin)
@@ -133,6 +128,75 @@ class ScheduleManagementTest extends TestCase
                 ->pluck('room_id')
                 ->all()
         );
+    }
+
+    public function test_manual_showtime_uses_configured_base_prices_and_special_flag(): void
+    {
+        $admin = $this->admin();
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $cinema = $this->cinema();
+        $room = $this->room($cinema, $format);
+        $movie = $this->movie($format);
+
+        $movie->formats()->sync([$format->id]);
+        $room->formats()->sync([$format->id]);
+        PricingBasePrice::query()->updateOrCreate(
+            ['seat_type' => 'standard'],
+            ['amount' => 83000]
+        );
+        PricingBasePrice::query()->updateOrCreate(
+            ['seat_type' => 'vip'],
+            ['amount' => 105000]
+        );
+        PricingBasePrice::query()->updateOrCreate(
+            ['seat_type' => 'couple'],
+            ['amount' => 170000]
+        );
+
+        $this->actingAs($admin)
+            ->post(route('admin.showtimes.store'), [
+                'movie_id' => $movie->id,
+                'room_id' => $room->id,
+                'format_id' => $format->id,
+                'starts_on' => Carbon::tomorrow()->toDateString(),
+                'starts_time' => '18:00',
+                'status' => 'scheduled',
+                'is_special' => 1,
+                'price' => 1,
+                'vip_price' => 1,
+                'couple_price' => 1,
+            ])
+            ->assertRedirect(route('admin.showtimes.index'));
+
+        $showtime = Showtime::where('movie_id', $movie->id)->firstOrFail();
+        $this->assertSame('83000.00', $showtime->price);
+        $this->assertSame('105000.00', $showtime->vip_price);
+        $this->assertSame('170000.00', $showtime->couple_price);
+        $this->assertTrue($showtime->is_special);
+    }
+
+    public function test_manual_showtime_slots_exclude_conflicts_and_respect_cleanup_time(): void
+    {
+        $admin = $this->admin();
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $cinema = $this->cinema();
+        $room = $this->room($cinema, $format);
+        $movie = $this->movie($format);
+        $movie->formats()->sync([$format->id]);
+        $room->formats()->sync([$format->id]);
+        $date = Carbon::tomorrow()->toDateString();
+        $this->showtime($movie, $room, Carbon::parse($date.' 09:00'));
+
+        $this->actingAs($admin)
+            ->getJson(route('admin.showtimes.available-slots', [
+                'movie_id' => $movie->id,
+                'room_id' => $room->id,
+                'format_id' => $format->id,
+                'date' => $date,
+            ]))
+            ->assertOk()
+            ->assertJsonMissing(['time' => '08:00'])
+            ->assertJsonFragment(['time' => '10:45', 'end_time' => '12:15']);
     }
 
     private function admin(): User

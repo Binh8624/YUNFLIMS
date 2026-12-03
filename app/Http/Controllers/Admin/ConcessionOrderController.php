@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ConcessionOrder;
 use App\Models\ConcessionProduct;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,7 +14,13 @@ class ConcessionOrderController extends Controller
 {
     public function index(Request $request)
     {
-        $query = ConcessionOrder::with('user');
+        $query = ConcessionOrder::with('user')
+            ->when(! $request->user()->canManageCinema(null), function ($query) use ($request) {
+                abort_unless($request->user()->cinema_id, 403);
+
+                $query->whereHas('booking.showtime.room', fn ($room) => $room
+                    ->where('cinema_id', $request->user()->cinema_id));
+            });
 
         if ($request->filled('q')) {
             $keyword = $request->q;
@@ -45,6 +52,7 @@ class ConcessionOrderController extends Controller
 
     public function show(ConcessionOrder $concessionOrder)
     {
+        $this->authorizeCinemaScope($concessionOrder, request()->user());
         $concessionOrder->load(['user', 'items.product']);
 
         return view('admin.concession-orders.show', compact('concessionOrder'));
@@ -52,6 +60,7 @@ class ConcessionOrderController extends Controller
 
     public function updateStatus(Request $request, ConcessionOrder $concessionOrder)
     {
+        $this->authorizeCinemaScope($concessionOrder, $request->user());
         $data = $request->validate([
             'status' => [
                 'required',
@@ -112,6 +121,7 @@ class ConcessionOrderController extends Controller
         Request $request,
         ConcessionOrder $concessionOrder
     ) {
+        $this->authorizeCinemaScope($concessionOrder, $request->user());
         $data = $request->validate([
             'payment_status' => ['required', 'in:pending,paid,refunded'],
             'payment_reference' => ['nullable', 'string', 'max:255'],
@@ -221,5 +231,18 @@ class ConcessionOrderController extends Controller
                 $product->increment('stock_quantity', $item->quantity);
             }
         }
+    }
+
+    private function authorizeCinemaScope(ConcessionOrder $order, User $user): void
+    {
+        if ($user->canManageCinema(null)) {
+            return;
+        }
+
+        abort_unless(
+            $user->cinema_id
+                && (int) $order->booking?->showtime?->room?->cinema_id === (int) $user->cinema_id,
+            403
+        );
     }
 }

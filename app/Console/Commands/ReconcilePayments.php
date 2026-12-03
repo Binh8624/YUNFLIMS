@@ -15,12 +15,15 @@ class ReconcilePayments extends Command
 
     public function handle(PaymentService $payments): int
     {
-        $expired = Booking::releaseExpiredHolds();
-        $this->info("Đã giải phóng {$expired} đơn giữ ghế hết hạn.");
-
         $reconciled = 0;
         Payment::where('status', Payment::STATUS_PENDING)
-            ->where('created_at', '<=', now()->subMinutes(2))
+            ->where(function ($query) {
+                $query->where('created_at', '<=', now()->subMinutes(2))
+                    ->orWhereHas('booking', fn ($booking) => $booking
+                        ->where('status', 'pending')
+                        ->whereNotNull('hold_expires_at')
+                        ->where('hold_expires_at', '<=', now()));
+            })
             ->chunkById(100, function ($batch) use ($payments, &$reconciled) {
                 foreach ($batch as $payment) {
                     $payments->reconcile($payment);
@@ -29,6 +32,9 @@ class ReconcilePayments extends Command
             });
 
         $this->info("Đã đối soát {$reconciled} giao dịch pending.");
+
+        $expired = Booking::releaseExpiredHolds();
+        $this->info("Đã giải phóng {$expired} đơn giữ ghế hết hạn.");
 
         return self::SUCCESS;
     }

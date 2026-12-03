@@ -8,6 +8,7 @@ use App\Models\Movie;
 use App\Models\Room;
 use App\Models\Showtime;
 use App\Services\ShowtimeRules;
+use App\Services\TicketPriceCalculator;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -61,8 +62,9 @@ class ScheduleGeneratorController extends Controller
     public function store(Request $request)
     {
         $data = $this->validated($request);
+        $basePrices = app(TicketPriceCalculator::class)->basePrices();
 
-        $result = DB::transaction(function () use ($data) {
+        $result = DB::transaction(function () use ($data, $basePrices) {
             $rooms = $this->roomsFor($data, true);
 
             Movie::whereKey($data['movie_id'])
@@ -78,9 +80,8 @@ class ScheduleGeneratorController extends Controller
                     'format_id' => $data['format_id'],
                     'starts_at' => $candidate['starts_at'],
                     'ends_at' => $candidate['ends_at'],
-                    'price' => $data['price'],
-                    'vip_price' => $data['vip_price'],
-                    'couple_price' => $data['couple_price'],
+                    ...$basePrices,
+                    'is_special' => $data['is_special'],
                     'status' => 'scheduled',
                 ]))
                 ->all();
@@ -109,9 +110,7 @@ class ScheduleGeneratorController extends Controller
             'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
             'times' => ['required', 'array', 'min:1', 'max:8'],
             'times.*' => ['required', 'date_format:H:i', 'distinct'],
-            'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
-            'vip_price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
-            'couple_price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'is_special' => ['sometimes', 'boolean'],
         ];
 
         if (! $request->boolean('auto_allocate')) {
@@ -126,6 +125,7 @@ class ScheduleGeneratorController extends Controller
 
         $data = $request->validate($rules);
         $data['auto_allocate'] = $request->boolean('auto_allocate');
+        $data['is_special'] = $request->boolean('is_special');
 
         $days = Carbon::parse($data['starts_on'])
             ->diffInDays(Carbon::parse($data['ends_on'])) + 1;

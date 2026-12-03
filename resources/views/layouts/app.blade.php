@@ -454,7 +454,11 @@
                             <li><a class="dropdown-item" href="{{ route('profile') }}"><i class="bi bi-person me-2"></i>Hồ sơ cá nhân</a></li>
                             <li><a class="dropdown-item" href="{{ route('favorites.index') }}"><i class="bi bi-heart me-2"></i>Phim yêu thích</a></li>
                             <li><a class="dropdown-item" href="{{ route('bookings.history') }}"><i class="bi bi-ticket-perforated me-2"></i>Lịch sử đặt vé</a></li>
-                            @if (Auth::user()->isAdminStaff())
+                            @can('use-pos')
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ route('staff.dashboard') }}"><i class="bi bi-cash-register me-2"></i>Quầy bán vé</a></li>
+                            @endcan
+                            @if (Auth::user()->isAdminStaff() && Auth::user()->role !== \App\Models\User::ROLE_TICKET_SELLER)
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="{{ route('admin.dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Quản trị</a></li>
                             @endif
@@ -489,6 +493,9 @@
                 <nav class="admin-pro-nav">
                     <span class="admin-pro-nav-label">TỔNG QUAN</span>
                     <a class="admin-pro-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span></a>
+                    @can('use-pos')
+                    <a class="admin-pro-link" href="{{ route('staff.dashboard') }}"><i class="bi bi-cash-register" aria-hidden="true"></i><span>Quầy bán vé</span></a>
+                    @endcan
 
                     <span class="admin-pro-nav-label">VẬN HÀNH</span>
                     @can('manage-cinema')

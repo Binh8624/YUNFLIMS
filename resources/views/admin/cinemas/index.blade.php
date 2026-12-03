@@ -6,7 +6,6 @@
 <div class="container-fluid py-4 px-lg-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div><h1 class="h2 fw-bold mb-1">Quản lý rạp</h1><p class="text-secondary mb-0">Quản lý thông tin và trạng thái rạp chiếu.</p></div>
-        <a href="{{ route('admin.cinemas.create') }}" class="btn btn-red"><i class="bi bi-plus-lg"></i> Thêm rạp</a>
     </div>
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
     <form method="GET" class="row g-2 mb-3">
@@ -21,8 +20,7 @@
                     <tr>
                         <td>{{ $cinema->name }}</td><td>{{ $cinema->city }}</td><td>{{ $cinema->address }}</td><td>{{ $cinema->phone ?: '—' }}</td>
                         <td>{{ $cinema->rooms_count }}</td><td><span class="badge {{ $cinema->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $cinema->is_active ? 'Hoạt động' : 'Tạm ngưng' }}</span></td>
-                        <td><div class="d-flex gap-2"><a class="btn btn-sm btn-primary" href="{{ route('admin.cinemas.edit', $cinema) }}">Sửa</a>
-                            <form method="POST" action="{{ route('admin.cinemas.destroy', $cinema) }}" onsubmit="return confirm('Xóa rạp này?')">@csrf @method('DELETE')<button class="btn btn-sm btn-danger" {{ $cinema->rooms_count ? 'disabled' : '' }}>Xóa</button></form></div></td>
+                        <td><a class="btn btn-sm btn-primary" href="{{ route('admin.cinemas.edit', $cinema) }}">Sửa</a></td>
                     </tr>
                 @empty<tr><td colspan="7" class="text-center text-secondary py-4">Chưa có rạp phù hợp.</td></tr>@endforelse
             </tbody>

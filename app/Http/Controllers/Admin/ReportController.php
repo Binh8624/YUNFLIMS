@@ -17,6 +17,7 @@ class ReportController extends Controller
     public function index(Request $request)
     {
         if (! $request->user()->canManageCinema(null)) {
+            abort_unless($request->user()->cinema_id, 403);
             $request->merge(['cinema_id' => $request->user()->cinema_id]);
         }
         [$from, $to, $cinemaId] = $this->filters($request);
@@ -69,7 +70,10 @@ class ReportController extends Controller
             ->groupBy('payment_method')
             ->orderByDesc('revenue')
             ->get();
-        $cinemas = \App\Models\Cinema::where('is_active', true)->orderBy('name')->get();
+        $cinemas = \App\Models\Cinema::where('is_active', true)
+            ->when($cinemaId, fn ($query) => $query->whereKey($cinemaId))
+            ->orderBy('name')
+            ->get();
         $maxDailyRevenue = max(1, (float) $trend->max('revenue'));
 
         return view('admin.reports.index', compact(
@@ -91,6 +95,7 @@ class ReportController extends Controller
     public function export(Request $request): StreamedResponse
     {
         if (! $request->user()->canManageCinema(null)) {
+            abort_unless($request->user()->cinema_id, 403);
             $request->merge(['cinema_id' => $request->user()->cinema_id]);
         }
         [$from, $to, $cinemaId] = $this->filters($request);
