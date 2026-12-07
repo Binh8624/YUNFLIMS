@@ -183,3 +183,130 @@ Danh sách dưới đây là phạm vi dự kiến, không phải cam kết ph�
 
 - Xem xét kết quả Giai đoạn 2 và xác nhận trước khi bắt đầu hoàn thiện booking/giữ ghế.
 - Không có migration hoặc lệnh cập nhật dữ liệu nào cần chạy cho Giai đoạn 2.
+
+## 14. Cập nhật triển khai theo yêu cầu phân kỳ sáu giai đoạn
+
+Phần dưới đây là trạng thái mới nhất theo yêu cầu phân kỳ sáu giai đoạn; các mục 11–13 phía trên là nhật ký của đợt làm việc trước.
+
+### Giai đoạn 1 — Khảo sát source
+
+- Đã rà soát routes, controllers, models, migrations, services, middleware, policies, views, JavaScript và cấu hình dự án trước khi sửa code.
+- Xác nhận dự án dùng Laravel 12, PHP 8.2, MySQL, Blade; hiện có 114 web routes, chưa có API/POS riêng và locale mặc định vẫn là English.
+- Các khoảng trống chính: phân quyền và báo cáo theo chi nhánh chưa đầy đủ; thiếu nghiệp vụ POS/ca làm; quản lý trạng thái vé phim và vé đồ ăn chưa độc lập; cấu hình giá và luồng lịch chiếu chưa đáp ứng toàn bộ yêu cầu; một số luồng giao diện/validation chưa Việt hóa.
+- Không đọc hoặc thay đổi dữ liệu production trong giai đoạn khảo sát.
+
+### Giai đoạn 2 — Nền tảng booking, ghế và phân quyền
+
+- Giới hạn quyền nhân viên bán vé: không quản lý thanh toán, không soát vé; bổ sung quyền riêng cho quản lý đơn concession. Dashboard, báo cáo và đơn concession có booking được giới hạn theo rạp được giao; dashboard của vai trò không có quyền được chuyển hướng an toàn. Đơn concession độc lập chưa có liên kết rạp, cần xử lý cùng POS.
+- Booking mới bị giới hạn tối đa ba hold đang hoạt động trên mỗi tài khoản và được throttle. Luồng tạo booking thống nhất thứ tự khóa tài khoản → phòng → phim → suất chiếu → ghế.
+- Job đối soát giao dịch pending trước khi dọn booking hết hạn. Việc giải phóng khóa booking trước, sau đó đọc trạng thái payment; đơn còn payment pending được giữ nguyên ghế để tránh mất đơn đã thanh toán muộn.
+- Không sửa migration, không chạy migration và không cập nhật database.
+
+### Giai đoạn 3 — Admin (đang thực hiện, chưa hoàn tất)
+
+- Bỏ route và nút tạo/xóa rạp. Ngừng hoạt động yêu cầu lý do và xác nhận, hiển thị cảnh báo lịch chiếu/vé đã thanh toán, lưu thông tin audit; vé đã mua không bị vô hiệu hóa.
+- Chặn thay đổi sơ đồ ghế khi phòng có lịch chiếu trong ngày; khóa phòng trước ghế.
+- Suất chiếu thủ công/generator dùng giá cấu hình ở backend, hỗ trợ suất đặc biệt, kiểm tra khung giờ trống theo thời lượng + 15 phút dọn phòng và không nhận giá do form gửi lên. Danh sách slot đang giả định giờ bắt đầu 08:00–23:00, bước 15 phút; cần xác nhận giờ hoạt động thực tế của rạp.
+- Bổ sung cấu hình giá nền theo loại ghế và quy tắc tăng/giảm theo số tiền hoặc phần trăm, giá cố định, áp dụng suất đặc biệt/ngày, ngày hiệu lực và ưu tiên. `BookingSeat.price` tiếp tục lưu snapshot cho đơn.
+- Tích hợp lịch ngày lễ Nager.Date qua Scheduler hàng tuần, cache theo năm 14 ngày; luồng tính giá chỉ đọc cache và ngày Admin đã lưu, không gọi mạng trong transaction bán/đặt vé. Khi API lỗi dùng danh sách ngày lễ Admin đã lưu. Ngày trong tuần/cuối tuần xác định cục bộ bằng Carbon. API VN hiện không liệt kê Tết Nguyên Đán, nên Admin cần bổ sung ngày thiếu.
+- Tìm đơn theo mã/tên/email/điện thoại, giữ bộ lọc khi quay lại; form hủy đơn không cho hủy trực tiếp khi có payment pending.
+- Scheduler đối soát payment cũ trước khi giải phóng hold; payment còn pending giữ ghế, payment xác nhận muộn vẫn giữ đơn và ghế. Thêm test cho hold hết hạn, giao dịch pending và VNPay xác nhận thành công; các test DB chưa chạy được trong sandbox.
+- Thêm migration bổ sung cho giá/suất đặc biệt và số điện thoại người dùng. Chưa chạy migration trên bất kỳ database nào.
+
+### Sửa lỗi liên quan ngoài thứ tự giai đoạn
+
+- Check-in vé đã dùng không còn redirect sang trang HTTP 410; route check-in được throttle và vẫn kiểm tra quyền `check-tickets`. Việc tách trạng thái/QR vé phim và vé đồ ăn, lưu nhân viên-thời gian soát, cùng giao diện quét vẫn chưa hoàn thành.
+
+### File thay đổi trong đợt này
+
+- Booking và quyền: `app/Http/Controllers/BookingController.php`, `app/Models/Booking.php`, `app/Models/User.php`, `app/Providers/AppServiceProvider.php`, `routes/web.php`.
+- Lịch/giá/đơn Admin: `app/Services/ShowtimeAvailabilityService.php`, `app/Services/TicketPriceCalculator.php`, `app/Http/Controllers/Admin/ShowtimeController.php`, `app/Http/Controllers/Admin/ScheduleGeneratorController.php`, `app/Http/Controllers/Admin/PricingRuleController.php`, `app/Http/Controllers/Admin/BookingController.php`, `app/Models/PricingBasePrice.php`, `app/Models/PricingRule.php`, `app/Models/Showtime.php`, `config/pricing.php`.
+- Lịch ngày lễ: `app/Services/PricingHolidayCalendar.php`, `app/Console/Commands/SyncPricingHolidays.php`, `config/services.php`, `routes/console.php`, `resources/views/admin/pricing/index.blade.php`.
+- Migration và giao diện liên quan: `database/migrations/2026_12_03_000001_add_special_showtimes_and_pricing_configuration.php`, `database/migrations/2026_12_03_000002_add_phone_to_users_table.php`, `resources/views/admin/showtimes/`, `resources/views/admin/pricing/`, `resources/views/admin/bookings/`.
+- Admin/chi nhánh/rạp/ghế: `app/Http/Controllers/Admin/CinemaController.php`, `app/Http/Controllers/Admin/ConcessionOrderController.php`, `app/Http/Controllers/Admin/DashboardController.php`, `app/Http/Controllers/Admin/ReportController.php`, `app/Http/Controllers/Admin/SeatController.php`, `resources/views/admin/cinemas/form.blade.php`, `resources/views/admin/cinemas/index.blade.php`.
+- Check-in và kiểm thử: `app/Http/Controllers/TicketVerificationController.php`, `tests/Feature/AdminAuthorizationTest.php`, `tests/Feature/AdminBookingSearchTest.php`, `tests/Feature/BookingSeatValidationTest.php`, `tests/Feature/ReconcilePaymentsTest.php`, `tests/Feature/ScheduleManagementTest.php`, `tests/Feature/TicketPricingRulesTest.php`, `tests/Unit/ShowtimeAndPricingRulesTest.php`, `tests/Unit/StaffPermissionTest.php`.
+- Báo cáo: `docs/YUNFLIMS_AUDIT.md`.
+
+### Kiểm thử và an toàn dữ liệu
+
+- Kết quả kiểm thử trước đợt cập nhật hiện tại: **14 unit tests, 38 assertions** và **6 AdminAuthorization tests, 9 assertions** đã qua.
+- Lần xác minh hiện tại: PHP lint cho các file vừa sửa và `git diff --check` đạt; Pint `--test` cho service ngày lễ và test liên quan đạt. Các regression tests hết hạn/đối soát và hai test lịch ngày lễ đã được thêm nhưng chưa thực thi: PHPUnit báo không mở được `vendor/autoload.php`; cần môi trường cho phép đọc dependency này để chạy lại.
+- Các test cần database chưa được xác minh. Chỉ chạy với `yunflims_test`; không dùng production và không chạy migration/reset để thử.
+- Không thêm migration, không chạy migration, seeder, truncate, reset hoặc lệnh ghi dữ liệu. Chưa xác nhận được các kiểm thử tích hợp/concurrency trên MySQL.
+
+### Công việc còn lại
+
+- Xác minh test DB khi môi trường cho phép; xác nhận giờ hoạt động thực tế thay cho giả định 08:00–23:00 và hoàn thiện dữ liệu ngày lễ Việt Nam đầy đủ (nguồn Nager.Date không liệt kê Tết Nguyên Đán, hiện cần Admin nhập bổ sung).
+- Hoàn thiện chính sách payment theo quyết định đã thống nhất: không tạo payment online mới nhưng giữ callback/reconciliation cho giao dịch pending cũ.
+- Xây dựng POS, bán combo độc lập, dữ liệu rạp gắn đơn, quyền nhân viên, mở/đóng ca, tra cứu/in vé và báo cáo ca.
+- Tách QR và check-in vé phim/đồ ăn, chống quét lại, lưu người/thời gian soát và xử lý các trạng thái kết quả.
+- Hoàn thiện Việt hóa, giao diện responsive, validation, logging/audit liên quan và chạy test database riêng khi sandbox cho phép.
+- Chưa có giai đoạn nào được tuyên bố hoàn tất ngoài các phần được nêu rõ ở trên.
+
+## 15. Tiến độ tiếp theo — ngày lễ và POS tại quầy
+
+### Admin — tiếp tục Giai đoạn 3
+
+- Thêm dịch vụ đồng bộ ngày lễ Nager.Date cho Việt Nam, cache theo năm và command `pricing:sync-holidays` chạy hàng tuần. Luồng tính giá chỉ đọc cache/ngày Admin đã cấu hình; lỗi API được log và không chặn bán vé. Carbon xác định cuối tuần độc lập với API.
+- Nguồn Nager.Date không đầy đủ ngày nghỉ Tết Việt Nam; Admin vẫn phải nhập/bổ sung ngày thiếu. Chưa xác nhận giờ hoạt động thực tế thay cho giả định 08:00–23:00.
+- Các thay đổi Admin trước đó vẫn chưa được xác minh bằng PHPUnit hoặc trên database test. Hai migration giá/suất đặc biệt và số điện thoại vẫn chưa chạy.
+
+### POS — Giai đoạn 4, mới triển khai một phần
+
+- Thêm dashboard/quầy riêng và route backend được bảo vệ bằng `auth`, trạng thái tài khoản và quyền `use-pos`. Nhân viên bán vé chỉ thao tác rạp được giao; nhân viên soát vé không vào được POS.
+- Có danh sách suất tương lai, chọn nhiều ghế, trạng thái ghế được làm mới định kỳ, bảng giá lấy từ service phía máy chủ, chọn combo và phiếu in. POST bán tiền mặt tạo booking xác nhận, lưu snapshot giá từng ghế, giảm kho combo trong transaction và không tạo Payment trực tuyến/mock.
+- Trong transaction, khóa phòng → phim → suất chiếu → ghế → sản phẩm; kiểm tra lại rạp, trạng thái suất, ghế, tồn kho và Single Seat Rule. Migration hiện có cho `active_seat_key` chưa chạy; test đồng thời trên MySQL chưa được xác nhận.
+- Chưa có bán combo độc lập, tra cứu/hủy đơn nhân viên, ca làm/báo cáo ca, vé riêng với QR token riêng cho từng vé, trạng thái check-in độc lập theo từng vé, hoặc quét camera. QR trên phiếu POS hiện vẫn dùng QR booking cũ; không xem đây là hoàn tất yêu cầu QR/check-in.
+
+### File bổ sung/chỉnh sửa liên quan
+
+- Lịch ngày lễ/giá: `app/Services/PricingHolidayCalendar.php`, `app/Console/Commands/SyncPricingHolidays.php`, `app/Services/TicketPriceCalculator.php`, `config/services.php`, `routes/console.php`.
+- POS/quyền/trạng thái ghế: `app/Http/Controllers/Staff/PosController.php`, `app/Services/SeatAvailabilityService.php`, `app/Models/User.php`, `app/Providers/AppServiceProvider.php`, `app/Http/Controllers/AuthController.php`, `app/Http/Controllers/BookingController.php`, `routes/web.php`.
+- Giao diện và kiểm thử: `resources/views/staff/dashboard.blade.php`, `resources/views/staff/pos/showtime.blade.php`, `resources/views/staff/pos/receipt.blade.php`, `resources/views/layouts/app.blade.php`, `tests/Feature/StaffPosTest.php`, `tests/Feature/AdminAuthorizationTest.php`, `tests/Feature/TicketPricingRulesTest.php`, `tests/Unit/StaffPermissionTest.php`.
+
+### Xác minh đợt này
+
+- PHP lint cho command, service, controller, model, provider, routes và test liên quan: đạt.
+- Pint `--test` cho nhóm file ngày lễ/POS/test và `git diff --check`: đạt.
+- PHPUnit chưa chạy; môi trường trước đó không cho mở `vendor/autoload.php`. Không cài/xóa/ghi đè `vendor`, không chạy test dùng database và không chạy migration.
+- Không có migration mới trong lát cắt này; hai migration bổ sung trước đó vẫn chưa chạy trên database nào.
+
+## 16. Runtime audit — ngày 03/12/2026
+
+### Lỗi đã xác minh qua log
+
+| Mức độ | Lỗi | Nguyên nhân quan sát được | Trạng thái |
+|---|---|---|---|
+| High | Quản lý/sử dụng combo lỗi SQL | Người dùng báo database `yunslims` không có bảng `concession_products`; source có migration tạo bảng với `name`, `slug` unique, `price decimal(12,2)`, `stock_quantity`, `is_active`, `sort_order`, mô tả/ảnh nullable, timestamps và index trạng thái/thứ tự. | Chưa xác minh được migration status hoặc schema thực tế; migration tạo bảng đã có tại `2026_11_19_225618_create_concession_products_table.php`. |
+| High | Trang lịch chiếu trả lỗi SQL | Query trong `BookingController@index` kiểm tra payment pending để đếm ghế đang giữ; log báo database `yunslims` không có bảng `payments`. Migration tạo bảng đã có tại `2026_11_17_000001_create_payments_table.php`. | Chưa sửa ở runtime: kết nối tới MySQL bị sandbox từ chối, không thể xác minh migration status hoặc áp dụng migration. |
+| High | Đăng nhập có thể lỗi khi cập nhật khóa tài khoản | Log báo thiếu cột `users.locked_until`; migration bổ sung cột có sẵn tại `2026_11_19_000001_add_cinema_and_security_fields_to_users.php`. | Chưa sửa ở runtime; nhiều khả năng schema DB chưa theo source nhưng chưa thể xác nhận trạng thái migration. |
+| High | Tính giá/ngày lễ có thể lỗi | Log báo thiếu bảng `pricing_holidays`; migration tạo bảng có sẵn tại `2026_11_21_000001_add_holidays_to_pricing_rules.php`. | Chưa sửa ở runtime; không thêm fallback che lỗi schema. |
+| Medium | Ghi audit log phát sinh lỗi | Log ngày 25/11 báo thiếu cột `admin_activity_logs.ip_address`; migration mở rộng bảng có sẵn tại `2026_11_19_000002_extend_admin_activity_logs.php`. | Chưa sửa ở runtime; cần đối chiếu trạng thái migration khi DB được phép truy cập. |
+
+`vendor/dflydev/dot-access-data/src/Data.php` là file thư viện phụ thuộc được đính kèm, nhưng log runtime gần nhất không ghi lỗi từ thư viện này; lỗi lịch cụ thể là bảng MySQL `payments` chưa tồn tại.
+
+### Kiểm tra môi trường và xác minh không dùng DB thật
+
+- `phpunit.xml` buộc `APP_ENV=testing`, `DB_CONNECTION=mysql`, `DB_DATABASE=yunflims_test`; `tests/TestCase.php` còn chặn database khác và từ chối chạy test khi các bảng nghiệp vụ đã có dữ liệu. Không có `.env.testing`.
+- Đã thử lệnh chỉ đọc `php artisan migrate:status`; kết nối tới `127.0.0.1:3306` bị môi trường sandbox từ chối trước khi đọc được migration status. Không thử lại qua công cụ khác, không chạy migration, không thay đổi database.
+- PHPUnit đã được thử cho Unit suite nhưng dừng trước khi chạy test với thông báo không mở được `vendor/autoload.php`, dù file tồn tại. Không khôi phục/xóa/ghi đè `vendor`.
+- Không có sửa đổi source để bỏ truy vấn `payments`: làm vậy sẽ che schema drift và có thể đếm sai các ghế còn được giữ bởi giao dịch đang đối soát. Cần đồng bộ schema bằng các migration hiện có sau khi xác minh đúng database và trạng thái migration.
+- Các migration nguồn hiện đã định nghĩa cấu trúc cần thiết cho `concession_products`, `payments`, `users.locked_until`, `pricing_holidays` và các cột audit log; chưa có bằng chứng để kết luận từng migration là pending hay schema bị lệch sau khi migration được ghi nhận.
+
+### Kết quả kiểm tra không cần database
+
+- PHP lint: **144 file đạt**.
+- `php artisan route:list --except-vendor`: **119 route được đăng ký**, không phát hiện lỗi bootstrap/controller trong bước liệt kê.
+- Blade: `view:cache` và `view:clear` thành công.
+- Vite: `npm run build` thành công.
+- Composer: `composer validate --no-check-publish` thành công.
+- Pint `--test` cho `app/Console/Commands`, `app/Http/Controllers`, `app/Models`, `app/Providers`, `app/Services`, `routes` và `tests`: thành công.
+- `git diff --check`: thành công.
+- PHPUnit/Feature/Integration: **chưa chạy**; cần xử lý quyền sandbox tới MySQL test và lỗi PHPUnit bootstrap trước.
+
+### Việc cần thực hiện khi có quyền môi trường phù hợp
+
+1. Cho phép sandbox kết nối MySQL test tại `127.0.0.1:3306` hoặc cung cấp môi trường test riêng có thể truy cập; không cấp quyền tới database production.
+2. Trên database đã xác nhận là test/dev và sau khi kiểm tra backup/trạng thái, chạy `migrate:status` trước. Chỉ áp dụng các migration còn thiếu theo thứ tự; không chạy `migrate:fresh`, reset hoặc seed.
+3. Chạy feature tests trên `yunflims_test`, sau đó xác nhận lại lịch chiếu, đăng nhập, pricing calendar và audit log.
+4. Route khởi tạo thanh toán online/mock và giao diện cổng thanh toán vẫn còn trong source, trái với yêu cầu loại bỏ khởi tạo giao dịch mới. Chưa sửa trong lượt này; cần tắt khởi tạo mới nhưng giữ callback/reconciliation cho giao dịch lịch sử.

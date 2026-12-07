@@ -69,6 +69,10 @@
                                 <label for="profile-email" class="form-label">Email</label>
                                 <input id="profile-email" type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control" required autocomplete="email">
                             </div>
+                            <div class="col-md-6">
+                                <label for="profile-phone" class="form-label">Số điện thoại</label>
+                                <input id="profile-phone" type="tel" name="phone" value="{{ old('phone', $user->phone) }}" class="form-control" maxlength="30" autocomplete="tel">
+                            </div>
                         </div>
 
                         <button type="submit" class="btn btn-red mt-4">Lưu thay đổi</button>

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AdminAuthorizationTest extends TestCase
@@ -51,6 +52,41 @@ class AdminAuthorizationTest extends TestCase
 
         $this->actingAs($customer)
             ->get(route('admin.activity-logs.index'))
+            ->assertForbidden();
+    }
+
+    public function test_cinema_creation_and_deletion_routes_are_not_registered(): void
+    {
+        $this->assertFalse(Route::has('admin.cinemas.create'));
+        $this->assertFalse(Route::has('admin.cinemas.store'));
+        $this->assertFalse(Route::has('admin.cinemas.destroy'));
+    }
+
+    public function test_ticket_seller_cannot_open_admin_payment_management(): void
+    {
+        $seller = new User([
+            'name' => 'Ticket Seller',
+            'email' => 'seller@example.test',
+            'role' => User::ROLE_TICKET_SELLER,
+        ]);
+        $seller->forceFill(['is_active' => true, 'cinema_id' => 1]);
+
+        $this->actingAs($seller)
+            ->get(route('admin.payments.index'))
+            ->assertForbidden();
+    }
+
+    public function test_ticket_checker_cannot_access_the_point_of_sale(): void
+    {
+        $checker = new User([
+            'name' => 'Ticket Checker',
+            'email' => 'checker@example.test',
+            'role' => User::ROLE_TICKET_CHECKER,
+        ]);
+        $checker->forceFill(['is_active' => true, 'cinema_id' => 1]);
+
+        $this->actingAs($checker)
+            ->get(route('staff.dashboard'))
             ->assertForbidden();
     }
 }

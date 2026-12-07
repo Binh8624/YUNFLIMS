@@ -83,6 +83,7 @@
                     <th>Định dạng phim / phòng</th>
                     <th>Bắt đầu</th>
                     <th>Kết thúc</th>
+                    <th>Loại suất</th>
                     <th>Giá vé</th>
                     <th>Trạng thái</th>
                     <th>Thao tác</th>
@@ -108,6 +109,14 @@
 
                         <td>
                             {{ $showtime->ends_at->format('d/m/Y H:i') }}
+                        </td>
+
+                        <td>
+                            @if ($showtime->is_special)
+                                <span class="badge bg-warning text-dark">Suất đặc biệt</span>
+                            @else
+                                <span class="text-secondary">Thông thường</span>
+                            @endif
                         </td>
 
                         <td class="text-nowrap">

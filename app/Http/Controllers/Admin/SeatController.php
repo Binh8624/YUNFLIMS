@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Models\Seat;
+use App\Models\Showtime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,6 +14,7 @@ class SeatController extends Controller
 {
     public function index(Room $room)
     {
+        abort_unless(request()->user()->canManageCinema((int) $room->cinema_id), 403);
         $room->load('cinema');
         $seats = $room->seats()->orderBy('row_number')->orderBy('seat_number')->get();
         $rows = $seats->groupBy('row_number');
@@ -22,10 +24,12 @@ class SeatController extends Controller
 
     public function store(Request $request, Room $room)
     {
+        abort_unless($request->user()->canManageCinema((int) $room->cinema_id), 403);
         $data = $this->validateSeat($request);
 
         DB::transaction(function () use ($room, $data) {
             $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+            $this->ensureNoShowtimeToday($lockedRoom);
             if ($lockedRoom->seats()->count() >= $lockedRoom->total_seats) {
                 throw ValidationException::withMessages([
                     'seat_number' => 'Sơ đồ đã đạt sức chứa của phòng.',
@@ -51,6 +55,7 @@ class SeatController extends Controller
 
     public function storeRow(Request $request, Room $room)
     {
+        abort_unless($request->user()->canManageCinema((int) $room->cinema_id), 403);
         $data = $request->validate([
             'row_number' => ['required', 'integer', 'min:1', 'max:26'],
             'seat_count' => ['required', 'integer', 'min:1', 'max:999'],
@@ -59,6 +64,7 @@ class SeatController extends Controller
 
         DB::transaction(function () use ($room, $data) {
             $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+            $this->ensureNoShowtimeToday($lockedRoom);
             $row = (int) $data['row_number'];
             $seatCount = (int) $data['seat_count'];
 
@@ -89,8 +95,10 @@ class SeatController extends Controller
 
     public function destroyRow(Room $room, int $rowNumber)
     {
+        abort_unless(request()->user()->canManageCinema((int) $room->cinema_id), 403);
         DB::transaction(function () use ($room, $rowNumber) {
             $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+            $this->ensureNoShowtimeToday($lockedRoom);
             $seats = $lockedRoom->seats()->where('row_number', $rowNumber)->lockForUpdate()->get();
 
             if ($seats->isEmpty()) {
@@ -110,6 +118,7 @@ class SeatController extends Controller
 
     public function storeColumn(Request $request, Room $room)
     {
+        abort_unless($request->user()->canManageCinema((int) $room->cinema_id), 403);
         $data = $request->validate([
             'seat_number' => ['required', 'integer', 'min:1', 'max:999'],
             'seat_type' => ['required', 'in:standard,vip,couple'],
@@ -117,6 +126,7 @@ class SeatController extends Controller
 
         DB::transaction(function () use ($room, $data) {
             $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+            $this->ensureNoShowtimeToday($lockedRoom);
             $rows = $lockedRoom->seats()->select('row_number')->distinct()->orderBy('row_number')->pluck('row_number');
             $seatNumber = (int) $data['seat_number'];
 
@@ -152,8 +162,10 @@ class SeatController extends Controller
 
     public function destroyColumn(Room $room, int $seatNumber)
     {
+        abort_unless(request()->user()->canManageCinema((int) $room->cinema_id), 403);
         DB::transaction(function () use ($room, $seatNumber) {
             $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+            $this->ensureNoShowtimeToday($lockedRoom);
             $seats = $lockedRoom->seats()->where('seat_number', $seatNumber)->lockForUpdate()->get();
 
             if ($seats->isEmpty()) {
@@ -173,10 +185,13 @@ class SeatController extends Controller
 
     public function update(Request $request, Room $room, Seat $seat)
     {
+        abort_unless($request->user()->canManageCinema((int) $room->cinema_id), 403);
         $data = $this->validateSeat($request);
         DB::transaction(function () use ($room, $seat, $data) {
+            $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+            $this->ensureNoShowtimeToday($lockedRoom);
             $lockedSeat = Seat::whereKey($seat->id)->lockForUpdate()->firstOrFail();
-            abort_unless($lockedSeat->room_id === $room->id, 404);
+            abort_unless($lockedSeat->room_id === $lockedRoom->id, 404);
 
             if (
                 $lockedSeat->bookingSeats()->exists()
@@ -192,7 +207,7 @@ class SeatController extends Controller
             }
 
             $seatCode = $this->seatCode((int) $data['row_number'], (int) $data['seat_number']);
-            if ($room->seats()->where('seat_code', $seatCode)->where('id', '!=', $lockedSeat->id)->exists()) {
+            if ($lockedRoom->seats()->where('seat_code', $seatCode)->where('id', '!=', $lockedSeat->id)->exists()) {
                 throw ValidationException::withMessages([
                     'seat_number' => 'Vị trí ghế này đã tồn tại trong phòng.',
                 ]);
@@ -206,9 +221,12 @@ class SeatController extends Controller
 
     public function destroy(Room $room, Seat $seat)
     {
+        abort_unless(request()->user()->canManageCinema((int) $room->cinema_id), 403);
         DB::transaction(function () use ($room, $seat) {
+            $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+            $this->ensureNoShowtimeToday($lockedRoom);
             $lockedSeat = Seat::whereKey($seat->id)->lockForUpdate()->firstOrFail();
-            abort_unless($lockedSeat->room_id === $room->id, 404);
+            abort_unless($lockedSeat->room_id === $lockedRoom->id, 404);
 
             if ($lockedSeat->bookingSeats()->exists()) {
                 throw ValidationException::withMessages([
@@ -235,5 +253,22 @@ class SeatController extends Controller
     private function seatCode(int $rowNumber, int $seatNumber): string
     {
         return chr(64 + $rowNumber).$seatNumber;
+    }
+
+    private function ensureNoShowtimeToday(Room $room): void
+    {
+        $today = now();
+        $hasShowtime = Showtime::query()
+            ->where('room_id', $room->id)
+            ->where('status', 'scheduled')
+            ->where('starts_at', '<=', $today->copy()->endOfDay())
+            ->where('ends_at', '>=', $today->copy()->startOfDay())
+            ->exists();
+
+        if ($hasShowtime) {
+            throw ValidationException::withMessages([
+                'room' => 'Không thể thay đổi sơ đồ ghế trong ngày có lịch chiếu tại phòng này.',
+            ]);
+        }
     }
 }

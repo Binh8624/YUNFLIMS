@@ -53,6 +53,27 @@ class ShowtimeAndPricingRulesTest extends TestCase
         $this->assertSame(80000.0, $calculator->calculate(80000, new Collection));
     }
 
+    public function test_ticket_price_supports_fixed_and_percentage_increases_and_decreases(): void
+    {
+        $calculator = new TicketPriceCalculator;
+
+        $this->assertSame(92000.0, $calculator->calculate(80000, new Collection([
+            new PricingRule(['adjustment_type' => 'increase_fixed', 'amount' => 12000]),
+        ])));
+        $this->assertSame(68000.0, $calculator->calculate(80000, new Collection([
+            new PricingRule(['adjustment_type' => 'decrease_fixed', 'amount' => 12000]),
+        ])));
+        $this->assertSame(100000.0, $calculator->calculate(80000, new Collection([
+            new PricingRule(['adjustment_type' => 'increase_percent', 'amount' => 25]),
+        ])));
+        $this->assertSame(60000.0, $calculator->calculate(80000, new Collection([
+            new PricingRule(['adjustment_type' => 'decrease_percent', 'amount' => 25]),
+        ])));
+        $this->assertSame(0.0, $calculator->calculate(80000, new Collection([
+            new PricingRule(['adjustment_type' => 'decrease_fixed', 'amount' => 90000]),
+        ])));
+    }
+
     public function test_showtime_uses_a_base_price_for_each_seat_type_and_falls_back_for_legacy_prices(): void
     {
         $showtime = new Showtime([

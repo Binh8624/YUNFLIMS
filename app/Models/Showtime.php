@@ -17,6 +17,7 @@ class Showtime extends Model
         'price',
         'vip_price',
         'couple_price',
+        'is_special',
         'status',
     ];
 
@@ -28,6 +29,7 @@ class Showtime extends Model
             'price' => 'decimal:2',
             'vip_price' => 'decimal:2',
             'couple_price' => 'decimal:2',
+            'is_special' => 'boolean',
         ];
     }
 
