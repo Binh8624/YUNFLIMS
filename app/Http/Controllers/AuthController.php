@@ -71,7 +71,16 @@ class AuthController extends Controller
                     'response_status' => 302,
                 ]);
 
-                return redirect()->intended(route('admin.dashboard'));
+                $role = User::normalizeRole(Auth::user()->role);
+                $landingRoute = in_array($role, [
+                    User::ROLE_BRANCH_MANAGER,
+                    User::ROLE_TICKET_SELLER,
+                    User::ROLE_TICKET_CHECKER,
+                ], true)
+                    ? 'staff.dashboard'
+                    : ($role === User::ROLE_CONTENT_STAFF ? 'admin.movies.index' : 'admin.dashboard');
+
+                return redirect()->intended(route($landingRoute));
             }
 
             return redirect()->intended(route('home'));

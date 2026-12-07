@@ -29,6 +29,9 @@ class ScheduleGeneratorController extends Controller
                 ->get(),
             'formats' => Format::whereIn('slug', ['2d', '3d', 'imax'])->where('is_active', true)->orderBy('name')->get(),
             'preview' => session('schedule_preview'),
+            'result' => session('schedule_result'),
+            'openingTime' => config('cinema.opening_time'),
+            'closingTime' => config('cinema.closing_time'),
         ]);
     }
 
@@ -63,14 +66,32 @@ class ScheduleGeneratorController extends Controller
                 'status' => 'scheduled',
             ]))->all();
 
-            return ['created' => $created, 'skipped' => count($plan['skipped'])];
+            return ['created' => $created, 'skipped' => $plan['skipped']];
         });
 
-        return redirect()->route('admin.showtimes.index')
-            ->with(
-                'success',
-                count($result['created']).' suất chiếu được tạo; '.$result['skipped'].' suất bị bỏ qua.'
-            );
+        if (! $data['daily_fill']) {
+            return redirect()->route('admin.showtimes.index')
+                ->with(
+                    'success',
+                    count($result['created']).' suất chiếu được tạo; '.count($result['skipped']).' suất bị bỏ qua.'
+                );
+        }
+
+        $plan = [
+            'accepted' => collect($result['created'])->map(fn (Showtime $showtime) => [
+                'room_id' => $showtime->room_id,
+                'room_name' => $showtime->room->name,
+                'cinema_name' => $showtime->room->cinema->name,
+                'starts_at' => $showtime->starts_at->toDateTimeString(),
+                'ends_at' => $showtime->ends_at->toDateTimeString(),
+            ])->all(),
+            'skipped' => $result['skipped'],
+            'count' => count($result['created']),
+        ];
+
+        return redirect()->route('admin.showtimes.auto')
+            ->with('schedule_result', $plan)
+            ->with('success', count($result['created']).' suất chiếu được tạo; '.count($result['skipped']).' suất bị bỏ qua.');
     }
 
     private function validated(Request $request): array
@@ -79,22 +100,44 @@ class ScheduleGeneratorController extends Controller
             'movie_id' => ['required', 'integer', 'exists:movies,id'],
             'format_id' => ['required', 'integer', 'exists:formats,id,is_active,1'],
             'auto_allocate' => ['nullable', 'boolean'],
+            'daily_fill' => ['nullable', 'boolean'],
             'starts_on' => ['required', 'date', 'after_or_equal:today'],
-            'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
-            'times' => ['required', 'array', 'min:1', 'max:8'],
-            'times.*' => ['required', 'date_format:H:i', 'distinct'],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'vip_price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'couple_price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
         ];
 
-        if (! $request->boolean('auto_allocate')) {
+        if ($request->boolean('daily_fill')) {
+            $rules['daily_start_time'] = ['required', 'date_format:H:i'];
+            $rules['break_minutes'] = ['required', 'integer', 'min:0', 'max:180'];
+            $rules['room_ids'] = ['required', 'array', 'size:1'];
+            $rules['room_ids.*'] = ['required', 'integer', 'distinct', 'exists:rooms,id'];
+            $rules['auto_allocate'] = ['prohibited'];
+        } else {
+            $rules['ends_on'] = ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'];
+            $rules['times'] = ['required', 'array', 'min:1', 'max:8'];
+            $rules['times.*'] = ['required', 'date_format:H:i', 'distinct'];
+        }
+
+        if (! $request->boolean('auto_allocate') && ! $request->boolean('daily_fill')) {
             $rules['room_ids'] = ['required', 'array', 'min:1', 'max:10'];
             $rules['room_ids.*'] = ['required', 'integer', 'distinct', 'exists:rooms,id'];
         }
 
-        $data = $request->validate($rules);
-        $data['auto_allocate'] = $request->boolean('auto_allocate');
+        $data = $request->validate($rules, [
+            'daily_start_time.date_format' => 'Giờ bắt đầu phải có định dạng HH:MM hợp lệ.',
+            'break_minutes.integer' => 'Khoảng nghỉ phải là số phút nguyên.',
+            'break_minutes.min' => 'Khoảng nghỉ không được nhỏ hơn 0 phút.',
+            'break_minutes.max' => 'Khoảng nghỉ không được vượt quá 180 phút.',
+            'room_ids.size' => 'Chế độ lấp lịch trong ngày chỉ chọn đúng một phòng chiếu.',
+        ]);
+        $data['daily_fill'] = $request->boolean('daily_fill');
+        $data['auto_allocate'] = ! $data['daily_fill'] && $request->boolean('auto_allocate');
+
+        if ($data['daily_fill']) {
+            $data['ends_on'] = $data['starts_on'];
+            $data['times'] = [$data['daily_start_time']];
+        }
 
         $days = Carbon::parse($data['starts_on'])->diffInDays(Carbon::parse($data['ends_on'])) + 1;
         $requestedSlotsPerDay = count($data['times'])
@@ -163,6 +206,16 @@ class ScheduleGeneratorController extends Controller
         $startDate = Carbon::parse($data['starts_on'])->startOfDay();
         $endDate = Carbon::parse($data['ends_on'])->startOfDay();
         $times = collect($data['times'])->sort()->values();
+
+        if ($data['daily_fill']) {
+            return $this->buildDailyPlan(
+                $data,
+                $compatibleRooms->first(),
+                $movie,
+                $lockExisting
+            );
+        }
+
         $windowStart = Carbon::parse($startDate->toDateString().' '.$times->first())
             ->subMinutes(self::CLEANUP_MINUTES);
         $windowEnd = Carbon::parse($endDate->toDateString().' '.$times->last())
@@ -236,7 +289,121 @@ class ScheduleGeneratorController extends Controller
         ];
     }
 
-    private function hasConflict(array $candidate, array $accepted, Collection $existingShowtimes): bool
+    private function buildDailyPlan(
+        array $data,
+        Room $room,
+        Movie $movie,
+        bool $lockExisting
+    ): array {
+        $date = Carbon::parse($data['starts_on'])->startOfDay();
+        $openingTime = config('cinema.opening_time');
+        $closingTime = config('cinema.closing_time');
+
+        foreach ([$openingTime, $closingTime] as $configuredTime) {
+            if (! preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $configuredTime)) {
+                throw ValidationException::withMessages([
+                    'daily_start_time' => 'Giờ mở cửa hoặc đóng cửa trong cấu hình phải có định dạng HH:MM hợp lệ.',
+                ]);
+            }
+        }
+
+        $openingAt = Carbon::parse($date->toDateString().' '.$openingTime);
+        $closingAt = Carbon::parse($date->toDateString().' '.$closingTime);
+        $startsAt = Carbon::parse($date->toDateString().' '.$data['daily_start_time']);
+
+        if ($closingAt->lte($openingAt)) {
+            throw ValidationException::withMessages([
+                'starts_on' => 'Giờ đóng cửa phải sau giờ mở cửa trong cấu hình rạp.',
+            ]);
+        }
+
+        if ($startsAt->lt($openingAt)) {
+            throw ValidationException::withMessages([
+                'daily_start_time' => 'Giờ bắt đầu không được trước giờ mở cửa '.$openingTime.'.',
+            ]);
+        }
+
+        $duration = (int) $movie->duration;
+        if ($duration < 1) {
+            throw ValidationException::withMessages([
+                'movie_id' => 'Thời lượng phim phải lớn hơn 0 phút để tạo lịch tự động.',
+            ]);
+        }
+
+        $breakMinutes = (int) $data['break_minutes'];
+        $existingShowtimes = Showtime::query()
+            ->where('room_id', $room->id)
+            ->where('status', 'scheduled')
+            ->where('starts_at', '<', $closingAt->toDateTimeString())
+            ->where('ends_at', '>', $startsAt->toDateTimeString())
+            ->when($lockExisting, fn ($query) => $query->lockForUpdate())
+            ->get(['room_id', 'starts_at', 'ends_at']);
+        $accepted = [];
+        $skipped = [];
+        $slotCount = 0;
+
+        if ($startsAt->gte($closingAt)) {
+            $endsAt = $startsAt->copy()->addMinutes($duration);
+
+            return [
+                'accepted' => [],
+                'skipped' => [[
+                    'room_id' => $room->id,
+                    'room_name' => $room->name,
+                    'cinema_name' => $room->cinema->name,
+                    'starts_at' => $startsAt->toDateTimeString(),
+                    'ends_at' => $endsAt->toDateTimeString(),
+                    'skip_reason' => 'Giờ bắt đầu không nằm trong giờ hoạt động của rạp (đóng cửa lúc '.$closingTime.').',
+                ]],
+                'count' => 0,
+            ];
+        }
+
+        while ($startsAt->lt($closingAt)) {
+            $endsAt = $startsAt->copy()->addMinutes($duration);
+            $candidate = [
+                'room_id' => $room->id,
+                'room_name' => $room->name,
+                'cinema_name' => $room->cinema->name,
+                'starts_at' => $startsAt->toDateTimeString(),
+                'ends_at' => $endsAt->toDateTimeString(),
+            ];
+
+            if ($endsAt->gt($closingAt)) {
+                $skipped[] = [...$candidate, 'skip_reason' => 'Suất chiếu vượt quá giờ đóng cửa '.$closingTime.'.'];
+                break;
+            }
+
+            if (++$slotCount > 500) {
+                throw ValidationException::withMessages([
+                    'break_minutes' => 'Kế hoạch vượt quá 500 suất chiếu. Hãy tăng thời lượng nghỉ hoặc điều chỉnh giờ bắt đầu.',
+                ]);
+            }
+
+            if ($startsAt->isPast()) {
+                $skipped[] = [...$candidate, 'skip_reason' => 'Khung giờ đã qua.'];
+            } elseif ($this->hasConflict($candidate, $accepted, $existingShowtimes, $breakMinutes)) {
+                $skipped[] = [...$candidate, 'skip_reason' => 'Trùng lịch với suất chiếu hiện có hoặc chưa đủ thời gian nghỉ.'];
+            } else {
+                $accepted[] = $candidate;
+            }
+
+            $startsAt = $endsAt->addMinutes($breakMinutes);
+        }
+
+        return [
+            'accepted' => $accepted,
+            'skipped' => $skipped,
+            'count' => count($accepted),
+        ];
+    }
+
+    private function hasConflict(
+        array $candidate,
+        array $accepted,
+        Collection $existingShowtimes,
+        int $cleanupMinutes = self::CLEANUP_MINUTES
+    ): bool
     {
         $conflictsWithDatabase = $existingShowtimes->contains(fn (Showtime $existing) => (int) $existing->room_id === (int) $candidate['room_id']
             && ShowtimeRules::overlaps(
@@ -244,7 +411,7 @@ class ScheduleGeneratorController extends Controller
                 Carbon::parse($candidate['ends_at']),
                 Carbon::parse($existing->starts_at),
                 Carbon::parse($existing->ends_at),
-                self::CLEANUP_MINUTES
+                $cleanupMinutes
             ));
 
         if ($conflictsWithDatabase) {
@@ -257,7 +424,7 @@ class ScheduleGeneratorController extends Controller
                 Carbon::parse($candidate['ends_at']),
                 Carbon::parse($existing['starts_at']),
                 Carbon::parse($existing['ends_at']),
-                self::CLEANUP_MINUTES
+                $cleanupMinutes
             ));
     }
 

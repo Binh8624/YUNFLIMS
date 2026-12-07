@@ -35,10 +35,8 @@
             <article class="service-card p-4 h-100">
                 <span class="service-icon"><i class="bi bi-cup-straw" aria-hidden="true"></i></span>
                 <h2 class="h4 mt-3">Bắp nước</h2>
-                <div class="service-empty-state mt-3">
-                    <i class="bi bi-info-circle me-2" aria-hidden="true"></i>
-                    Danh mục sản phẩm và giá bắp nước chưa được cấu hình.
-                </div>
+                <p class="text-secondary mt-3">Chọn đồ ăn, thức uống và combo. Bạn có thể đặt riêng hoặc thêm vào đơn vé.</p>
+                <a href="{{ route('concessions.index') }}" class="btn btn-red mt-2">Xem sản phẩm</a>
             </article>
         </section>
         <section class="col-md-6" id="membership">

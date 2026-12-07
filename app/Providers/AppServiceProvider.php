@@ -27,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-reports', fn (User $user) => $user->hasPermission('manage_reports'));
         Gate::define('manage-users', fn (User $user) => $user->hasPermission('manage_users'));
         Gate::define('check-tickets', fn (User $user) => $user->hasPermission('check_tickets'));
+        Gate::define('sell-tickets', fn (User $user) => $user->hasPermission('sell_tickets'));
+        Gate::define('manage-concessions', fn (User $user) => $user->hasPermission('manage_concessions'));
+        Gate::define('staff-reports', fn (User $user) => $user->hasPermission('manage_reports'));
 
         Blade::if('admin', function () {
             return auth()->check() && auth()->user()->isAdminStaff();

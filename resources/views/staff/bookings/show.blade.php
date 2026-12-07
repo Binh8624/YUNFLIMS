@@ -1,0 +1,110 @@
+@extends('layouts.app')
+
+@section('title', 'Chi tiết vé - YUNFLIMS')
+
+@section('content')
+<div class="container py-4">
+    @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
+
+    <article class="card bg-dark text-white border-secondary mx-auto" style="max-width:900px" id="staff-ticket">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between gap-3">
+                <div>
+                    <span class="hero-kicker">VÉ XEM PHIM</span>
+                    <h1 class="h3 mt-2">{{ $booking->booking_code }}</h1>
+                    <p class="text-secondary">Tạo lúc {{ $booking->created_at->format('d/m/Y H:i') }} · Nhân viên: {{ $booking->seller?->name ?? 'Đặt trực tuyến' }}</p>
+                </div>
+                <div class="text-end">
+                    <span class="badge {{ $booking->payment_status === 'paid' ? 'bg-success' : 'bg-warning text-dark' }}">
+                        {{ $booking->payment_status === 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán' }}
+                    </span>
+                    <div class="mt-2 small {{ $booking->ticket_status === 'used' ? 'text-warning' : 'text-success' }}">
+                        {{ ['used' => 'Đã soát toàn bộ vé', 'partial' => 'Đã soát một phần vé', 'cancelled' => 'Đã hủy vé'][$booking->ticket_status] ?? 'Chưa soát vé' }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mt-2">
+                <div class="col-md-8">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Khách hàng</dt><dd class="col-sm-8">{{ $booking->customer_name ?? $booking->user?->name ?? 'Khách tại quầy' }}</dd>
+                        <dt class="col-sm-4">Điện thoại</dt><dd class="col-sm-8">{{ $booking->customer_phone ?? '—' }}</dd>
+                        <dt class="col-sm-4">Phim</dt><dd class="col-sm-8">{{ $booking->showtime->movie->title }}</dd>
+                        <dt class="col-sm-4">Rạp / phòng</dt><dd class="col-sm-8">{{ $booking->showtime->room->cinema->name }} / {{ $booking->showtime->room->name }}</dd>
+                        <dt class="col-sm-4">Suất chiếu</dt><dd class="col-sm-8">{{ $booking->showtime->starts_at->format('d/m/Y H:i') }}</dd>
+                        <dt class="col-sm-4">Tổng tiền vé</dt><dd class="col-sm-8 text-warning fw-bold">{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</dd>
+                    </dl>
+                    <div class="table-responsive mt-3">
+                        <table class="table table-dark table-sm align-middle">
+                            <thead><tr><th>Ghế</th><th>Mã vé</th><th>Giá</th><th>Trạng thái</th><th>Soát bởi / lúc</th></tr></thead>
+                            <tbody>
+                                @foreach ($booking->bookingSeats as $bookingSeat)
+                                    <tr>
+                                        <td>{{ $bookingSeat->seat->seat_code ?: $bookingSeat->seat->row_number.$bookingSeat->seat->seat_number }}</td>
+                                        <td>{{ $bookingSeat->ticket_code ?? '—' }}</td>
+                                        <td>{{ number_format((float) $bookingSeat->price, 0, ',', '.') }} đ</td>
+                                        <td>{{ ['available' => 'Chưa soát', 'used' => 'Đã soát', 'cancelled' => 'Đã hủy'][$bookingSeat->ticket_status] ?? $bookingSeat->ticket_status }}</td>
+                                        <td>{{ $bookingSeat->checker?->name ?? '—' }} @if($bookingSeat->ticket_used_at) · {{ $bookingSeat->ticket_used_at->format('d/m/Y H:i') }} @endif</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if ($booking->concessionOrders->isNotEmpty())
+                        <h2 class="h5 mt-4">Đồ ăn kèm</h2>
+                        @foreach ($booking->concessionOrders as $order)
+                            @foreach ($order->items as $item)
+                                <div class="d-flex justify-content-between border-bottom border-secondary py-2">
+                                    <span>{{ $item->product_name }} × {{ $item->quantity }}</span>
+                                    <span>{{ number_format((float) $item->line_total, 0, ',', '.') }} đ</span>
+                                </div>
+                            @endforeach
+                        @endforeach
+                    @endif
+                </div>
+                <div class="col-md-4 text-center">
+                    <p class="small text-secondary mt-2">Mã QR riêng cho từng vé</p>
+                    <div class="row row-cols-1 g-3">
+                        @foreach ($booking->bookingSeats as $bookingSeat)
+                            <div class="col border-bottom border-secondary pb-3">
+                                @if ($bookingSeat->ticket_code)
+                                    <div class="bg-white p-2 rounded d-inline-block">{!! $bookingSeat->qrSvg() !!}</div>
+                                    <div class="small mt-1">{{ $bookingSeat->seat->seat_code ?: $bookingSeat->seat->row_number.$bookingSeat->seat->seat_number }}</div>
+                                    <div class="small {{ $bookingSeat->ticket_status === 'used' ? 'text-warning' : 'text-success' }}">
+                                        {{ $bookingSeat->ticket_status === 'used' ? 'Đã soát' : 'Chưa soát' }}
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="fw-bold mt-3">{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</p>
+                </div>
+            </div>
+        </div>
+    </article>
+
+    <div class="d-flex flex-wrap gap-2 justify-content-center mt-3 no-print">
+        <a href="{{ route('staff.bookings.index', request()->query()) }}" class="btn btn-outline-light">Quay lại danh sách</a>
+        <button type="button" class="btn btn-danger" onclick="window.print()">In lại vé</button>
+        @if ($booking->status === 'pending' && $booking->payment_status === 'pending')
+            <form method="POST" action="{{ route('staff.bookings.cancel', [$booking, ...request()->query()]) }}" onsubmit="return confirm('Hủy booking chưa thanh toán này?')">
+                @csrf
+                <button class="btn btn-outline-warning" type="submit">Hủy đơn chờ</button>
+            </form>
+        @endif
+    </div>
+</div>
+
+<style>
+    @media print {
+        body { background: #fff !important; color: #000 !important; }
+        body * { visibility: hidden; }
+        #staff-ticket, #staff-ticket * { visibility: visible; }
+        #staff-ticket { position: absolute; inset: 0; width: 100%; max-width: none !important; border: 0 !important; color: #000 !important; background: #fff !important; }
+        #staff-ticket .text-secondary { color: #444 !important; }
+        .no-print { display: none !important; }
+    }
+</style>
+@endsection

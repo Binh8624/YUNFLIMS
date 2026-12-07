@@ -13,8 +13,13 @@ class Booking extends Model
 {
     protected $fillable = [
         'user_id',
+        'sold_by',
+        'checked_in_by',
         'showtime_id',
         'booking_code',
+        'customer_name',
+        'customer_phone',
+        'pos_request_key',
         'total_amount',
         'status',
         'payment_method',
@@ -71,5 +76,20 @@ class Booking extends Model
     public function bookingSeats(): HasMany
     {
         return $this->hasMany(BookingSeat::class);
+    }
+
+    public function concessionOrders(): HasMany
+    {
+        return $this->hasMany(ConcessionOrder::class);
+    }
+
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sold_by');
+    }
+
+    public function checker(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'checked_in_by');
     }
 }

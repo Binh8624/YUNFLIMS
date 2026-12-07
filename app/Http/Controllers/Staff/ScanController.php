@@ -1,0 +1,315 @@
+<?php
+
+namespace App\Http\Controllers\Staff;
+
+use App\Http\Controllers\Controller;
+use App\Models\AdminActivityLog;
+use App\Models\Booking;
+use App\Models\BookingSeat;
+use App\Models\ConcessionOrder;
+use App\Models\Showtime;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class ScanController extends Controller
+{
+    public function index(Request $request)
+    {
+        $cinemaIds = $request->user()->assignedCinemaIds();
+        $showtimes = Showtime::query()
+            ->whereIn('status', ['scheduled', 'cancelled'])
+            ->whereBetween('ends_at', [now()->subDays(14), now()->addDays(14)])
+            ->whereHas('room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
+            ->with(['movie', 'room.cinema'])
+            ->orderBy('starts_at')
+            ->get();
+
+        return view('staff.scanner', compact('showtimes'));
+    }
+
+    public function scan(Request $request)
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:500'],
+            'scan_type' => ['required', 'in:ticket,concession'],
+            'showtime_id' => ['required_if:scan_type,ticket', 'nullable', 'integer', 'exists:showtimes,id'],
+        ]);
+        $token = $this->extractToken($data['code']);
+        $user = $request->user();
+
+        $result = $data['scan_type'] === 'concession'
+            ? $this->scanConcession($token, $user, $request)
+            : $this->scanTicket($token, (int) $data['showtime_id'], $user, $request);
+
+        if ($request->expectsJson()) {
+            return response()->json($result, $result['valid'] ? 200 : 422);
+        }
+
+        return back()->with(
+            $result['valid'] ? 'success' : 'error',
+            $result['message']
+        )->with('scan_result', $result);
+    }
+
+    private function scanConcession(string $token, $user, Request $request): array
+    {
+        return DB::transaction(function () use ($token, $user, $request) {
+            $order = ConcessionOrder::query()
+                ->where('order_code', $token)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $order) {
+                $isTicket = BookingSeat::query()->where('ticket_code', $token)->exists()
+                    || Booking::query()->where('booking_code', $token)->exists();
+
+                return [
+                    'valid' => false,
+                    'type' => $isTicket ? 'ticket' : 'unknown',
+                    'message' => $isTicket
+                        ? 'Mã QR này là vé xem phim, không phải đơn đồ ăn.'
+                        : 'Không tìm thấy đơn đồ ăn hợp lệ.',
+                ];
+            }
+
+            $this->assertOrderAccess($order, $user);
+
+            if ($order->status === 'cancelled' || $order->fulfillment_status === 'cancelled') {
+                return ['valid' => false, 'type' => 'concession', 'message' => 'Đơn đồ ăn này đã bị hủy.'];
+            }
+            if ($order->status !== 'paid') {
+                return ['valid' => false, 'type' => 'concession', 'message' => 'Đơn đồ ăn chưa được thanh toán.'];
+            }
+            if ($order->fulfillment_status === 'completed') {
+                return [
+                    'valid' => false,
+                    'type' => 'concession',
+                    'message' => 'Đơn đồ ăn này đã được nhận trước đó.',
+                ];
+            }
+            if ($order->fulfillment_status !== 'ready') {
+                return [
+                    'valid' => false,
+                    'type' => 'concession',
+                    'message' => 'Đơn chưa sẵn sàng nhận. Vui lòng kiểm tra trạng thái chuẩn bị.',
+                ];
+            }
+
+            $order->update([
+                'fulfillment_status' => 'completed',
+                'fulfilled_at' => now(),
+                'fulfilled_by' => $user->id,
+            ]);
+            $this->log($user->id, 'staff.scan.concession', 'ConcessionOrder', $order->id, $request);
+
+            return [
+                'valid' => true,
+                'type' => 'concession',
+                'message' => 'Đã xác nhận giao đơn đồ ăn.',
+                'code' => $order->order_code,
+                'items' => $order->items()->get(['product_name', 'quantity']),
+            ];
+        });
+    }
+
+    private function scanTicket(string $token, int $expectedShowtimeId, $user, Request $request): array
+    {
+        return DB::transaction(function () use ($token, $expectedShowtimeId, $user, $request) {
+            $seatTicket = BookingSeat::query()
+                ->where('ticket_code', $token)
+                ->first();
+
+            if ($seatTicket) {
+                $booking = Booking::query()
+                    ->whereKey($seatTicket->booking_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $seatTicket = BookingSeat::query()
+                    ->whereKey($seatTicket->id)
+                    ->lockForUpdate()
+                    ->with('seat')
+                    ->firstOrFail();
+
+                $details = $this->validateTicketBooking($booking, $expectedShowtimeId, $user);
+                if ($details['error'] ?? false) {
+                    return $details;
+                }
+                if ($seatTicket->ticket_status === 'cancelled') {
+                    return ['valid' => false, 'type' => 'ticket', 'message' => 'Vé này thuộc đơn đã hủy.'];
+                }
+                if ($seatTicket->ticket_status === 'used') {
+                    return ['valid' => false, 'type' => 'ticket', 'message' => 'Vé này đã được quét trước đó.'];
+                }
+
+                $seatTicket->update([
+                    'ticket_status' => 'used',
+                    'ticket_used_at' => now(),
+                    'checked_in_by' => $user->id,
+                ]);
+                $booking->update([
+                    'ticket_status' => $booking->bookingSeats()
+                        ->where('ticket_status', '<>', 'used')
+                        ->exists() ? 'partial' : 'used',
+                    'ticket_used_at' => now(),
+                    'checked_in_by' => $user->id,
+                    'checkin_count' => ($booking->checkin_count ?? 0) + 1,
+                ]);
+                $this->log($user->id, 'staff.scan.ticket', 'BookingSeat', $seatTicket->id, $request);
+
+                return [
+                    'valid' => true,
+                    'type' => 'ticket',
+                    'message' => 'Vé hợp lệ. Đã xác nhận khách vào rạp.',
+                    'code' => $seatTicket->ticket_code,
+                    'movie' => $details['movie'],
+                    'showtime' => $details['showtime'],
+                    'room' => $details['room'],
+                    'seats' => [$seatTicket->seat->seat_code
+                        ?: $seatTicket->seat->row_number.$seatTicket->seat->seat_number],
+                ];
+            }
+
+            $booking = Booking::query()
+                ->where('booking_code', $token)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $booking) {
+                $isConcession = ConcessionOrder::query()->where('order_code', $token)->exists();
+
+                return [
+                    'valid' => false,
+                    'type' => $isConcession ? 'concession' : 'unknown',
+                    'message' => $isConcession
+                        ? 'Mã QR này là đơn đồ ăn, không phải vé xem phim.'
+                        : 'Không tìm thấy vé xem phim hợp lệ.',
+                ];
+            }
+
+            $details = $this->validateTicketBooking($booking, $expectedShowtimeId, $user);
+            if ($details['error'] ?? false) {
+                return $details;
+            }
+            $bookingSeats = BookingSeat::query()
+                ->where('booking_id', $booking->id)
+                ->lockForUpdate()
+                ->with('seat')
+                ->get();
+            if ($bookingSeats->isEmpty()) {
+                return ['valid' => false, 'type' => 'ticket', 'message' => 'Đơn không có vé ghế hợp lệ.'];
+            }
+            $usedTicketCount = $bookingSeats->where('ticket_status', 'used')->count();
+            if ($usedTicketCount === $bookingSeats->count()) {
+                return ['valid' => false, 'type' => 'ticket', 'message' => 'Tất cả vé trong đơn này đã được quét.'];
+            }
+            if ($usedTicketCount > 0) {
+                return [
+                    'valid' => false,
+                    'type' => 'ticket',
+                    'message' => 'Một phần vé của đơn đã được quét. Vui lòng quét mã QR riêng của từng ghế còn lại.',
+                ];
+            }
+
+            $usedAt = now();
+            foreach ($bookingSeats as $bookingSeat) {
+                $bookingSeat->update([
+                    'ticket_status' => 'used',
+                    'ticket_used_at' => $usedAt,
+                    'checked_in_by' => $user->id,
+                ]);
+            }
+            $booking->update([
+                'ticket_status' => 'used',
+                'ticket_used_at' => $usedAt,
+                'checked_in_by' => $user->id,
+                'checkin_count' => ($booking->checkin_count ?? 0) + $bookingSeats->count(),
+            ]);
+            $this->log($user->id, 'staff.scan.ticket', 'Booking', $booking->id, $request);
+
+            return [
+                'valid' => true,
+                'type' => 'ticket',
+                'message' => 'Mã đơn cũ hợp lệ. Đã xác nhận tất cả vé chưa soát trong đơn.',
+                'code' => $booking->booking_code,
+                'movie' => $details['movie'],
+                'showtime' => $details['showtime'],
+                'room' => $details['room'],
+                'seats' => $bookingSeats->map(fn (BookingSeat $bookingSeat) => $bookingSeat->seat->seat_code
+                    ?: $bookingSeat->seat->row_number.$bookingSeat->seat->seat_number)->values(),
+            ];
+        });
+    }
+
+    private function validateTicketBooking(Booking $booking, int $expectedShowtimeId, $user): array
+    {
+        $booking->load('showtime.movie', 'showtime.room.cinema');
+        $cinemaId = (int) $booking->showtime->room->cinema_id;
+        abort_unless($user->canAccessCinema($cinemaId), 403, 'Vé không thuộc rạp được phân công.');
+
+        $expectedShowtime = Showtime::query()->with('room')->findOrFail($expectedShowtimeId);
+        abort_unless(
+            $user->canAccessCinema((int) $expectedShowtime->room->cinema_id),
+            403,
+            'Suất chiếu không thuộc rạp được phân công.'
+        );
+        if ((int) $booking->showtime_id !== $expectedShowtimeId) {
+            return ['valid' => false, 'type' => 'ticket', 'message' => 'Sai suất chiếu. Vé này thuộc suất chiếu khác.', 'error' => true];
+        }
+        if ($booking->status === 'cancelled' || $booking->ticket_status === 'cancelled') {
+            return ['valid' => false, 'type' => 'ticket', 'message' => 'Đơn đặt vé này đã bị hủy.', 'error' => true];
+        }
+        if ($booking->status !== 'confirmed' || $booking->payment_status !== 'paid') {
+            return ['valid' => false, 'type' => 'ticket', 'message' => 'Vé chưa được thanh toán hoặc xác nhận.', 'error' => true];
+        }
+        if ($booking->showtime->ends_at->lte(now())) {
+            return ['valid' => false, 'type' => 'ticket', 'message' => 'Vé đã hết hạn vì suất chiếu đã kết thúc.', 'error' => true];
+        }
+        if ($booking->showtime->status !== 'scheduled') {
+            return ['valid' => false, 'type' => 'ticket', 'message' => 'Suất chiếu đã bị hủy hoặc ngừng hoạt động.', 'error' => true];
+        }
+
+        return [
+            'movie' => $booking->showtime->movie->title,
+            'showtime' => $booking->showtime->starts_at->format('d/m/Y H:i'),
+            'room' => $booking->showtime->room->name,
+        ];
+    }
+
+    private function extractToken(string $value): string
+    {
+        $value = trim($value);
+        if (filter_var($value, FILTER_VALIDATE_URL)) {
+            $path = trim((string) parse_url($value, PHP_URL_PATH), '/');
+            if (preg_match('#^(?:tickets|concession-orders)/([A-Z0-9-]+)/verify$#i', $path, $matches) === 1) {
+                return strtoupper($matches[1]);
+            }
+
+            abort(422, 'Mã QR không thuộc loại vé YUNFLIMS được hỗ trợ.');
+        }
+
+        if (preg_match('/^[A-Z0-9-]{8,40}$/i', $value) !== 1) {
+            abort(422, 'Mã QR không hợp lệ.');
+        }
+
+        return strtoupper($value);
+    }
+
+    private function assertOrderAccess(ConcessionOrder $order, $user): void
+    {
+        $order->loadMissing('booking.showtime.room');
+        $cinemaId = $order->cinema_id ?: $order->booking?->showtime?->room?->cinema_id;
+        abort_unless($cinemaId && $user->canAccessCinema((int) $cinemaId), 403);
+    }
+
+    private function log(int $actorId, string $action, string $type, int $id, Request $request): void
+    {
+        AdminActivityLog::create([
+            'actor_id' => $actorId,
+            'action' => $action,
+            'subject_type' => $type,
+            'subject_id' => (string) $id,
+            'http_method' => $request->method(),
+            'response_status' => 200,
+        ]);
+    }
+}

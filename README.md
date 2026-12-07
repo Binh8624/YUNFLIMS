@@ -50,15 +50,15 @@ Website đặt vé xem phim Laravel 12 sử dụng Blade và Bootstrap. Hệ th�
 - Trang chi tiết và danh sách phim dùng chung cách hiển thị thể loại, định dạng và trạng thái xác minh phân loại tuổi
 - Trang lịch chiếu tổng hợp lọc theo ngày có suất thực tế, thành phố, rạp, phim, thể loại và định dạng; giờ chiếu được nhóm theo rạp/phim và liên kết đúng suất chiếu
 - Chọn suất chiếu trong tương lai, xem giá theo ghế và chọn ghế theo sơ đồ phòng
-- Sơ đồ ghế kiểm tra trạng thái đặt/giữ tức thời, thời hạn giữ 5 phút và quy tắc không để ghế lẻ theo từng hàng; máy chủ kiểm tra lại trong transaction trước khi tạo booking
+- Sơ đồ ghế giữ ghế ngay khi khách chọn, thời hạn giữ 5 phút không được làm mới khi tải lại trang hoặc mở tab mới; máy chủ kiểm tra quyền sở hữu, thời hạn và trạng thái ghế trong transaction trước khi xác nhận booking
 - Tạo đơn đặt vé và thanh toán thử nghiệm
-- Giữ ghế tối đa 10 phút trong lúc thanh toán; ghế hết hạn được giải phóng khi có yêu cầu đặt mới
+- Bộ đếm giữ ghế hiển thị trên trang chọn ghế, thanh toán và chi tiết booking; ghế hết hạn tự giải phóng theo thời điểm backend và được dọn trạng thái định kỳ
 - Thanh toán mô phỏng cho phép chọn kết quả thành công/thất bại; không thu thập thông tin thẻ và chưa kết nối cổng thật
 - QR SVG tiêu chuẩn chứa liên kết xác minh vé; trang quét chỉ xác nhận đơn đã thanh toán, không hiển thị thông tin người mua
 - Hồ sơ cá nhân và đổi mật khẩu
 - Lịch sử đặt vé cho người dùng
 - Dashboard admin, CRUD và tìm kiếm/phân trang cho phim, rạp, phòng, ghế, suất chiếu, định dạng, quy tắc giá, đánh giá, đơn vé, thanh toán và người dùng; lịch chiếu có thể lọc theo phim, ngày, rạp và phòng
-- Tạo lịch hàng loạt có xem trước; hỗ trợ giữ cách chọn phòng thủ công hoặc tự động gán tối đa một phòng tương thích còn trống cho mỗi ngày/khung giờ. Hệ thống kiểm tra xung đột và khoảng nghỉ 15 phút, rồi tính lại trong transaction trước khi lưu
+- Tạo lịch hàng loạt có xem trước; giữ cách chọn phòng thủ công hoặc tự động phân bổ phòng. Có thêm chế độ lấp lịch liên tiếp cho một ngày/phòng theo thời lượng phim, khoảng nghỉ và giờ hoạt động cấu hình; lịch được kiểm tra xung đột và tính lại trong transaction trước khi lưu
 - Lệnh `showtimes:generate-test` tạo lịch thử nghiệm best-effort trong 7 ngày, chỉ dùng rạp/phòng đang hoạt động có định dạng tương thích; lệnh giữ nguyên lịch cũ, tránh trùng lặp, ghi log các lần bỏ qua và từ chối chạy trên production
 - Mỗi phim và phòng có một định dạng cố định: 2D, 3D hoặc IMAX; lịch chiếu và đặt vé chỉ chấp nhận định dạng trùng khớp
 - Phim nổi bật lấy từ đặt vé đã xác nhận/đánh giá thực tế; khi chưa có thống kê, quản trị viên có thể chọn phim nổi bật trong form phim. Không tự tạo chỉ số phổ biến.
@@ -94,6 +94,22 @@ Lệnh yêu cầu xác nhận, tạo lịch trong 7 ngày từ phim `now_showing
 - CSRF được giữ trong form Laravel
 - Validation và kiểm tra quyền người dùng
 - Không lưu dữ liệu thẻ nhạy cảm trong hệ thống
+
+## Cấu hình vận hành lịch và giữ ghế
+
+- Giờ mở/đóng dùng chung được cấu hình qua `CINEMA_OPENING_TIME` và `CINEMA_CLOSING_TIME` trong `.env` (mặc định `08:00`–`23:00`, múi giờ `Asia/Ho_Chi_Minh`). Chế độ tạo lịch liên tiếp không tạo suất kết thúc sau giờ đóng cửa.
+- Thời hạn giữ ghế hiện là 5 phút. Để tự động đánh dấu booking hết hạn mỗi phút ở môi trường phát triển, chạy `php artisan schedule:work`. Production cần cài cron chạy `php artisan schedule:run` mỗi phút; các request đặt vé cũng kiểm tra và giải phóng ghế hết hạn ngay.
+
+## Đồ ăn, thức uống và combo
+
+- Migration `2026_12_07_000001_create_concession_tables` bổ sung sản phẩm, đơn đồ ăn và chi tiết đơn với snapshot giá/tên. Migration `2026_12_07_000002_add_staff_operations` bổ sung phân công nhân viên–rạp, POS/idempotency, thông tin khách vãng lai, audit người thao tác và mã QR riêng từng ghế. Cả hai migration chưa được xác minh trên database của môi trường phát triển này. Trước khi triển khai, kiểm tra `php artisan migrate:status`, đối chiếu schema thực tế và backup; không chạy `migrate:fresh` hoặc `db:wipe`.
+- Quản lý sản phẩm tại khu vực quản trị; ảnh lưu trên public disk. Chạy `php artisan storage:link` nếu `public/storage` chưa được liên kết.
+- Đồ ăn trong đơn vé được tính/lưu riêng với tiền vé và xác nhận cùng thao tác thanh toán booking. Khách cũng có thể mua riêng, chọn rạp nhận hàng và theo dõi QR đơn.
+- Nhân viên được phân công rạp tại trang người dùng quản trị. Khu vực `/staff` hỗ trợ POS bán vé, bán đồ ăn riêng bằng tiền mặt, quản lý trạng thái chuẩn bị/nhận hàng, tra cứu đơn, soát QR và báo cáo ca theo phạm vi rạp. Giá lấy từ database, không nhận giá do trình duyệt gửi; đơn POS dùng khóa idempotency.
+- QR vé xem phim có mã ngẫu nhiên riêng cho từng ghế; QR đồ ăn dùng mã đơn riêng. Soát vé và giao đồ ăn được xử lý độc lập trong transaction, chống quét lại. Mã đơn booking cũ vẫn được hỗ trợ như QR tương thích ngược.
+- Đơn đồ ăn chờ thanh toán có thể bị hủy; đơn đã thu tiền không thể hủy qua giao diện nhân viên vì chưa có quy trình hoàn tiền. QR chỉ giao hàng khi đơn đã thanh toán và sẵn sàng nhận. Hệ thống hiện chưa có quản lý tồn kho hoặc cổng thanh toán thật.
+- Email xác nhận dùng Laravel Mail/Queue. Cấu hình mail hiện có trong `.env`; nếu dùng queue bất đồng bộ, chạy worker bằng `php artisan queue:work`. Scheduler hết hạn booking cũng hủy các đơn đồ ăn còn chờ gắn với booking đó.
+- POS cần nhân viên thuộc role phù hợp và được Super Admin phân công ít nhất một rạp. Sau khi xác minh migration status/schema và có backup, áp dụng các migration còn thiếu bằng `php artisan migrate`; chưa chạy lệnh này trên database thật trong phiên làm việc hiện tại.
 
 ## Kiểm thử đã chạy
 

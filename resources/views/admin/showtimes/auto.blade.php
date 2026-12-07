@@ -4,17 +4,35 @@
 
 @section('content')
 <div class="container-fluid py-4 px-lg-4">
-    <div class="mb-4"><h1 class="h2 fw-bold mb-1">Tạo suất chiếu tự động</h1><p class="text-secondary mb-0">Chọn khung giờ và phòng. Hệ thống tính thời lượng phim, thời gian vệ sinh 15 phút và bỏ qua xung đột.</p></div>
+    <div class="mb-4"><h1 class="h2 fw-bold mb-1">Tạo suất chiếu tự động</h1><p class="text-secondary mb-0">Tạo lịch liên tiếp trong một ngày hoặc dùng cách lập lịch hàng loạt hiện tại. Suất chiếu không vượt quá giờ hoạt động và không ghi đè lịch có sẵn.</p></div>
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
+    @if (session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
     <div class="card bg-dark border-secondary mb-4"><div class="card-body">
         <form method="POST" action="{{ route('admin.showtimes.auto.preview') }}" class="row g-3">@csrf
             <div class="col-md-6"><label class="form-label">Phim</label><select name="movie_id" class="form-select" required><option value="">Chọn phim</option>@foreach ($movies as $movie)<option value="{{ $movie->id }}" data-format-id="{{ $movie->format_id }}" @selected(old('movie_id') == $movie->id)>{{ $movie->title }} · {{ $movie->duration }} phút ({{ $movie->format?->name }})</option>@endforeach</select></div>
             <div class="col-md-6"><label class="form-label">Định dạng</label><select name="format_id" class="form-select" required><option value="">Chọn định dạng</option>@foreach ($formats as $format)<option value="{{ $format->id }}" @selected(old('format_id') == $format->id)>{{ $format->name }}</option>@endforeach</select></div>
-            <div class="col-md-3"><label class="form-label">Ngày bắt đầu</label><input type="date" name="starts_on" min="{{ now()->toDateString() }}" value="{{ old('starts_on', now()->toDateString()) }}" class="form-control" required></div>
-            <div class="col-md-3"><label class="form-label">Ngày kết thúc</label><input type="date" name="ends_on" min="{{ now()->toDateString() }}" value="{{ old('ends_on', now()->toDateString()) }}" class="form-control" required></div>
+            <div class="col-md-3"><label class="form-label">Ngày chiếu</label><input type="date" name="starts_on" min="{{ now()->toDateString() }}" value="{{ old('starts_on', now()->toDateString()) }}" class="form-control" required></div>
+            <div class="col-md-3" id="ends-on-field"><label class="form-label">Ngày kết thúc</label><input type="date" name="ends_on" min="{{ now()->toDateString() }}" value="{{ old('ends_on', now()->toDateString()) }}" class="form-control"></div>
             <div class="col-md-4"><label class="form-label">Giá ghế thường (VNĐ)</label><input type="number" name="price" value="{{ old('price', 80000) }}" min="0" max="99999999.99" step="1000" class="form-control" required></div>
             <div class="col-md-4"><label class="form-label">Giá ghế VIP (VNĐ)</label><input type="number" name="vip_price" value="{{ old('vip_price', 100000) }}" min="0" max="99999999.99" step="1000" class="form-control" required></div>
             <div class="col-md-4"><label class="form-label">Giá ghế đôi (VNĐ)</label><input type="number" name="couple_price" value="{{ old('couple_price', 160000) }}" min="0" max="99999999.99" step="1000" class="form-control" required></div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="daily_fill" id="daily-fill" value="1" @checked(old('daily_fill'))>
+                    <label class="form-check-label" for="daily-fill">Tự động tạo các suất liên tiếp trong một phòng/ngày</label>
+                </div>
+            </div>
+            <div class="col-md-4 daily-fill-field" @if (!old('daily_fill')) hidden @endif>
+                <label class="form-label" for="daily-start-time">Giờ bắt đầu suất đầu tiên</label>
+                <input type="time" id="daily-start-time" name="daily_start_time" value="{{ old('daily_start_time', '08:00') }}" class="form-control">
+            </div>
+            <div class="col-md-4 daily-fill-field" @if (!old('daily_fill')) hidden @endif>
+                <label class="form-label" for="break-minutes">Khoảng nghỉ giữa hai suất (phút)</label>
+                <input type="number" id="break-minutes" name="break_minutes" value="{{ old('break_minutes', 30) }}" min="0" max="180" class="form-control">
+            </div>
+            <div class="col-md-4 daily-fill-field d-flex align-items-end" @if (!old('daily_fill')) hidden @endif>
+                <small class="text-secondary pb-2">Giờ hoạt động: {{ $openingTime }}–{{ $closingTime }} ({{ config('app.timezone') }})</small>
+            </div>
             <div class="col-12">
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="auto_allocate" id="auto-allocate" value="1" @checked(old('auto_allocate'))>
@@ -22,7 +40,7 @@
                         Tự động chọn một phòng tương thích còn trống cho mỗi ngày và khung giờ
                     </label>
                 </div>
-                <small class="text-secondary">Ở chế độ tự động, hệ thống phân bổ lần lượt theo phòng ID, kiểm tra lịch hiện có và giữ khoảng nghỉ tối thiểu 15 phút.</small>
+                <small class="text-secondary">Ở chế độ hàng loạt, hệ thống phân bổ lần lượt theo phòng ID, kiểm tra lịch hiện có và giữ khoảng nghỉ tối thiểu 15 phút.</small>
             </div>
             <div class="col-12" id="manual-room-selection" @if (old('auto_allocate')) hidden @endif>
                 <fieldset>
@@ -49,7 +67,7 @@
                     </div>
                 </fieldset>
             </div>
-            <div class="col-12">
+            <div class="col-12" id="bulk-time-selection">
                 <fieldset>
                     <legend class="form-label">Khung giờ bắt đầu</legend>
                     <div class="d-flex flex-wrap gap-2">
@@ -66,34 +84,42 @@
                             </label>
                         @endforeach
                     </div>
-                    <small class="text-secondary d-block mt-2">Tối đa 31 ngày, 10 phòng ở chế độ thủ công và 8 khung giờ mỗi ngày.</small>
+                    <small class="text-secondary d-block mt-2">Lịch hàng loạt: tối đa 31 ngày, 10 phòng ở chế độ thủ công và 8 khung giờ mỗi ngày.</small>
                 </fieldset>
             </div>
             <div class="col-12"><button class="btn btn-outline-light">Xem trước lịch</button></div>
         </form>
     </div></div>
 
-    @if ($preview)
+    @php($schedulePlan = $result ?? $preview)
+    @if ($schedulePlan)
         <div class="card bg-dark border-secondary"><div class="card-body">
-            <h2 class="h5">Xem trước: {{ $preview['count'] }} suất có thể tạo</h2>
+            <h2 class="h5">{{ $result ? 'Kết quả tạo lịch' : 'Xem trước: '.$schedulePlan['count'].' suất có thể tạo' }}</h2>
             <p class="text-secondary">
-                @if (old('auto_allocate'))
+                @if ($result)
+                    Tạo thành công {{ $schedulePlan['count'] }} suất; bỏ qua {{ count($schedulePlan['skipped']) }} suất.
+                @elseif (old('daily_fill'))
+                    Tạo liên tiếp trong phòng đã chọn, nghỉ {{ old('break_minutes', 30) }} phút giữa hai suất; giờ hoạt động {{ $openingTime }}–{{ $closingTime }}.
+                @elseif (old('auto_allocate'))
                     Mỗi ngày/khung giờ được gán tối đa một phòng phù hợp.
                 @else
                     Mỗi khung giờ được tạo ở từng phòng đã chọn.
                 @endif
-                Bỏ qua {{ count($preview['skipped']) }} suất; xem nguyên nhân trong bảng. Backend tính lại trong transaction khi lưu.
+                @unless ($result) Bỏ qua {{ count($schedulePlan['skipped']) }} suất; xem nguyên nhân trong bảng. Backend tính lại trong transaction khi lưu. @endunless
             </p>
             <div class="table-responsive mb-3"><table class="table table-dark table-sm"><thead><tr><th>Rạp / phòng</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th></tr></thead><tbody>
-                @foreach (array_slice($preview['accepted'], 0, 100) as $slot)<tr><td>{{ $slot['cinema_name'] }} / {{ $slot['room_name'] }}</td><td>{{ $slot['starts_at'] }}</td><td>{{ $slot['ends_at'] }}</td><td class="text-success">Có thể tạo</td></tr>@endforeach
-                @foreach (array_slice($preview['skipped'], 0, 100) as $slot)<tr><td>{{ $slot['cinema_name'] }} / {{ $slot['room_name'] }}</td><td>{{ $slot['starts_at'] }}</td><td>{{ $slot['ends_at'] }}</td><td class="text-warning">{{ $slot['skip_reason'] ?? 'Bỏ qua do trùng lịch hoặc chưa đủ thời gian nghỉ.' }}</td></tr>@endforeach
+                @foreach ($schedulePlan['accepted'] as $slot)<tr><td>{{ $slot['cinema_name'] }} / {{ $slot['room_name'] }}</td><td>{{ $slot['starts_at'] }}</td><td>{{ $slot['ends_at'] }}</td><td class="text-success">{{ $result ? 'Đã tạo' : 'Có thể tạo' }}</td></tr>@endforeach
+                @foreach ($schedulePlan['skipped'] as $slot)<tr><td>{{ $slot['cinema_name'] }} / {{ $slot['room_name'] }}</td><td>{{ $slot['starts_at'] }}</td><td>{{ $slot['ends_at'] }}</td><td class="text-warning">{{ $slot['skip_reason'] ?? 'Bỏ qua do trùng lịch hoặc chưa đủ thời gian nghỉ.' }}</td></tr>@endforeach
             </tbody></table></div>
-            <form method="POST" action="{{ route('admin.showtimes.auto.store') }}">@csrf
-                @foreach (['movie_id', 'format_id', 'starts_on', 'ends_on', 'price', 'vip_price', 'couple_price'] as $field)<input type="hidden" name="{{ $field }}" value="{{ old($field) }}">@endforeach
-                @if (old('auto_allocate'))<input type="hidden" name="auto_allocate" value="1">@else @foreach (old('room_ids', []) as $roomId)<input type="hidden" name="room_ids[]" value="{{ $roomId }}">@endforeach @endif
-                @foreach (old('times', []) as $time)<input type="hidden" name="times[]" value="{{ $time }}">@endforeach
-                <button class="btn btn-red" {{ $preview['count'] === 0 ? 'disabled' : '' }}>Tạo {{ $preview['count'] }} suất chiếu</button>
-            </form>
+            @unless ($result)
+                <form method="POST" action="{{ route('admin.showtimes.auto.store') }}">@csrf
+                    @foreach (['movie_id', 'format_id', 'starts_on', 'ends_on', 'price', 'vip_price', 'couple_price', 'daily_start_time', 'break_minutes'] as $field)<input type="hidden" name="{{ $field }}" value="{{ old($field) }}">@endforeach
+                    @if (old('daily_fill'))<input type="hidden" name="daily_fill" value="1">@endif
+                    @if (old('auto_allocate'))<input type="hidden" name="auto_allocate" value="1">@else @foreach (old('room_ids', []) as $roomId)<input type="hidden" name="room_ids[]" value="{{ $roomId }}">@endforeach @endif
+                    @foreach (old('times', []) as $time)<input type="hidden" name="times[]" value="{{ $time }}">@endforeach
+                    <button class="btn btn-red" {{ $schedulePlan['count'] === 0 ? 'disabled' : '' }}>Tạo {{ $schedulePlan['count'] }} suất chiếu</button>
+                </form>
+            @endunless
         </div></div>
     @endif
 </div>
@@ -104,8 +130,14 @@
     const roomChoices = document.querySelectorAll('.room-format-option');
     const autoAllocate = document.querySelector('#auto-allocate');
     const manualRoomSelection = document.querySelector('#manual-room-selection');
+    const dailyFill = document.querySelector('#daily-fill');
+    const dailyFields = document.querySelectorAll('.daily-fill-field');
+    const bulkTimeSelection = document.querySelector('#bulk-time-selection');
+    const endsOnField = document.querySelector('#ends-on-field');
 
     function updateScheduleFormats() {
+        const isDailyFill = dailyFill.checked;
+        if (isDailyFill) autoAllocate.checked = false;
         const formatId = movieSelect.selectedOptions[0]?.dataset.formatId || '';
         formatSelect.value = formatId;
         Array.from(formatSelect.options).forEach((option) => {
@@ -118,11 +150,31 @@
             input.disabled = autoAllocate.checked || !compatible;
             if (!compatible) input.checked = false;
         });
+        autoAllocate.disabled = isDailyFill;
         manualRoomSelection.hidden = autoAllocate.checked;
+        dailyFields.forEach((field) => field.hidden = !isDailyFill);
+        bulkTimeSelection.hidden = isDailyFill;
+        endsOnField.hidden = isDailyFill;
+        document.querySelector('[name="ends_on"]').required = !isDailyFill;
+        document.querySelectorAll('[name="times[]"]').forEach((input) => input.disabled = isDailyFill);
+        document.querySelector('[name="daily_start_time"]').required = isDailyFill;
+        document.querySelector('[name="break_minutes"]').required = isDailyFill;
+        if (isDailyFill) {
+            const checkedRooms = Array.from(manualRoomSelection.querySelectorAll('input[name="room_ids[]"]:checked'));
+            checkedRooms.slice(1).forEach((input) => input.checked = false);
+        }
     }
 
     movieSelect.addEventListener('change', updateScheduleFormats);
     autoAllocate.addEventListener('change', updateScheduleFormats);
+    dailyFill.addEventListener('change', updateScheduleFormats);
+    manualRoomSelection.addEventListener('change', (event) => {
+        if (dailyFill.checked && event.target.matches('input[name="room_ids[]"]') && event.target.checked) {
+            manualRoomSelection.querySelectorAll('input[name="room_ids[]"]').forEach((input) => {
+                if (input !== event.target) input.checked = false;
+            });
+        }
+    });
     updateScheduleFormats();
 </script>
 

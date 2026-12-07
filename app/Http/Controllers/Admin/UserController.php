@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Cinema;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,8 +43,10 @@ class UserController extends Controller
             ->with(['showtime.movie', 'showtime.room.cinema'])
             ->latest()
             ->paginate(10);
+        $cinemas = Cinema::query()->where('is_active', true)->orderBy('name')->get();
+        $user->load('cinemas');
 
-        return view('admin.users.show', compact('user', 'bookings'));
+        return view('admin.users.show', compact('user', 'bookings', 'cinemas'));
     }
 
     public function updateRole(Request $request, User $user)
@@ -84,9 +87,49 @@ class UserController extends Controller
             }
 
             $lockedUser->update(['role' => $role]);
+
+            if (! in_array($role, [
+                User::ROLE_BRANCH_MANAGER,
+                User::ROLE_TICKET_SELLER,
+                User::ROLE_TICKET_CHECKER,
+            ], true)) {
+                $lockedUser->cinemas()->sync([]);
+            }
         });
 
         return back()->with('success', 'Đã cập nhật quyền người dùng.');
+    }
+
+    public function updateCinemas(Request $request, User $user)
+    {
+        $role = User::normalizeRole($user->role);
+        if (! in_array($role, [
+            User::ROLE_BRANCH_MANAGER,
+            User::ROLE_TICKET_SELLER,
+            User::ROLE_TICKET_CHECKER,
+        ], true)) {
+            throw ValidationException::withMessages([
+                'cinemas' => 'Chỉ có thể phân công rạp cho quản lý chi nhánh, nhân viên bán vé hoặc nhân viên soát vé.',
+            ]);
+        }
+
+        $data = $request->validate([
+            'cinemas' => ['sometimes', 'array', 'max:100'],
+            'cinemas.*' => ['required', 'integer', 'distinct', 'exists:cinemas,id'],
+        ]);
+        $cinemaIds = $data['cinemas'] ?? [];
+
+        DB::transaction(function () use ($user, $role, $cinemaIds) {
+            $lockedUser = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            if (User::normalizeRole($lockedUser->role) !== $role) {
+                throw ValidationException::withMessages([
+                    'cinemas' => 'Vai trò người dùng đã thay đổi. Hãy tải lại trang và thử lại.',
+                ]);
+            }
+            $lockedUser->cinemas()->sync($cinemaIds);
+        });
+
+        return back()->with('success', 'Đã cập nhật phạm vi rạp được phân công.');
     }
 
     public function toggleActive(Request $request, User $user)

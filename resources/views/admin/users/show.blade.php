@@ -42,6 +42,33 @@
     </div>
 
     <section class="admin-panel">
+        @if (in_array(\App\Models\User::normalizeRole($user->role), [
+            \App\Models\User::ROLE_BRANCH_MANAGER,
+            \App\Models\User::ROLE_TICKET_SELLER,
+            \App\Models\User::ROLE_TICKET_CHECKER,
+        ], true))
+            <div class="p-3 border-bottom border-secondary">
+                <h2 class="h5">Phạm vi rạp được phân công</h2>
+                <form method="POST" action="{{ route('admin.users.cinemas', $user) }}">
+                    @csrf
+                    @method('PUT')
+                    <div class="row g-2">
+                        @foreach ($cinemas as $cinema)
+                            <div class="col-md-6 col-xl-4">
+                                <label class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="cinemas[]" value="{{ $cinema->id }}" @checked($user->cinemas->contains('id', $cinema->id))>
+                                    <span class="form-check-label">{{ $cinema->name }} · {{ $cinema->city }}</span>
+                                </label>
+                            </div>
+                        @endforeach
+                    </div>
+                    <button class="btn btn-sm btn-danger mt-3" type="submit">Lưu phân công</button>
+                </form>
+            </div>
+        @endif
+    </section>
+
+    <section class="admin-panel">
         <div class="admin-panel-heading">
             <h2>Lịch sử đặt vé</h2>
             <span class="small text-secondary">{{ number_format($bookings->total()) }} đơn</span>

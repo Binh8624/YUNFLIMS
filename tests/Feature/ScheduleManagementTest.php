@@ -135,6 +135,113 @@ class ScheduleManagementTest extends TestCase
         );
     }
 
+    public function test_daily_schedule_uses_movie_duration_rest_interval_and_configured_closing_time(): void
+    {
+        $admin = $this->admin();
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $cinema = $this->cinema();
+        $room90 = $this->room($cinema, $format);
+        $room120 = $this->room($cinema, $format);
+        $movie90 = $this->movie($format);
+        $movie120 = $this->movie($format);
+        $movie120->update(['duration' => 120]);
+        $date = Carbon::tomorrow()->toDateString();
+
+        $this->actingAs($admin)
+            ->post(route('admin.showtimes.auto.store'), $this->dailyScheduleData($movie90, $format, $room90, $date, '08:00', 30))
+            ->assertRedirect(route('admin.showtimes.auto'))
+            ->assertSessionHas('schedule_result', fn (array $result) => $result['count'] === 7
+                && count($result['skipped']) === 1);
+
+        $this->actingAs($admin)
+            ->post(route('admin.showtimes.auto.store'), $this->dailyScheduleData($movie120, $format, $room120, $date, '08:00', 30))
+            ->assertRedirect(route('admin.showtimes.auto'))
+            ->assertSessionHas('schedule_result', fn (array $result) => $result['count'] === 6
+                && count($result['skipped']) === 0);
+
+        $starts90 = Showtime::where('room_id', $room90->id)->orderBy('starts_at')->pluck('starts_at')->map(
+            fn ($start) => Carbon::parse($start)->format('H:i')
+        )->all();
+        $starts120 = Showtime::where('room_id', $room120->id)->orderBy('starts_at')->pluck('starts_at')->map(
+            fn ($start) => Carbon::parse($start)->format('H:i')
+        )->all();
+        $latestEnd120 = Carbon::parse(Showtime::where('room_id', $room120->id)->max('ends_at'))->format('H:i');
+
+        $this->assertSame(['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'], $starts90);
+        $this->assertSame(['08:00', '10:30', '13:00', '15:30', '18:00', '20:30'], $starts120);
+        $this->assertLessThanOrEqual(config('cinema.closing_time'), $latestEnd120);
+    }
+
+    public function test_daily_schedule_skips_existing_conflicts_and_reports_a_too_late_start(): void
+    {
+        $admin = $this->admin();
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $room = $this->room($this->cinema(), $format);
+        $movie = $this->movie($format);
+        $date = Carbon::tomorrow()->toDateString();
+        $this->showtime($movie, $room, Carbon::parse($date.' 10:30'));
+
+        $conflictData = $this->dailyScheduleData($movie, $format, $room, $date, '08:00', 30);
+        $this->actingAs($admin)
+            ->followingRedirects()
+            ->post(route('admin.showtimes.auto.preview'), $conflictData)
+            ->assertOk()
+            ->assertViewHas('preview', fn (array $plan) => $plan['count'] === 5
+                && collect($plan['skipped'])->contains(fn (array $slot) => str_contains($slot['skip_reason'], 'Trùng lịch')));
+
+        $lateData = $this->dailyScheduleData($movie, $format, $room, $date, '22:00', 30);
+        $this->actingAs($admin)
+            ->followingRedirects()
+            ->post(route('admin.showtimes.auto.preview'), $lateData)
+            ->assertOk()
+            ->assertViewHas('preview', fn (array $plan) => $plan['count'] === 0
+                && str_contains($plan['skipped'][0]['skip_reason'], 'vượt quá giờ đóng cửa'));
+    }
+
+    public function test_daily_schedule_uses_a_custom_rest_interval(): void
+    {
+        $admin = $this->admin();
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $room = $this->room($this->cinema(), $format);
+        $movie = $this->movie($format);
+        $date = Carbon::tomorrow()->toDateString();
+
+        $this->actingAs($admin)
+            ->post(route('admin.showtimes.auto.store'), $this->dailyScheduleData($movie, $format, $room, $date, '08:00', 45))
+            ->assertRedirect(route('admin.showtimes.auto'))
+            ->assertSessionHas('schedule_result', fn (array $result) => $result['count'] === 7);
+
+        $starts = Showtime::where('room_id', $room->id)
+            ->orderBy('starts_at')
+            ->pluck('starts_at')
+            ->map(fn ($start) => Carbon::parse($start)->format('H:i'))
+            ->all();
+
+        $this->assertSame(['08:00', '10:15', '12:30', '14:45', '17:00', '19:15', '21:30'], $starts);
+    }
+
+    private function dailyScheduleData(
+        Movie $movie,
+        Format $format,
+        Room $room,
+        string $date,
+        string $startTime,
+        int $breakMinutes
+    ): array {
+        return [
+            'movie_id' => $movie->id,
+            'format_id' => $format->id,
+            'daily_fill' => 1,
+            'room_ids' => [$room->id],
+            'starts_on' => $date,
+            'daily_start_time' => $startTime,
+            'break_minutes' => $breakMinutes,
+            'price' => 80000,
+            'vip_price' => 100000,
+            'couple_price' => 160000,
+        ];
+    }
+
     private function admin(): User
     {
         $admin = User::factory()->create(['role' => 'admin']);

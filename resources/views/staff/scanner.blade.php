@@ -1,0 +1,206 @@
+@extends('layouts.app')
+
+@section('title', 'Soát QR - YUNFLIMS')
+
+@section('content')
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <span class="hero-kicker">KIỂM SOÁT VÉ VÀ NHẬN HÀNG</span>
+            <h1 class="h2 mt-2 mb-0">Soát mã QR</h1>
+        </div>
+        <a href="{{ route('staff.dashboard') }}" class="btn btn-outline-light">Khu vực nhân viên</a>
+    </div>
+
+    @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if (session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif
+    @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
+
+    <div class="row g-4 justify-content-center">
+        <div class="col-lg-7">
+            <section class="cinema-panel p-3 p-lg-4">
+                <form method="POST" action="{{ route('staff.scanner.scan') }}" id="staff-scan-form">
+                    @csrf
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label for="scan-type" class="form-label">Loại mã đang soát</label>
+                            <select class="form-select" name="scan_type" id="scan-type" required>
+                                <option value="ticket">Vé xem phim</option>
+                                <option value="concession">Đơn nhận đồ ăn</option>
+                            </select>
+                        </div>
+                        <div class="col-md-7" id="scan-showtime-wrap">
+                            <label for="scan-showtime" class="form-label">Suất chiếu đang kiểm tra</label>
+                            <select class="form-select" name="showtime_id" id="scan-showtime" required>
+                                <option value="">Chọn suất chiếu</option>
+                                @foreach ($showtimes as $showtime)
+                                    <option value="{{ $showtime->id }}">
+                                        {{ $showtime->starts_at->format('d/m H:i') }} · {{ $showtime->movie->title }} · {{ $showtime->room->cinema->name }}{{ $showtime->status === 'cancelled' ? ' · Đã hủy' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="my-3">
+                        <video id="qr-video" class="w-100 rounded bg-black" autoplay playsinline muted style="max-height:420px;display:none"></video>
+                        <div id="camera-message" class="small text-secondary">Có thể quét bằng camera hoặc nhập mã/đường dẫn QR thủ công.</div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-outline-success" type="button" id="start-camera"><i class="bi bi-camera me-1"></i>Bật camera</button>
+                        <button class="btn btn-outline-secondary" type="button" id="stop-camera" disabled>Tắt camera</button>
+                    </div>
+                    <hr class="border-secondary">
+                    <label class="form-label" for="scan-code">Mã hoặc nội dung QR</label>
+                    <div class="input-group">
+                        <input id="scan-code" name="code" class="form-control" autocomplete="off" maxlength="500" required placeholder="Quét QR hoặc nhập mã vé">
+                        <button class="btn btn-danger" type="submit">Xác thực và ghi nhận</button>
+                    </div>
+                    <div id="scan-result" class="alert mt-3 mb-0 d-none" role="status" aria-live="polite"></div>
+                </form>
+            </section>
+        </div>
+        <div class="col-lg-5">
+            <aside class="cinema-panel p-3 p-lg-4 h-100">
+                <h2 class="h5">Quy tắc xác thực</h2>
+                <ul class="text-secondary mb-0">
+                    <li>Vé xem phim và QR đồ ăn được xác thực theo hai loại dữ liệu riêng.</li>
+                    <li>Vé phim phải thanh toán, chưa bị hủy, đúng suất chiếu và chưa được soát.</li>
+                    <li>Đơn đồ ăn phải thanh toán, ở trạng thái sẵn sàng nhận và chưa giao.</li>
+                    <li>Ghi nhận được khóa trong transaction; quét đồng thời không thể sử dụng lại mã.</li>
+                    <li>Camera cần trình duyệt hỗ trợ Barcode Detection và trang HTTPS; nếu không, nhập mã thủ công.</li>
+                </ul>
+            </aside>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const form = document.getElementById('staff-scan-form');
+        const type = document.getElementById('scan-type');
+        const showtimeWrap = document.getElementById('scan-showtime-wrap');
+        const showtime = document.getElementById('scan-showtime');
+        const video = document.getElementById('qr-video');
+        const result = document.getElementById('scan-result');
+        const cameraMessage = document.getElementById('camera-message');
+        const startButton = document.getElementById('start-camera');
+        const stopButton = document.getElementById('stop-camera');
+        let detector = null;
+        let stream = null;
+        let busy = false;
+        let scanning = false;
+
+        function syncType() {
+            const ticketMode = type.value === 'ticket';
+            showtimeWrap.classList.toggle('d-none', !ticketMode);
+            showtime.required = ticketMode;
+        }
+
+        function showResult(data, ok) {
+            result.className = 'alert mt-3 mb-0 ' + (ok ? 'alert-success' : 'alert-danger');
+            result.textContent = data.message || 'Không thể xác thực mã.';
+            if (data.code) result.textContent += ' · ' + data.code;
+            if (data.movie) result.textContent += ' · ' + data.movie;
+            if (data.showtime) result.textContent += ' · ' + data.showtime;
+            if (data.room) result.textContent += ' · ' + data.room;
+            if (Array.isArray(data.seats) && data.seats.length) result.textContent += ' · Ghế: ' + data.seats.join(', ');
+            if (Array.isArray(data.items)) {
+                data.items.forEach((item) => {
+                    result.textContent += ' · ' + item.product_name + ' × ' + item.quantity;
+                });
+            }
+        }
+
+        async function sendCode(code) {
+            if (busy) return;
+            busy = true;
+            document.getElementById('scan-code').value = code;
+            try {
+                const payload = {
+                    code,
+                    scan_type: type.value,
+                    showtime_id: type.value === 'ticket' ? showtime.value : null
+                };
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': form.querySelector('input[name="_token"]').value
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                showResult(data, response.ok && data.valid === true);
+            } catch (error) {
+                showResult({ message: 'Không thể kết nối máy chủ để xác thực mã.' }, false);
+            } finally {
+                window.setTimeout(() => { busy = false; }, 1200);
+            }
+        }
+
+        type.addEventListener('change', syncType);
+        syncType();
+
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            sendCode(document.getElementById('scan-code').value.trim());
+        });
+
+        async function scanFrame() {
+            if (!scanning || busy) {
+                if (scanning) window.requestAnimationFrame(scanFrame);
+                return;
+            }
+            try {
+                const codes = await detector.detect(video);
+                if (codes.length) {
+                    await sendCode(codes[0].rawValue);
+                }
+            } catch (error) {
+                cameraMessage.textContent = 'Không thể đọc QR từ camera. Nhập mã thủ công.';
+                stopCamera();
+            }
+            if (scanning) window.requestAnimationFrame(scanFrame);
+        }
+
+        async function startCamera() {
+            if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
+                cameraMessage.textContent = 'Trình duyệt không hỗ trợ quét QR bằng camera. Nhập mã thủ công.';
+                return;
+            }
+            try {
+                detector = new BarcodeDetector({ formats: ['qr_code'] });
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                video.srcObject = stream;
+                video.style.display = 'block';
+                await video.play();
+                scanning = true;
+                startButton.disabled = true;
+                stopButton.disabled = false;
+                cameraMessage.textContent = 'Đưa mã QR vào khung hình để xác thực.';
+                window.requestAnimationFrame(scanFrame);
+            } catch (error) {
+                cameraMessage.textContent = 'Không thể bật camera. Kiểm tra quyền camera hoặc nhập mã thủ công.';
+                stopCamera();
+            }
+        }
+
+        function stopCamera() {
+            scanning = false;
+            if (stream) stream.getTracks().forEach((track) => track.stop());
+            stream = null;
+            video.srcObject = null;
+            video.style.display = 'none';
+            startButton.disabled = false;
+            stopButton.disabled = true;
+        }
+
+        startButton.addEventListener('click', startCamera);
+        stopButton.addEventListener('click', stopCamera);
+        window.addEventListener('pagehide', stopCamera);
+    })();
+</script>
+@endsection

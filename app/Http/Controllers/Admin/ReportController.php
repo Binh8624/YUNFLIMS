@@ -25,10 +25,11 @@ class ReportController extends Controller
                 ->where('payment_status', 'paid')
                 ->whereNotNull('paid_at')
                 ->whereBetween('paid_at', [$from, $to])
-                ->when($cinemaId, fn ($query) => $query->whereHas(
+                ->whereHas(
                     'showtime.room',
-                    fn ($room) => $room->where('cinema_id', $cinemaId)
-                )))
+                    fn ($room) => $room->whereIn('cinema_id', auth()->user()->assignedCinemaIds())
+                        ->when($cinemaId, fn ($nested) => $nested->where('cinema_id', $cinemaId))
+                ))
             ->count();
 
         $dailyRevenue = $this->baseRevenueRows($from, $to, $cinemaId)
@@ -66,7 +67,7 @@ class ReportController extends Controller
             ->groupBy('payment_method')
             ->orderByDesc('revenue')
             ->get();
-        $cinemas = \App\Models\Cinema::where('is_active', true)->orderBy('name')->get();
+        $cinemas = $request->user()->assignedCinemas()->orderBy('name')->get();
         $maxDailyRevenue = max(1, (float) $trend->max('revenue'));
 
         return view('admin.reports.index', compact(
@@ -127,6 +128,9 @@ class ReportController extends Controller
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'cinema_id' => ['nullable', 'integer', 'exists:cinemas,id'],
         ]);
+        if (isset($data['cinema_id']) && ! $request->user()->canAccessCinema((int) $data['cinema_id'])) {
+            abort(403, 'Bạn không được xem dữ liệu của rạp này.');
+        }
         $from = isset($data['from'])
             ? Carbon::parse($data['from'])->startOfDay()
             : now()->startOfMonth();
@@ -149,10 +153,9 @@ class ReportController extends Controller
             ->where('payment_status', 'paid')
             ->whereNotNull('paid_at')
             ->whereBetween('paid_at', [$from, $to])
-            ->when($cinemaId, fn ($query) => $query->whereHas(
-                'showtime.room',
-                fn ($room) => $room->where('cinema_id', $cinemaId)
-            ));
+            ->whereHas('showtime.room', fn ($room) => $room
+                ->whereIn('cinema_id', auth()->user()->assignedCinemaIds())
+                ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)));
     }
 
     private function baseRevenueRows(Carbon $from, Carbon $to, ?int $cinemaId = null)
@@ -163,6 +166,7 @@ class ReportController extends Controller
             ->where('bookings.payment_status', 'paid')
             ->whereNotNull('bookings.paid_at')
             ->whereBetween('bookings.paid_at', [$from, $to])
+            ->whereIn('rooms.cinema_id', auth()->user()->assignedCinemaIds())
             ->when($cinemaId, fn ($query) => $query->where('rooms.cinema_id', $cinemaId));
     }
 

@@ -37,6 +37,13 @@
                 @endif
             </div>
 
+            @if ($booking->status === 'pending')
+                @include('bookings.partials.hold-countdown', [
+                    'active' => true,
+                    'remainingSeconds' => $holdRemainingSeconds,
+                ])
+            @endif
+
             <div class="row g-4">
                 <div class="col-lg-8">
                     <div class="mb-3">
@@ -82,11 +89,16 @@
                 </div>
 
                 <div class="col-lg-4 text-center border-start border-secondary">
-                    @if ($booking->status === 'confirmed' && $booking->qr_code)
-                        <p class="text-secondary mb-2">Mã QR vé điện tử</p>
-                        <div class="d-inline-block bg-white p-2 rounded">
-                            {!! $booking->qr_code !!}
-                        </div>
+                    @if ($booking->status === 'confirmed' && $booking->bookingSeats->isNotEmpty())
+                        <p class="text-secondary mb-2">Mã QR riêng cho từng ghế</p>
+                        @foreach ($booking->bookingSeats as $bookingSeat)
+                            @if ($bookingSeat->ticket_code)
+                                <div class="d-inline-block bg-white p-2 rounded mb-3">
+                                    {!! $bookingSeat->qrSvg() !!}
+                                    <div class="small text-dark fw-bold">{{ $bookingSeat->seat->seat_code ?? ($bookingSeat->seat->row_number.$bookingSeat->seat->seat_number) }}</div>
+                                </div>
+                            @endif
+                        @endforeach
                     @endif
 
                     <div class="mt-4">
@@ -112,6 +124,12 @@
                     <form method="POST" action="{{ route('bookings.cancel', $booking) }}" onsubmit="return confirm('Hủy đơn đặt vé và giải phóng ghế đang giữ?')">
                         @csrf
                         <button type="submit" class="btn btn-outline-light">Hủy giữ ghế</button>
+                    </form>
+                @endif
+                @if ($booking->status === 'confirmed' && $booking->payment_status === 'paid')
+                    <form method="POST" action="{{ route('bookings.confirmation-email.resend', $booking) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-light">Gửi lại email xác nhận</button>
                     </form>
                 @endif
             </div>

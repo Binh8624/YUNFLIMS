@@ -10,7 +10,10 @@ class PaymentController extends Controller
 {
     public function index(Request $request)
     {
-        $payments = Booking::with(['user', 'showtime.movie'])
+        $cinemaIds = $request->user()->assignedCinemaIds();
+        $payments = Booking::query()
+            ->whereHas('showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
+            ->with(['user', 'showtime.movie', 'showtime.room.cinema'])
             ->when($request->filled('payment_status'), fn ($query) => $query->where('payment_status', $request->input('payment_status')))
             ->when($request->filled('payment_method'), fn ($query) => $query->where('payment_method', $request->input('payment_method')))
             ->when($request->filled('search'), function ($query) use ($request) {

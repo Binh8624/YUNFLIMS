@@ -10,9 +10,11 @@
             <h1>Tổng quan vận hành</h1>
             <p>{{ now()->locale('vi')->translatedFormat('l, d/m/Y') }} · Số liệu thanh toán chỉ tính giao dịch đã xác nhận.</p>
         </div>
-        <a href="{{ route('admin.showtimes.create') }}" class="btn btn-red">
-            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Tạo suất chiếu
-        </a>
+        @can('manage-cinema')
+            <a href="{{ route('admin.showtimes.create') }}" class="btn btn-red">
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Tạo suất chiếu
+            </a>
+        @endcan
     </div>
 
     @if ($errors->any())

@@ -14,7 +14,8 @@
         <div class="col-lg-7"><div class="card bg-dark border-secondary h-100"><div class="card-body p-4">
             <h2 class="h5 mb-3">Thông tin vé</h2>
             <div class="row g-3">
-                <div class="col-sm-6"><span class="text-secondary">Khách hàng</span><div>{{ $booking->user->name }} ({{ $booking->user->email }})</div></div>
+                <div class="col-sm-6"><span class="text-secondary">Khách hàng</span><div>{{ $booking->customer_name ?? $booking->user?->name ?? 'Khách tại quầy' }} ({{ $booking->customer_phone ?? $booking->user?->email ?? '—' }})</div></div>
+                <div class="col-sm-6"><span class="text-secondary">Nhân viên bán</span><div>{{ $booking->seller?->name ?? 'Đặt trực tuyến' }}</div></div>
                 <div class="col-sm-6"><span class="text-secondary">Phim</span><div>{{ $booking->showtime->movie->title }}</div></div>
                 <div class="col-sm-6"><span class="text-secondary">Rạp / phòng</span><div>{{ $booking->showtime->room->cinema->name }} / {{ $booking->showtime->room->name }}</div></div>
                 <div class="col-sm-6"><span class="text-secondary">Suất chiếu</span><div>{{ $booking->showtime->starts_at->format('d/m/Y H:i') }}</div></div>

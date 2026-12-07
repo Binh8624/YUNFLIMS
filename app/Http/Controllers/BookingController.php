@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\BookingConfirmedMail;
 use App\Models\Booking;
 use App\Models\BookingSeat;
 use App\Models\Cinema;
+use App\Models\ConcessionOrder;
+use App\Models\ConcessionProduct;
 use App\Models\Format;
 use App\Models\Movie;
 use App\Models\Room;
@@ -19,6 +22,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -233,6 +237,16 @@ class BookingController extends Controller
             ->orderBy('row_number')
             ->orderBy('seat_number')
             ->get();
+        $activeHold = Booking::query()
+            ->where('user_id', auth()->id())
+            ->where('showtime_id', $showtime->id)
+            ->where('status', 'pending')
+            ->where('hold_expires_at', '>', now())
+            ->latest('id')
+            ->first();
+        $ownHeldSeatIds = $activeHold
+            ? $activeHold->bookingSeats()->pluck('seat_id')->map(fn ($id) => (int) $id)->all()
+            : [];
 
         $bookedSeatIds = BookingSeat::where('showtime_id', $showtime->id)
             ->whereHas('booking', function ($query) {
@@ -245,15 +259,28 @@ class BookingController extends Controller
                 ->where('status', 'pending')
                 ->whereNotNull('hold_expires_at')
                 ->where('hold_expires_at', '>', now()))
+            ->when($activeHold, fn ($query) => $query->where('booking_id', '!=', $activeHold->id))
             ->whereNotIn('seat_id', $bookedSeatIds)
             ->pluck('seat_id')
             ->all();
 
         $priceMap = app(TicketPriceCalculator::class)->pricesForSeats($showtime, $seats);
+        $holdRemainingSeconds = $activeHold
+            ? $this->remainingHoldSeconds($activeHold)
+            : 0;
 
         return view(
             'bookings.seats',
-            compact('showtime', 'seats', 'bookedSeatIds', 'heldSeatIds', 'priceMap')
+            compact(
+                'showtime',
+                'seats',
+                'bookedSeatIds',
+                'heldSeatIds',
+                'ownHeldSeatIds',
+                'activeHold',
+                'holdRemainingSeconds',
+                'priceMap'
+            )
         );
     }
 
@@ -264,31 +291,37 @@ class BookingController extends Controller
         $validated = $request->validate([
             'seats' => ['present', 'array', 'max:10'],
             'seats.*' => ['required', 'integer', 'distinct', 'exists:seats,id'],
+        ], [
+            'seats.max' => 'Mỗi lần chỉ được đặt tối đa 10 ghế.',
+            'seats.*.distinct' => 'Ghế được chọn không được trùng nhau.',
+            'seats.*.exists' => 'Ghế không còn tồn tại. Vui lòng tải lại sơ đồ ghế.',
         ]);
 
-        $result = DB::transaction(function () use ($validated, $showtime) {
+        $result = DB::transaction(function () use ($validated, $showtime, $request) {
             $lockedShowtime = Showtime::whereKey($showtime->id)
                 ->lockForUpdate()
                 ->firstOrFail();
             $lockedShowtime->load(['movie.format', 'room.cinema', 'room.format', 'format']);
 
-            if (
-                $lockedShowtime->status !== 'scheduled'
-                || $lockedShowtime->starts_at->isPast()
-                || $lockedShowtime->movie->status === 'inactive'
-                || $lockedShowtime->movie->age_rating === 'C'
-                || ! $lockedShowtime->format?->is_active
-                || ! $lockedShowtime->room->is_active
-                || ! $lockedShowtime->room->cinema?->is_active
-                || ! ShowtimeRules::supportsFormat(
-                    [(int) $lockedShowtime->movie->format_id],
-                    [(int) $lockedShowtime->room->format_id],
-                    (int) $lockedShowtime->format_id
-                )
-            ) {
-                abort(404);
+            if ($message = $this->showtimeUnavailableMessage($lockedShowtime)) {
+                return [
+                    'valid' => false,
+                    'message' => $message,
+                    'showtimeAvailable' => false,
+                    'unavailableSeats' => [],
+                    'isolatedSeatIds' => [],
+                ];
             }
 
+            $this->expirePendingHolds();
+            $activeHold = Booking::query()
+                ->where('user_id', $request->user()->id)
+                ->where('showtime_id', $lockedShowtime->id)
+                ->where('status', 'pending')
+                ->where('hold_expires_at', '>', now())
+                ->lockForUpdate()
+                ->latest('id')
+                ->first();
             $selectedIds = array_map('intval', $validated['seats']);
             $selectedSeats = Seat::whereIn('id', $selectedIds)
                 ->where('room_id', $lockedShowtime->room_id)
@@ -313,7 +346,7 @@ class BookingController extends Controller
                 ];
             }
 
-            $occupiedSeatIds = $this->occupiedSeatIds($lockedShowtime->id);
+            $occupiedSeatIds = $this->occupiedSeatIds($lockedShowtime->id, $activeHold?->id);
             $unavailableIds = array_values(array_intersect($selectedIds, $occupiedSeatIds));
             if ($unavailableIds !== []) {
                 $bookedIds = BookingSeat::where('showtime_id', $lockedShowtime->id)
@@ -325,19 +358,158 @@ class BookingController extends Controller
                 foreach ($unavailableIds as $seatId) {
                     $unavailableSeats[$seatId] = in_array($seatId, $bookedIds, false) ? 'booked' : 'held';
                 }
+                $firstUnavailable = $selectedSeats->first(
+                    fn (Seat $seat) => in_array($seat->id, $unavailableIds, false)
+                );
+                $seatLabel = $firstUnavailable?->seat_code
+                    ?: ($firstUnavailable
+                        ? chr(64 + (int) $firstUnavailable->row_number).$firstUnavailable->seat_number
+                        : null);
+                $firstStatus = $firstUnavailable
+                    ? $unavailableSeats[$firstUnavailable->id]
+                    : null;
 
                 return [
                     'valid' => false,
-                    'message' => 'Một hoặc nhiều ghế vừa được đặt hoặc đang được giữ bởi khách khác.',
+                    'message' => $firstStatus === 'booked'
+                        ? "Ghế {$seatLabel} vừa có người khác đặt, vui lòng chọn ghế khác."
+                        : "Ghế {$seatLabel} đang được khách khác giữ, vui lòng chọn ghế khác.",
                     'unavailableSeats' => $unavailableSeats,
                     'isolatedSeatIds' => [],
+                    'hold' => $this->holdPayload($activeHold),
                 ];
             }
 
-            return ['valid' => true, 'message' => null, 'unavailableSeats' => [], 'isolatedSeatIds' => []];
+            $seatPrices = app(TicketPriceCalculator::class)->pricesForSeats($lockedShowtime, $selectedSeats);
+            if ($activeHold) {
+                $activeHold->update(['total_amount' => $seatPrices->sum()]);
+            } elseif ($selectedSeats->isNotEmpty()) {
+                $bookingCode = Booking::generateBookingCode();
+                $activeHold = Booking::create([
+                    'user_id' => $request->user()->id,
+                    'showtime_id' => $lockedShowtime->id,
+                    'booking_code' => $bookingCode,
+                    'total_amount' => $seatPrices->sum(),
+                    'status' => 'pending',
+                    'payment_status' => 'pending',
+                    'hold_expires_at' => now()->addMinutes((int) config('cinema.hold_minutes', 5)),
+                    'qr_code' => Booking::generateQrSvg($bookingCode),
+                    'ticket_status' => 'available',
+                ]);
+            }
+
+            if ($activeHold) {
+                $activeHold->bookingSeats()->delete();
+                foreach ($selectedSeats as $seat) {
+                    BookingSeat::create([
+                        'booking_id' => $activeHold->id,
+                        'showtime_id' => $lockedShowtime->id,
+                        'seat_id' => $seat->id,
+                        'price' => $seatPrices[$seat->id],
+                        'ticket_code' => BookingSeat::generateTicketCode(),
+                    ]);
+                }
+            }
+
+            return [
+                'valid' => true,
+                'message' => null,
+                'unavailableSeats' => [],
+                'isolatedSeatIds' => [],
+                'hold' => $this->holdPayload($activeHold),
+            ];
         });
 
         return response()->json($result);
+    }
+
+    public function seatStatus(Showtime $showtime): JsonResponse
+    {
+        $showtime->load(['movie.format', 'room.cinema', 'room.format', 'format']);
+        if ($message = $this->showtimeUnavailableMessage($showtime)) {
+            return response()->json([
+                'valid' => false,
+                'message' => $message,
+            ], 409);
+        }
+
+        $this->expirePendingHolds();
+        $activeHold = Booking::query()
+            ->where('user_id', auth()->id())
+            ->where('showtime_id', $showtime->id)
+            ->where('status', 'pending')
+            ->where('hold_expires_at', '>', now())
+            ->latest('id')
+            ->first();
+        $occupied = BookingSeat::query()
+            ->where('showtime_id', $showtime->id)
+            ->whereHas('booking', function ($query) use ($activeHold) {
+                $query->where(function ($query) {
+                    $query->where('status', 'confirmed')
+                        ->orWhere(function ($query) {
+                            $query->where('status', 'pending')
+                                ->whereNotNull('hold_expires_at')
+                                ->where('hold_expires_at', '>', now());
+                        });
+                })->when(
+                    $activeHold,
+                    fn ($query) => $query->where('bookings.id', '!=', $activeHold->id)
+                );
+            })
+            ->with('booking:id,status')
+            ->get(['seat_id', 'booking_id'])
+            ->mapWithKeys(fn (BookingSeat $bookingSeat) => [
+                $bookingSeat->seat_id => $bookingSeat->booking->status === 'confirmed'
+                    ? 'booked'
+                    : 'held',
+            ]);
+
+        $seatStatuses = Seat::query()
+            ->where('room_id', $showtime->room_id)
+            ->orderBy('row_number')
+            ->orderBy('seat_number')
+            ->get(['id', 'seat_code', 'row_number', 'seat_number', 'is_active'])
+            ->mapWithKeys(function (Seat $seat) use ($occupied) {
+                return [
+                    $seat->id => ! $seat->is_active
+                        ? 'inactive'
+                        : ($occupied[$seat->id] ?? 'available'),
+                ];
+            });
+
+        return response()->json([
+            'valid' => true,
+            'seatStatuses' => $seatStatuses,
+            'hold' => $this->holdPayload($activeHold),
+        ]);
+    }
+
+    private function showtimeUnavailableMessage(Showtime $showtime): ?string
+    {
+        if (
+            $showtime->status !== 'scheduled'
+            || $showtime->starts_at->lte(now())
+            || $showtime->ends_at->lte(now())
+        ) {
+            return 'Suất chiếu đã bắt đầu hoặc ngừng bán.';
+        }
+
+        if (
+            ! $showtime->format?->is_active
+            || $showtime->movie->status === 'inactive'
+            || $showtime->movie->age_rating === 'C'
+            || ! $showtime->room->is_active
+            || ! $showtime->room->cinema?->is_active
+            || ! ShowtimeRules::supportsFormat(
+                [(int) $showtime->movie->format_id],
+                [(int) $showtime->room->format_id],
+                (int) $showtime->format_id
+            )
+        ) {
+            return 'Suất chiếu này không còn mở bán.';
+        }
+
+        return null;
     }
 
     public function store(
@@ -370,7 +542,8 @@ class BookingController extends Controller
 
                 if (
                     $lockedShowtime->status !== 'scheduled'
-                    || $lockedShowtime->starts_at->isPast()
+                    || $lockedShowtime->starts_at->lte(now())
+                    || $lockedShowtime->ends_at->lte(now())
                 ) {
                     throw ValidationException::withMessages([
                         'seats' => 'Suất chiếu này không còn nhận đặt vé.',
@@ -403,14 +576,16 @@ class BookingController extends Controller
                     ]);
                 }
 
-                Booking::where('showtime_id', $lockedShowtime->id)
+                $this->expirePendingHolds();
+
+                $activeHold = Booking::query()
+                    ->where('user_id', $request->user()->id)
+                    ->where('showtime_id', $lockedShowtime->id)
                     ->where('status', 'pending')
-                    ->whereNotNull('hold_expires_at')
-                    ->where('hold_expires_at', '<=', now())
-                    ->update([
-                        'status' => 'cancelled',
-                        'payment_status' => 'cancelled',
-                    ]);
+                    ->where('hold_expires_at', '>', now())
+                    ->lockForUpdate()
+                    ->latest('id')
+                    ->first();
 
                 $seats = Seat::whereIn('id', $validated['seats'])
                     ->where('room_id', $lockedShowtime->room_id)
@@ -430,27 +605,27 @@ class BookingController extends Controller
                     ]);
                 }
 
-                $alreadyBooked = BookingSeat::where(
-                    'showtime_id',
-                    $lockedShowtime->id
-                )
-                    ->whereIn('seat_id', $validated['seats'])
-                    ->whereHas('booking', fn ($query) => $query
-                        ->where('status', 'confirmed')
-                        ->orWhere(function ($query) {
-                            $query->where('status', 'pending')
-                                ->whereNotNull('hold_expires_at')
-                                ->where('hold_expires_at', '>', now());
-                        }))
-                    ->exists();
+                $requestedSeatIds = array_map('intval', $validated['seats']);
+                $requestedSeatIdsSorted = $requestedSeatIds;
+                sort($requestedSeatIdsSorted);
+                $heldSeatIds = $activeHold
+                    ? $activeHold->bookingSeats()->pluck('seat_id')->map(fn ($id) => (int) $id)->all()
+                    : [];
+                sort($heldSeatIds);
 
-                if ($alreadyBooked) {
+                if ($activeHold && $heldSeatIds !== $requestedSeatIdsSorted) {
+                    throw ValidationException::withMessages([
+                        'seats' => 'Ghế đang giữ đã thay đổi ở phiên khác. Vui lòng tải lại sơ đồ ghế và xác nhận lại.',
+                    ]);
+                }
+
+                $occupiedSeatIds = $this->occupiedSeatIds($lockedShowtime->id, $activeHold?->id);
+                if (array_intersect($requestedSeatIds, $occupiedSeatIds) !== []) {
                     throw ValidationException::withMessages([
                         'seats' => 'Một hoặc nhiều ghế vừa được người khác đặt. Vui lòng chọn lại.',
                     ]);
                 }
 
-                $occupiedSeatIds = $this->occupiedSeatIds($lockedShowtime->id);
                 $roomSeats = Seat::where('room_id', $lockedShowtime->room_id)
                     ->orderBy('row_number')
                     ->orderBy('seat_number')
@@ -463,25 +638,31 @@ class BookingController extends Controller
 
                 $bookingCode = Booking::generateBookingCode();
                 $seatPrices = $priceCalculator->pricesForSeats($lockedShowtime, $seats);
-                $booking = Booking::create([
-                    'user_id' => $request->user()->id,
-                    'showtime_id' => $lockedShowtime->id,
-                    'booking_code' => $bookingCode,
-                    'total_amount' => $seatPrices->sum(),
-                    'status' => 'pending',
-                    'payment_status' => 'pending',
-                    'hold_expires_at' => now()->addMinutes(5),
-                    'qr_code' => Booking::generateQrSvg($bookingCode),
-                    'ticket_status' => 'available',
-                ]);
-
-                foreach ($seats as $seat) {
-                    BookingSeat::create([
-                        'booking_id' => $booking->id,
+                if ($activeHold) {
+                    $booking = $activeHold;
+                    $booking->update(['total_amount' => $seatPrices->sum()]);
+                } else {
+                    $booking = Booking::create([
+                        'user_id' => $request->user()->id,
                         'showtime_id' => $lockedShowtime->id,
-                        'seat_id' => $seat->id,
-                        'price' => $seatPrices[$seat->id],
+                        'booking_code' => $bookingCode,
+                        'total_amount' => $seatPrices->sum(),
+                        'status' => 'pending',
+                        'payment_status' => 'pending',
+                        'hold_expires_at' => now()->addMinutes((int) config('cinema.hold_minutes', 5)),
+                        'qr_code' => Booking::generateQrSvg($bookingCode),
+                        'ticket_status' => 'available',
                     ]);
+
+                    foreach ($seats as $seat) {
+                        BookingSeat::create([
+                            'booking_id' => $booking->id,
+                            'showtime_id' => $lockedShowtime->id,
+                            'seat_id' => $seat->id,
+                            'price' => $seatPrices[$seat->id],
+                            'ticket_code' => BookingSeat::generateTicketCode(),
+                        ]);
+                    }
                 }
 
                 return $booking;
@@ -507,18 +688,39 @@ class BookingController extends Controller
     {
         abort_unless($booking->user_id === auth()->id(), 403);
 
+        $booking = DB::transaction(function () use ($booking) {
+            $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+
+            if (
+                $lockedBooking->status === 'pending'
+                && (! $lockedBooking->hold_expires_at || $lockedBooking->hold_expires_at->lte(now()))
+            ) {
+                $lockedBooking->update([
+                    'status' => 'cancelled',
+                    'payment_status' => 'timeout',
+                    'ticket_status' => 'cancelled',
+                ]);
+                $lockedBooking->bookingSeats()->update(['ticket_status' => 'cancelled']);
+                ConcessionOrder::query()
+                    ->where('booking_id', $lockedBooking->id)
+                    ->where('status', 'pending')
+                    ->update([
+                        'status' => 'cancelled',
+                        'fulfillment_status' => 'cancelled',
+                        'cancelled_at' => now(),
+                        'cancellation_reason' => 'Booking đã hết thời gian giữ ghế.',
+                    ]);
+            }
+
+            return $lockedBooking->fresh();
+        });
+
         if ($booking->status !== 'pending') {
-            return redirect()->route('bookings.show', $booking);
-        }
+            $redirect = redirect()->route('bookings.show', $booking);
 
-        if (! $booking->hold_expires_at || $booking->hold_expires_at->isPast()) {
-            $booking->update([
-                'status' => 'cancelled',
-                'payment_status' => 'cancelled',
-            ]);
-
-            return redirect()->route('bookings.show', $booking)
-                ->withErrors(['payment' => 'Thời gian giữ ghế đã hết. Vui lòng đặt lại ghế.']);
+            return $booking->payment_status === 'timeout'
+                ? $redirect->withErrors(['payment' => 'Thời gian giữ ghế đã hết. Vui lòng đặt lại ghế.'])
+                : $redirect;
         }
 
         $booking->load([
@@ -526,10 +728,27 @@ class BookingController extends Controller
             'showtime.room.cinema',
             'bookingSeats.seat',
         ]);
+        $concessionOrder = $booking->concessionOrders()
+            ->where('status', 'pending')
+            ->with('items')
+            ->latest('id')
+            ->first();
+        $concessionProducts = ConcessionProduct::query()
+            ->where('is_active', true)
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get();
+        $holdRemainingSeconds = $this->remainingHoldSeconds($booking);
 
         $mockPaymentEnabled = $this->mockPaymentEnabled();
 
-        return view('bookings.payment', compact('booking', 'mockPaymentEnabled'));
+        return view('bookings.payment', compact(
+            'booking',
+            'concessionOrder',
+            'concessionProducts',
+            'mockPaymentEnabled',
+            'holdRemainingSeconds'
+        ));
     }
 
     public function cancel(Booking $booking)
@@ -545,16 +764,16 @@ class BookingController extends Controller
                     'payment_status' => 'cancelled',
                     'ticket_status' => 'cancelled',
                 ]);
-
-                return true;
-            }
-
-            if ($lockedBooking->status === 'confirmed' && $lockedBooking->payment_status === 'paid') {
-                $lockedBooking->update([
-                    'status' => 'cancelled',
-                    'payment_status' => 'refunded',
-                    'ticket_status' => 'cancelled',
-                ]);
+                $lockedBooking->bookingSeats()->update(['ticket_status' => 'cancelled']);
+                ConcessionOrder::query()
+                    ->where('booking_id', $lockedBooking->id)
+                    ->where('status', 'pending')
+                    ->update([
+                        'status' => 'cancelled',
+                        'fulfillment_status' => 'cancelled',
+                        'cancelled_at' => now(),
+                        'cancellation_reason' => 'Booking đã bị hủy.',
+                    ]);
 
                 return true;
             }
@@ -564,7 +783,7 @@ class BookingController extends Controller
 
         if (! $cancelled) {
             return redirect()->route('bookings.show', $booking)
-                ->withErrors(['booking' => 'Đơn đặt vé này không còn ở trạng thái chờ thanh toán.']);
+                ->withErrors(['booking' => 'Chỉ có thể hủy đơn đang chờ thanh toán. Đơn đã thanh toán cần quy trình hoàn tiền được duyệt.']);
         }
 
         return redirect()->route('bookings.show', $booking)
@@ -601,11 +820,22 @@ class BookingController extends Controller
                 ];
             }
 
-            if (! $lockedBooking->hold_expires_at || $lockedBooking->hold_expires_at->isPast()) {
+            if (! $lockedBooking->hold_expires_at || $lockedBooking->hold_expires_at->lte(now())) {
                 $lockedBooking->update([
                     'status' => 'cancelled',
                     'payment_status' => 'timeout',
+                    'ticket_status' => 'cancelled',
                 ]);
+                $lockedBooking->bookingSeats()->update(['ticket_status' => 'cancelled']);
+                ConcessionOrder::query()
+                    ->where('booking_id', $lockedBooking->id)
+                    ->where('status', 'pending')
+                    ->update([
+                        'status' => 'cancelled',
+                        'fulfillment_status' => 'cancelled',
+                        'cancelled_at' => now(),
+                        'cancellation_reason' => 'Booking đã hết thời gian giữ ghế.',
+                    ]);
 
                 return [
                     'redirect' => route('bookings.show', $lockedBooking),
@@ -624,6 +854,17 @@ class BookingController extends Controller
                 'ticket_status' => 'available',
             ]);
 
+            ConcessionOrder::query()
+                ->where('booking_id', $lockedBooking->id)
+                ->where('status', 'pending')
+                ->lockForUpdate()
+                ->get()
+                ->each(fn (ConcessionOrder $order) => $order->update([
+                    'status' => 'paid',
+                    'paid_at' => now(),
+                    'payment_method' => 'booking',
+                ]));
+
             $user = $lockedBooking->user()->first();
             if ($user) {
                 $pointsEarned = max(10, (int) round((float) $lockedBooking->total_amount / 10000));
@@ -635,6 +876,7 @@ class BookingController extends Controller
             return [
                 'redirect' => route('bookings.show', $lockedBooking),
                 'with' => ['success' => 'Thanh toán mô phỏng thành công. Vé đã được xác nhận và điểm tích lũy đã được cập nhật.'],
+                'send_confirmation' => true,
             ];
         });
 
@@ -642,7 +884,48 @@ class BookingController extends Controller
             return redirect($processingResult['redirect'])->withErrors($processingResult['with']['errors']);
         }
 
+        if ($processingResult['send_confirmation'] ?? false) {
+            $confirmedBooking = Booking::with([
+                'user',
+                'showtime.movie',
+                'showtime.room.cinema',
+                'bookingSeats.seat',
+                'concessionOrders' => fn ($query) => $query
+                    ->where('status', 'paid')
+                    ->with('items'),
+            ])->findOrFail($booking->id);
+
+            Mail::to($confirmedBooking->user->email)
+                ->queue(new BookingConfirmedMail($confirmedBooking));
+        }
+
         return redirect($processingResult['redirect'])->with($processingResult['with']);
+    }
+
+    public function resendConfirmationEmail(Booking $booking)
+    {
+        abort_unless($booking->user_id === auth()->id(), 403);
+
+        if ($booking->status !== 'confirmed' || $booking->payment_status !== 'paid') {
+            return redirect()->route('bookings.show', $booking)
+                ->withErrors(['email' => 'Chỉ có thể gửi lại email cho đơn đã thanh toán thành công.']);
+        }
+
+        $booking->load([
+            'user',
+            'showtime.movie',
+            'showtime.room.cinema',
+            'bookingSeats.seat',
+            'concessionOrders' => fn ($query) => $query
+                ->where('status', 'paid')
+                ->with('items'),
+        ]);
+
+        Mail::to($booking->user->email)
+            ->queue(new BookingConfirmedMail($booking));
+
+        return redirect()->route('bookings.show', $booking)
+            ->with('success', 'Đã gửi lại email xác nhận đến địa chỉ email đăng ký.');
     }
 
     private function mockPaymentEnabled(): bool
@@ -657,38 +940,100 @@ class BookingController extends Controller
             403
         );
 
+        $this->expirePendingHolds();
+        $booking->refresh();
         $booking->load([
             'showtime.movie',
             'showtime.room.cinema',
             'bookingSeats.seat',
+            'concessionOrders.items',
         ]);
+        $holdRemainingSeconds = $booking->status === 'pending'
+            ? $this->remainingHoldSeconds($booking)
+            : 0;
 
-        return view('bookings.show', compact('booking'));
+        return view('bookings.show', compact('booking', 'holdRemainingSeconds'));
     }
 
     private function expirePendingHolds(): void
     {
-        Booking::where('status', 'pending')
-            ->whereNotNull('hold_expires_at')
-            ->where('hold_expires_at', '<=', now())
-            ->update([
-                'status' => 'cancelled',
-                'payment_status' => 'cancelled',
-            ]);
+        DB::transaction(function () {
+            $expiredBookingIds = Booking::query()
+                ->where('status', 'pending')
+                ->where(function ($query) {
+                    $query->whereNull('hold_expires_at')
+                        ->orWhere('hold_expires_at', '<=', now());
+                })
+                ->lockForUpdate()
+                ->pluck('id');
+
+            if ($expiredBookingIds->isEmpty()) {
+                return;
+            }
+
+            Booking::query()
+                ->whereIn('id', $expiredBookingIds)
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'cancelled',
+                    'payment_status' => 'timeout',
+                    'ticket_status' => 'cancelled',
+                ]);
+            BookingSeat::query()
+                ->whereIn('booking_id', $expiredBookingIds)
+                ->update(['ticket_status' => 'cancelled']);
+            ConcessionOrder::query()
+                ->whereIn('booking_id', $expiredBookingIds)
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'cancelled',
+                    'fulfillment_status' => 'cancelled',
+                    'cancelled_at' => now(),
+                    'cancellation_reason' => 'Booking đã hết thời gian giữ ghế.',
+                ]);
+        });
     }
 
-    private function occupiedSeatIds(int $showtimeId): array
+    private function occupiedSeatIds(int $showtimeId, ?int $exceptBookingId = null): array
     {
         return BookingSeat::where('showtime_id', $showtimeId)
-            ->whereHas('booking', fn ($query) => $query
-                ->where('status', 'confirmed')
-                ->orWhere(function ($query) {
-                    $query->where('status', 'pending')
-                        ->whereNotNull('hold_expires_at')
-                        ->where('hold_expires_at', '>', now());
-                }))
+            ->whereHas('booking', function ($query) use ($exceptBookingId) {
+                $query->where(function ($query) {
+                    $query->where('status', 'confirmed')
+                        ->orWhere(function ($query) {
+                            $query->where('status', 'pending')
+                                ->whereNotNull('hold_expires_at')
+                                ->where('hold_expires_at', '>', now());
+                        });
+                });
+
+                if ($exceptBookingId) {
+                    $query->where('bookings.id', '!=', $exceptBookingId);
+                }
+            })
             ->pluck('seat_id')
             ->map(fn ($seatId) => (int) $seatId)
             ->all();
+    }
+
+    private function holdPayload(?Booking $booking): ?array
+    {
+        if (! $booking || ! $booking->hold_expires_at) {
+            return null;
+        }
+
+        return [
+            'expires_at' => $booking->hold_expires_at->toIso8601String(),
+            'remaining_seconds' => $this->remainingHoldSeconds($booking),
+        ];
+    }
+
+    private function remainingHoldSeconds(Booking $booking): int
+    {
+        if (! $booking->hold_expires_at) {
+            return 0;
+        }
+
+        return max(0, $booking->hold_expires_at->getTimestamp() - now()->getTimestamp());
     }
 }

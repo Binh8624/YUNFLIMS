@@ -97,6 +97,114 @@ class SeatSelectionRuleTest extends TestCase
         );
     }
 
+    public function test_selecting_a_seat_starts_one_owned_hold_that_reload_does_not_extend(): void
+    {
+        [$customer, $showtime, $seats] = $this->fixture([1, 2]);
+        $otherCustomer = $this->activeUser();
+        $startedAt = Carbon::now()->startOfSecond();
+        Carbon::setTestNow($startedAt);
+
+        try {
+            $response = $this->actingAs($customer)
+                ->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[1]->id]])
+                ->assertOk()
+                ->assertJsonPath('valid', true)
+                ->assertJsonPath('hold.remaining_seconds', config('cinema.hold_minutes') * 60);
+
+            $booking = Booking::where('user_id', $customer->id)
+                ->where('showtime_id', $showtime->id)
+                ->firstOrFail();
+            $originalExpiry = $booking->hold_expires_at->toDateTimeString();
+
+            Carbon::setTestNow($startedAt->copy()->addMinute());
+            $this->actingAs($customer)
+                ->get(route('bookings.seats', $showtime))
+                ->assertOk()
+                ->assertViewHas('activeHold', fn (?Booking $hold) => $hold?->is($booking));
+
+            $this->actingAs($otherCustomer)
+                ->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[1]->id]])
+                ->assertOk()
+                ->assertJsonPath('valid', false)
+                ->assertJsonPath('unavailableSeats.'.$seats[1]->id, 'held');
+
+            $this->assertSame($originalExpiry, $booking->fresh()->hold_expires_at->toDateTimeString());
+            $this->assertSame(1, BookingSeat::where('booking_id', $booking->id)->count());
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_changing_selection_releases_old_seats_without_extending_the_hold(): void
+    {
+        [$customer, $showtime, $seats] = $this->fixture([1, 2]);
+        $otherCustomer = $this->activeUser();
+
+        $this->actingAs($customer)
+            ->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[1]->id]])
+            ->assertJsonPath('valid', true);
+        $booking = Booking::where('user_id', $customer->id)->firstOrFail();
+        $originalExpiry = $booking->hold_expires_at->toDateTimeString();
+
+        $this->actingAs($customer)
+            ->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[2]->id]])
+            ->assertJsonPath('valid', true);
+
+        $this->assertSame($originalExpiry, $booking->fresh()->hold_expires_at->toDateTimeString());
+        $this->assertDatabaseMissing('booking_seats', [
+            'booking_id' => $booking->id,
+            'seat_id' => $seats[1]->id,
+        ]);
+        $this->assertDatabaseHas('booking_seats', [
+            'booking_id' => $booking->id,
+            'seat_id' => $seats[2]->id,
+        ]);
+
+        $this->actingAs($otherCustomer)
+            ->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[1]->id]])
+            ->assertJsonPath('valid', true);
+    }
+
+    public function test_booking_confirmation_reuses_the_existing_seat_hold(): void
+    {
+        [$customer, $showtime, $seats] = $this->fixture([1]);
+
+        $this->actingAs($customer)
+            ->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[1]->id]])
+            ->assertJsonPath('valid', true);
+
+        $booking = Booking::where('user_id', $customer->id)->firstOrFail();
+        $originalExpiry = $booking->hold_expires_at->toDateTimeString();
+
+        $this->actingAs($customer)
+            ->post(route('bookings.store', $showtime), ['seats' => [$seats[1]->id]])
+            ->assertRedirect(route('bookings.payment', $booking));
+
+        $this->assertSame(1, Booking::where('user_id', $customer->id)->where('showtime_id', $showtime->id)->count());
+        $this->assertSame($originalExpiry, $booking->fresh()->hold_expires_at->toDateTimeString());
+    }
+
+    public function test_expired_holds_are_marked_cancelled_and_paid_seats_remain_unavailable(): void
+    {
+        [$user, $showtime, $seats] = $this->fixture([1, 2]);
+        $expiredHold = $this->booking($user, $showtime, $seats[1], 'pending', now()->subSecond());
+        $paidBooking = $this->booking($user, $showtime, $seats[2], 'confirmed', now()->subHour());
+        $customer = $this->activeUser();
+
+        $this->actingAs($customer)
+            ->get(route('bookings.seats', $showtime))
+            ->assertOk();
+
+        $this->assertSame('cancelled', $expiredHold->fresh()->status);
+        $this->actingAs($customer)
+            ->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[1]->id]])
+            ->assertJsonPath('valid', true);
+        $this->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[2]->id]])
+            ->assertJsonPath('valid', false)
+            ->assertJsonPath('unavailableSeats.'.$seats[2]->id, 'booked');
+        $this->assertSame('confirmed', $paidBooking->fresh()->status);
+    }
+
     public function test_another_showtime_in_the_same_room_has_an_independent_seat_map(): void
     {
         [$user, $showtime, $seats] = $this->fixture([1]);
@@ -107,6 +215,45 @@ class SeatSelectionRuleTest extends TestCase
             ->postJson(route('bookings.seats.check', $otherShowtime), ['seats' => [$seats[1]->id]])
             ->assertOk()
             ->assertJsonPath('valid', true);
+    }
+
+    public function test_seat_status_endpoint_reports_current_occupancy_without_releasing_own_hold(): void
+    {
+        [$firstCustomer, $showtime, $seats] = $this->fixture([1, 2, 3]);
+        $this->booking($firstCustomer, $showtime, $seats[1], 'confirmed');
+        $this->booking($this->activeUser(), $showtime, $seats[2], 'pending', now()->addMinutes(5));
+        $customer = $this->activeUser();
+
+        $this->actingAs($customer)
+            ->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[3]->id]])
+            ->assertJsonPath('valid', true);
+        $ownHold = Booking::where('user_id', $customer->id)->where('showtime_id', $showtime->id)->firstOrFail();
+
+        $this->getJson(route('bookings.seats.status', $showtime))
+            ->assertOk()
+            ->assertJsonPath('seatStatuses.'.$seats[1]->id, 'booked')
+            ->assertJsonPath('seatStatuses.'.$seats[2]->id, 'held')
+            ->assertJsonPath('seatStatuses.'.$seats[3]->id, 'available');
+
+        $this->assertDatabaseHas('booking_seats', [
+            'booking_id' => $ownHold->id,
+            'seat_id' => $seats[3]->id,
+        ]);
+    }
+
+    public function test_seat_status_endpoint_explains_when_showtime_is_no_longer_open(): void
+    {
+        [, $showtime] = $this->fixture([1]);
+        $showtime->update([
+            'starts_at' => now()->subMinutes(30),
+            'ends_at' => now()->addMinutes(60),
+        ]);
+
+        $this->actingAs($this->activeUser())
+            ->getJson(route('bookings.seats.status', $showtime))
+            ->assertStatus(409)
+            ->assertJsonPath('valid', false)
+            ->assertJsonPath('message', 'Suất chiếu đã bắt đầu hoặc ngừng bán.');
     }
 
     private function fixture(array $positions): array

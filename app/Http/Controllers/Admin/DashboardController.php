@@ -18,12 +18,20 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
+        $user = $request->user();
+        $assignedCinemaIds = $user->assignedCinemaIds();
         $filters = $request->validate([
             'period' => ['nullable', 'in:today,7d,30d,month,custom'],
             'from' => ['nullable', 'date', 'required_if:period,custom'],
             'to' => ['nullable', 'date', 'required_if:period,custom', 'after_or_equal:from'],
             'cinema_id' => ['nullable', 'integer', 'exists:cinemas,id'],
         ]);
+        if (
+            isset($filters['cinema_id'])
+            && ! $user->canAccessCinema((int) $filters['cinema_id'])
+        ) {
+            abort(403, 'Bạn không được xem dữ liệu của rạp này.');
+        }
         $period = $filters['period'] ?? '7d';
         $today = now()->startOfDay();
         $rangeEnd = now()->endOfDay();
@@ -48,10 +56,9 @@ class DashboardController extends Controller
         $paidBookings = Booking::query()
             ->where('payment_status', 'paid')
             ->whereNotNull('paid_at')
-            ->when($cinemaId, fn ($query) => $query->whereHas(
-                'showtime.room',
-                fn ($room) => $room->where('cinema_id', $cinemaId)
-            ));
+            ->whereHas('showtime.room', fn ($room) => $room
+                ->whereIn('cinema_id', $assignedCinemaIds)
+                ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)));
 
         $revenueByDay = (clone $paidBookings)
             ->whereBetween('paid_at', [$rangeStart, $rangeEnd])
@@ -78,11 +85,10 @@ class DashboardController extends Controller
             ->whereHas('booking', fn ($query) => $query
                 ->where('payment_status', 'paid')
                 ->whereNotNull('paid_at')
-                ->whereBetween('paid_at', [$todayStart, $todayEnd]))
-            ->whereHas('showtime.room', fn ($query) => $query->when(
-                $cinemaId,
-                fn ($room) => $room->where('cinema_id', $cinemaId)
-            ))
+                ->whereBetween('paid_at', [$todayStart, $todayEnd])
+                ->whereHas('showtime.room', fn ($room) => $room
+                    ->whereIn('cinema_id', $assignedCinemaIds)
+                    ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId))))
             ->count();
 
         $todayShowtimes = Showtime::query()
@@ -90,6 +96,7 @@ class DashboardController extends Controller
             ->whereBetween('starts_at', [$todayStart, $todayEnd])
             ->whereHas('room', fn ($query) => $query
                 ->where('is_active', true)
+                ->whereIn('cinema_id', $assignedCinemaIds)
                 ->whereHas('cinema', fn ($cinema) => $cinema->where('is_active', true)))
             ->when($cinemaId, fn ($query) => $query->whereHas(
                 'room',
@@ -124,14 +131,17 @@ class DashboardController extends Controller
             'revenue_month' => (float) $revenueMonth,
             'tickets_today' => $ticketsToday,
             'bookings_today' => Booking::whereBetween('created_at', [$todayStart, $todayEnd])
-                ->when($cinemaId, fn ($query) => $query->whereHas(
-                    'showtime.room',
-                    fn ($room) => $room->where('cinema_id', $cinemaId)
-                ))
+                ->whereHas('showtime.room', fn ($room) => $room
+                    ->whereIn('cinema_id', $assignedCinemaIds)
+                    ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)))
                 ->count(),
             'movies_now_showing' => Movie::where('status', 'now_showing')->count(),
             'showtimes_today' => $todayShowtimes->count(),
-            'customers' => User::where('role', 'customer')->count(),
+            'customers' => User::where('role', 'customer')
+                ->whereHas('bookings.showtime.room', fn ($room) => $room
+                    ->whereIn('cinema_id', $assignedCinemaIds)
+                    ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)))
+                ->count(),
             'occupancy' => $seatCapacityToday > 0
                 ? min(100, round($occupiedSeatsToday / $seatCapacityToday * 100, 1))
                 : 0,
@@ -140,7 +150,10 @@ class DashboardController extends Controller
                 ->sum('total_amount'),
         ];
 
-        $recentBookings = Booking::with(['user', 'showtime.movie', 'showtime.room.cinema'])
+        $recentBookings = Booking::whereHas('showtime.room', fn ($room) => $room
+                ->whereIn('cinema_id', $assignedCinemaIds)
+                ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)))
+            ->with(['user', 'seller', 'showtime.movie', 'showtime.room.cinema'])
             ->latest()
             ->limit(8)
             ->get();
@@ -148,8 +161,12 @@ class DashboardController extends Controller
         $upcomingShowtimes = $todayShowtimes
             ->filter(fn ($showtime) => $showtime->starts_at->isFuture())
             ->take(6);
-        $roomsWithoutSeats = Room::where('is_active', true)->whereDoesntHave('seats')->count();
-        $cinemas = Cinema::where('is_active', true)->orderBy('name')->get();
+        $roomsWithoutSeats = Room::where('is_active', true)
+            ->whereIn('cinema_id', $assignedCinemaIds)
+            ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId))
+            ->whereDoesntHave('seats')
+            ->count();
+        $cinemas = $user->assignedCinemas()->orderBy('name')->get();
 
         return view('admin.dashboard', compact(
             'stats',

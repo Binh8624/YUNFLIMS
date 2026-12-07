@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -156,24 +157,29 @@ class User extends Authenticatable
                 'manage_reports',
                 'manage_users',
                 'check_tickets',
+                'sell_tickets',
+                'manage_concessions',
             ],
             self::ROLE_BRANCH_MANAGER => [
                 'access_admin',
-                'manage_cinema',
                 'manage_bookings',
                 'manage_payments',
                 'manage_reports',
                 'check_tickets',
+                'sell_tickets',
+                'manage_concessions',
             ],
             self::ROLE_TICKET_SELLER => [
                 'access_admin',
-                'manage_bookings',
-                'manage_payments',
                 'check_tickets',
+                'sell_tickets',
+                'manage_concessions',
+                'manage_reports',
             ],
             self::ROLE_TICKET_CHECKER => [
                 'access_admin',
                 'check_tickets',
+                'manage_reports',
             ],
             self::ROLE_CONTENT_STAFF => [
                 'access_admin',
@@ -190,6 +196,34 @@ class User extends Authenticatable
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function cinemas(): BelongsToMany
+    {
+        return $this->belongsToMany(Cinema::class)->withTimestamps();
+    }
+
+    public function canAccessCinema(int $cinemaId): bool
+    {
+        if (self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN) {
+            return true;
+        }
+
+        return $this->cinemas()->whereKey($cinemaId)->exists();
+    }
+
+    public function assignedCinemas()
+    {
+        return self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN
+            ? Cinema::query()->where('is_active', true)
+            : $this->cinemas()->where('is_active', true);
+    }
+
+    public function assignedCinemaIds(): Collection
+    {
+        return self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN
+            ? Cinema::query()->pluck('id')
+            : $this->cinemas()->pluck('cinemas.id');
     }
 
     public function favoriteMovies(): BelongsToMany

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\CinemaController;
+use App\Http\Controllers\Admin\ConcessionProductController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FormatController;
 use App\Http\Controllers\Admin\MovieController;
@@ -17,17 +18,31 @@ use App\Http\Controllers\Admin\ShowtimeController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ConcessionOrderController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\TicketVerificationController;
+use App\Http\Controllers\Staff\BookingController as StaffBookingController;
+use App\Http\Controllers\Staff\ConcessionOrderController as StaffConcessionOrderController;
+use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
+use App\Http\Controllers\Staff\PosController as StaffPosController;
+use App\Http\Controllers\Staff\ReportController as StaffReportController;
+use App\Http\Controllers\Staff\ScanController as StaffScanController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::get('/services', [ServiceController::class, 'index'])
     ->name('services.index');
+
+Route::get('/concessions', [ConcessionOrderController::class, 'index'])
+    ->name('concessions.index');
+
+Route::get('/concession-orders/{orderCode}/verify', [ConcessionOrderController::class, 'verify'])
+    ->middleware('throttle:30,1')
+    ->name('concession-orders.verify');
 
 Route::get('/services/vouchers', [ServiceController::class, 'vouchers'])
     ->name('services.vouchers');
@@ -100,10 +115,27 @@ Route::middleware(['auth', 'active'])->group(function () {
         'history',
     ])->name('bookings.history');
 
+    Route::post('/concessions/orders', [ConcessionOrderController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('concession-orders.store');
+
+    Route::get('/concessions/orders/{concessionOrder}', [ConcessionOrderController::class, 'show'])
+        ->name('concession-orders.show');
+
+    Route::post('/bookings/{booking}/concessions', [
+        ConcessionOrderController::class,
+        'attachToBooking',
+    ])->middleware('throttle:10,1')->name('bookings.concessions.store');
+
     Route::get('/showtimes/{showtime}/seats', [
         BookingController::class,
         'selectSeats',
     ])->name('bookings.seats');
+
+    Route::get('/showtimes/{showtime}/seats/status', [
+        BookingController::class,
+        'seatStatus',
+    ])->middleware('throttle:30,1')->name('bookings.seats.status');
 
     Route::post('/showtimes/{showtime}/seats/check', [
         BookingController::class,
@@ -130,20 +162,78 @@ Route::middleware(['auth', 'active'])->group(function () {
         'processPayment',
     ])->middleware('throttle:10,1')->name('bookings.payment.process');
 
+    Route::post('/bookings/{booking}/confirmation-email', [
+        BookingController::class,
+        'resendConfirmationEmail',
+    ])->middleware('throttle:3,1')->name('bookings.confirmation-email.resend');
+
     Route::get('/bookings/{booking}', [
         BookingController::class,
         'show',
     ])->name('bookings.show');
 });
 
+Route::prefix('staff')
+    ->name('staff.')
+    ->middleware(['auth', 'active', 'admin'])
+    ->group(function () {
+        Route::get('/', [StaffDashboardController::class, 'index'])->name('dashboard');
+
+        Route::middleware('can:sell-tickets')->group(function () {
+            Route::get('/pos', [StaffPosController::class, 'index'])->name('pos.index');
+            Route::get('/showtimes/{showtime}/seats', [StaffPosController::class, 'seats'])
+                ->middleware('throttle:60,1')
+                ->name('pos.seats');
+            Route::post('/pos', [StaffPosController::class, 'store'])
+                ->middleware('throttle:10,1')
+                ->name('pos.store');
+            Route::get('/bookings', [StaffBookingController::class, 'index'])->name('bookings.index');
+            Route::get('/bookings/{booking}', [StaffBookingController::class, 'show'])->name('bookings.show');
+            Route::post('/bookings/{booking}/cancel', [StaffBookingController::class, 'cancel'])
+                ->name('bookings.cancel');
+        });
+
+        Route::middleware('can:manage-concessions')->group(function () {
+            Route::get('/concessions', [StaffConcessionOrderController::class, 'index'])
+                ->name('concessions.index');
+            Route::post('/concessions', [StaffConcessionOrderController::class, 'store'])
+                ->middleware('throttle:10,1')
+                ->name('concessions.store');
+            Route::get('/concessions/{order}', [StaffConcessionOrderController::class, 'show'])
+                ->name('concessions.show');
+            Route::post('/concessions/{order}/payment', [StaffConcessionOrderController::class, 'collectPayment'])
+                ->name('concessions.payment');
+            Route::post('/concessions/{order}/prepare', [StaffConcessionOrderController::class, 'prepare'])
+                ->name('concessions.prepare');
+            Route::post('/concessions/{order}/ready', [StaffConcessionOrderController::class, 'markReady'])
+                ->name('concessions.ready');
+            Route::post('/concessions/{order}/cancel', [StaffConcessionOrderController::class, 'cancel'])
+                ->name('concessions.cancel');
+        });
+
+        Route::middleware('can:check-tickets')->group(function () {
+            Route::get('/scanner', [StaffScanController::class, 'index'])->name('scanner');
+            Route::post('/scanner', [StaffScanController::class, 'scan'])
+                ->middleware('throttle:30,1')
+                ->name('scanner.scan');
+        });
+
+        Route::middleware('can:staff-reports')->get('/reports', [StaffReportController::class, 'index'])
+            ->name('reports');
+    });
+
 Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'active', 'admin', 'admin.audit'])
     ->group(function () {
-        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/', [DashboardController::class, 'index'])
+            ->middleware('can:manage-reports')
+            ->name('dashboard');
 
         Route::middleware('can:access-admin')->group(function () {
-            Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+            Route::get('/activity-logs', [ActivityLogController::class, 'index'])
+                ->middleware('can:manage-users')
+                ->name('activity-logs.index');
         });
 
         Route::middleware('can:manage-cinema')->group(function () {
@@ -194,6 +284,9 @@ Route::prefix('admin')
         });
 
         Route::middleware('can:manage-content')->group(function () {
+            Route::resource('concession-products', ConcessionProductController::class)
+                ->except(['show', 'destroy']);
+
             Route::resource('movies', MovieController::class)
                 ->except(['show']);
 
@@ -216,5 +309,6 @@ Route::prefix('admin')
             Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
             Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.role');
             Route::patch('/users/{user}/active', [UserController::class, 'toggleActive'])->name('users.active');
+            Route::put('/users/{user}/cinemas', [UserController::class, 'updateCinemas'])->name('users.cinemas');
         });
     });

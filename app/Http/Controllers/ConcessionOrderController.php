@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Booking;
+use App\Models\ConcessionOrder;
+use App\Models\ConcessionProduct;
+use App\Models\Cinema;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
+use App\Services\ConcessionOrderPricing;
+
+class ConcessionOrderController extends Controller
+{
+    public function index(Request $request)
+    {
+        $filters = $request->validate([
+            'category' => ['nullable', 'in:food,drink,combo'],
+        ]);
+        $products = ConcessionProduct::query()
+            ->where('is_active', true)
+            ->when(
+                ! empty($filters['category']),
+                fn ($query) => $query->where('category', $filters['category'])
+            )
+            ->orderBy('category')
+            ->orderBy('name')
+            ->paginate(24)
+            ->withQueryString();
+        $cinemas = Cinema::query()->where('is_active', true)->orderBy('name')->get();
+
+        return view('concessions.index', compact('products', 'filters', 'cinemas'));
+    }
+
+    public function store(Request $request, ConcessionOrderPricing $pricing)
+    {
+        $validated = $request->validate([
+            'cinema_id' => ['required', 'integer', 'exists:cinemas,id'],
+        ]);
+        $cinema = Cinema::query()->whereKey($validated['cinema_id'])->where('is_active', true)->first();
+        if (! $cinema) {
+            throw ValidationException::withMessages([
+                'cinema_id' => 'Rạp nhận hàng hiện không hoạt động.',
+            ]);
+        }
+        $quantities = $this->validatedQuantities($request);
+        if ($quantities->isEmpty()) {
+            throw ValidationException::withMessages([
+                'items' => 'Vui lòng chọn ít nhất một sản phẩm.',
+            ]);
+        }
+
+        $order = DB::transaction(function () use ($quantities, $request, $cinema, $pricing) {
+            $items = $pricing->pricedItems($quantities);
+            $order = ConcessionOrder::create([
+                'order_code' => ConcessionOrder::generateOrderCode(),
+                'user_id' => $request->user()->id,
+                'cinema_id' => $cinema->id,
+                'customer_name' => $request->user()->name,
+                'total_amount' => $pricing->totalAmount($items),
+                'status' => 'pending',
+                'fulfillment_status' => 'pending',
+            ]);
+            $pricing->persistItems($order, $items);
+
+            return $order;
+        });
+
+        return redirect()->route('concession-orders.show', $order)
+            ->with('success', 'Đã tạo đơn đồ ăn. Vui lòng thanh toán và nhận hàng tại quầy.');
+    }
+
+    public function attachToBooking(Request $request, Booking $booking, ConcessionOrderPricing $pricing)
+    {
+        abort_unless($booking->user_id === $request->user()->id, 403);
+        $quantities = $this->validatedQuantities($request);
+
+        $order = DB::transaction(function () use ($booking, $quantities, $request, $pricing) {
+            $lockedBooking = Booking::query()
+                ->whereKey($booking->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (
+                $lockedBooking->user_id !== $request->user()->id
+                || $lockedBooking->status !== 'pending'
+                || $lockedBooking->payment_status !== 'pending'
+                || ! $lockedBooking->hold_expires_at
+                || $lockedBooking->hold_expires_at->lte(now())
+            ) {
+                throw ValidationException::withMessages([
+                    'items' => 'Đơn vé không còn chờ thanh toán hoặc thời gian giữ ghế đã hết.',
+                ]);
+            }
+
+            $order = ConcessionOrder::query()
+                ->where('booking_id', $lockedBooking->id)
+                ->where('status', 'pending')
+                ->lockForUpdate()
+                ->latest('id')
+                ->first();
+
+            if ($quantities->isEmpty()) {
+                if ($order) {
+                    $order->update([
+                        'status' => 'cancelled',
+                        'fulfillment_status' => 'cancelled',
+                        'cancelled_at' => now(),
+                        'cancellation_reason' => 'Khách hàng đã bỏ đồ ăn khỏi booking.',
+                    ]);
+                }
+
+                return null;
+            }
+
+            $cinemaId = $lockedBooking->showtime()->with('room')->firstOrFail()->room->cinema_id;
+            $items = $pricing->pricedItems($quantities);
+            if (! $order) {
+                $order = ConcessionOrder::create([
+                    'order_code' => ConcessionOrder::generateOrderCode(),
+                    'user_id' => $request->user()->id,
+                    'booking_id' => $lockedBooking->id,
+                    'cinema_id' => $cinemaId,
+                    'total_amount' => $pricing->totalAmount($items),
+                    'status' => 'pending',
+                    'fulfillment_status' => 'pending',
+                ]);
+            } else {
+                $order->update([
+                    'cinema_id' => $cinemaId,
+                    'total_amount' => $pricing->totalAmount($items),
+                ]);
+            }
+
+            $pricing->persistItems($order, $items);
+
+            return $order;
+        });
+
+        return redirect()->route('bookings.payment', $booking)
+            ->with('success', $order
+                ? 'Đã cập nhật đồ ăn trong đơn. Doanh thu đồ ăn được ghi nhận riêng với tiền vé.'
+                : 'Đã bỏ đồ ăn khỏi đơn vé.');
+    }
+
+    public function show(ConcessionOrder $concessionOrder)
+    {
+        abort_unless($concessionOrder->user_id === auth()->id(), 403);
+        $concessionOrder->load('items');
+
+        return view('concessions.orders.show', ['order' => $concessionOrder]);
+    }
+
+    public function verify(string $orderCode)
+    {
+        $order = ConcessionOrder::query()
+            ->with('items')
+            ->where('order_code', $orderCode)
+            ->firstOrFail();
+
+        return view('concessions.verify', compact('order'));
+    }
+
+    private function validatedQuantities(Request $request): Collection
+    {
+        $data = $request->validate([
+            'items' => ['present', 'array', 'max:30'],
+            'items.*' => ['required', 'integer', 'min:0', 'max:20'],
+        ], [
+            'items.*.integer' => 'Số lượng sản phẩm không hợp lệ.',
+            'items.*.max' => 'Mỗi sản phẩm chỉ được đặt tối đa 20 phần.',
+        ]);
+        $quantities = collect($data['items'])
+            ->mapWithKeys(function ($quantity, $productId) {
+                if (! ctype_digit((string) $productId) || (int) $productId < 1) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Mã sản phẩm không hợp lệ.',
+                    ]);
+                }
+
+                return [(int) $productId => (int) $quantity];
+            })
+            ->filter(fn (int $quantity) => $quantity > 0)
+            ->sortKeys();
+
+        return $quantities;
+    }
+
+}

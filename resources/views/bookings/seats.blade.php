@@ -31,6 +31,11 @@
         </div>
     </div>
 
+    @include('bookings.partials.hold-countdown', [
+        'active' => (bool) $activeHold,
+        'remainingSeconds' => $holdRemainingSeconds,
+    ])
+
     @if ($errors->any())
         <div class="alert alert-danger">
             @foreach ($errors->all() as $error)
@@ -100,7 +105,7 @@
                             data-status="{{ $status }}"
                             aria-label="Hàng {{ chr(64 + (int) $seat->row_number) }}, ghế {{ $seat->seat_number }}, {{ $seat->seat_type }}, {{ $status }}, {{ number_format($priceMap[$seat->id]) }} đồng"
                             {{ in_array($status, ['booked', 'inactive']) ? 'disabled' : '' }}
-                            {{ in_array($seat->id, old('seats', [])) ? 'checked' : '' }}
+                            {{ in_array($seat->id, $ownHeldSeatIds) || in_array($seat->id, old('seats', [])) ? 'checked' : '' }}
                         >
 
                         <span class="seat {{ $status }} {{ $seat->seat_type }}">
@@ -125,7 +130,7 @@
                 <strong id="total">0 đ</strong>
                 <span id="selected-count" class="small text-secondary ms-2">0 ghế</span>
             </div>
-            <button type="submit" class="btn btn-danger px-5" id="submit-booking">
+            <button type="submit" class="btn btn-danger px-5" id="submit-booking" data-hold-submit>
                 Xác nhận đặt vé
             </button>
         </div>
@@ -142,8 +147,11 @@
     const submitButton = document.getElementById('submit-booking');
     const csrfToken = bookingForm.querySelector('[name="_token"]').value;
     const availabilityUrl = @json(route('bookings.seats.check', $showtime));
+    const seatStatusUrl = @json(route('bookings.seats.status', $showtime));
     let acceptedSelection = [];
     let checkingSelection = false;
+    let refreshingSeatMap = false;
+    let refreshErrorShown = false;
 
     function updateTotal() {
         let total = 0;
@@ -159,7 +167,8 @@
         totalElement.textContent =
             total.toLocaleString('vi-VN') + ' đ';
         selectedCountElement.textContent = selected.length + ' ghế';
-        submitButton.disabled = selected.length === 0 || checkingSelection;
+        submitButton.disabled = selected.length === 0 || checkingSelection
+            || document.querySelector('[data-hold-timer]')?.classList.contains('is-expired');
         selectedList.replaceChildren();
 
         if (selected.length === 0) {
@@ -197,7 +206,7 @@
         const selected = new Set(seatIds.map(Number));
         checkboxes.forEach((checkbox) => {
             checkbox.checked = selected.has(Number(checkbox.value))
-                && !['booked', 'inactive'].includes(checkbox.dataset.status);
+                && !['booked', 'held', 'inactive'].includes(checkbox.dataset.status);
         });
         updateTotal();
     }
@@ -207,11 +216,87 @@
             const checkbox = document.querySelector(`.seat-checkbox[value="${seatId}"]`);
             if (!checkbox) return;
             checkbox.checked = false;
-            checkbox.disabled = status === 'booked';
+            checkbox.disabled = status !== 'available';
             checkbox.dataset.status = status;
             checkbox.nextElementSibling.classList.remove('available', 'held', 'booked');
             checkbox.nextElementSibling.classList.add(status);
         });
+    }
+
+    function updateSeatStatuses(seatStatuses) {
+        const lostSeats = [];
+
+        Object.entries(seatStatuses || {}).forEach(([seatId, status]) => {
+            const checkbox = document.querySelector(`.seat-checkbox[value="${seatId}"]`);
+            if (!checkbox) return;
+
+            if (checkbox.checked && status !== 'available') {
+                lostSeats.push({
+                    label: checkbox.dataset.seatLabel,
+                    status: status,
+                });
+                checkbox.checked = false;
+            }
+
+            checkbox.dataset.status = status;
+            checkbox.disabled = status !== 'available';
+            checkbox.nextElementSibling.classList.remove('available', 'held', 'booked', 'inactive');
+            checkbox.nextElementSibling.classList.add(status);
+        });
+
+        if (lostSeats.length) {
+            const lostSeat = lostSeats[0];
+            acceptedSelection = acceptedSelection.filter((seatId) => {
+                const checkbox = document.querySelector(`.seat-checkbox[value="${seatId}"]`);
+                return checkbox && checkbox.dataset.status === 'available';
+            });
+            showFeedback(lostSeat.status === 'booked'
+                ? `Ghế ${lostSeat.label} vừa có người khác đặt, vui lòng chọn ghế khác.`
+                : lostSeat.status === 'held'
+                    ? `Ghế ${lostSeat.label} đang được khách khác giữ, vui lòng chọn ghế khác.`
+                    : `Ghế ${lostSeat.label} hiện không khả dụng.`);
+        }
+
+        setSelection(acceptedSelection);
+    }
+
+    async function refreshSeatMap() {
+        if (refreshingSeatMap || checkingSelection || document.hidden) return;
+
+        refreshingSeatMap = true;
+        try {
+            const response = await fetch(seatStatusUrl, {
+                headers: { 'Accept': 'application/json' },
+            });
+            const result = await response.json();
+
+            if (!response.ok || !result.valid) {
+                checkboxes.forEach((checkbox) => {
+                    checkbox.checked = false;
+                    checkbox.disabled = true;
+                });
+                acceptedSelection = [];
+                updateTotal();
+                showFeedback(result.message || 'Suất chiếu không còn mở bán. Vui lòng chọn suất khác.');
+                return;
+            }
+
+            updateSeatStatuses(result.seatStatuses);
+            if (result.hold && window.YunflimsHoldCountdown) {
+                window.YunflimsHoldCountdown.start(result.hold.remaining_seconds);
+            }
+            if (refreshErrorShown) {
+                clearFeedback();
+                refreshErrorShown = false;
+            }
+        } catch (error) {
+            showFeedback(error instanceof TypeError
+                ? 'Mất kết nối khi cập nhật sơ đồ ghế. Vui lòng kiểm tra mạng và thử lại.'
+                : 'Lỗi máy chủ khi cập nhật sơ đồ ghế. Vui lòng thử lại sau.');
+            refreshErrorShown = true;
+        } finally {
+            refreshingSeatMap = false;
+        }
     }
 
     async function validateSelection(seatIds) {
@@ -240,12 +325,30 @@
 
             if (!response.ok) {
                 const message = Object.values(result.errors || {}).flat()[0]
-                    || 'Không thể kiểm tra ghế lúc này. Vui lòng thử lại.';
+                    || 'Không thể kiểm tra ghế lúc này. Vui lòng thử lại sau.';
                 throw new Error(message);
+            }
+
+            if (result.hold) {
+                if (window.YunflimsHoldCountdown) {
+                    window.YunflimsHoldCountdown.start(result.hold.remaining_seconds);
+                } else {
+                    window.addEventListener('yunflims-hold-countdown-ready', () => {
+                        window.YunflimsHoldCountdown.start(result.hold.remaining_seconds);
+                    }, { once: true });
+                }
             }
 
             updateUnavailableSeats(result.unavailableSeats);
             if (!result.valid) {
+                if (result.showtimeAvailable === false) {
+                    checkboxes.forEach((checkbox) => {
+                        checkbox.checked = false;
+                        checkbox.disabled = true;
+                    });
+                    acceptedSelection = [];
+                    updateTotal();
+                }
                 const unavailableIds = Object.keys(result.unavailableSeats || {}).map(Number);
                 acceptedSelection = acceptedSelection.filter((seatId) => !unavailableIds.includes(seatId));
                 setSelection(acceptedSelection);
@@ -266,7 +369,11 @@
             return true;
         } catch (error) {
             setSelection(acceptedSelection);
-            showFeedback(error.message || 'Không thể kiểm tra ghế lúc này. Vui lòng thử lại.');
+            showFeedback(error instanceof TypeError
+                ? 'Mất kết nối khi kiểm tra ghế. Vui lòng kiểm tra mạng và thử lại.'
+                : (error.name === 'SyntaxError'
+                    ? 'Lỗi máy chủ khi kiểm tra ghế. Vui lòng thử lại sau.'
+                    : (error.message || 'Lỗi máy chủ khi kiểm tra ghế. Vui lòng thử lại sau.')));
             return false;
         } finally {
             checkingSelection = false;
@@ -300,5 +407,8 @@
     setSelection([]);
     if (initialSelection.length) validateSelection(initialSelection);
     else updateTotal();
+
+    window.setInterval(refreshSeatMap, 15000);
+    document.addEventListener('visibilitychange', refreshSeatMap);
 </script>
 @endsection
