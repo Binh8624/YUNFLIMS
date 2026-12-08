@@ -53,6 +53,7 @@
                     <th>Sản phẩm</th>
                     <th>Loại</th>
                     <th class="text-end">Giá</th>
+                    <th class="text-end">Tồn kho</th>
                     <th>Trạng thái</th>
                     <th></th>
                 </tr>
@@ -77,6 +78,7 @@
                         </td>
                         <td>{{ ['food' => 'Đồ ăn', 'drink' => 'Thức uống', 'combo' => 'Combo'][$product->category] }}</td>
                         <td class="text-end">{{ number_format((float) $product->price, 0, ',', '.') }} đ</td>
+                        <td class="text-end">{{ number_format((int) $product->stock_quantity, 0, ',', '.') }}</td>
                         <td>
                             <span class="badge {{ $product->is_active ? 'bg-success' : 'bg-secondary' }}">
                                 {{ $product->is_active ? 'Đang bán' : 'Ngừng bán' }}
@@ -87,7 +89,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-secondary py-5">Chưa có sản phẩm phù hợp.</td></tr>
+                    <tr><td colspan="6" class="text-center text-secondary py-5">Chưa có sản phẩm phù hợp.</td></tr>
                 @endforelse
             </tbody>
         </table>

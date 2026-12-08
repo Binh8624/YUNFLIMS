@@ -27,12 +27,16 @@ class ConcessionOrder extends Model
         'total_amount',
         'status',
         'fulfillment_status',
+        'payment_status',
+        'payment_reference',
         'payment_method',
         'paid_at',
         'prepared_at',
+        'ready_at',
         'fulfilled_at',
         'cancelled_at',
         'cancellation_reason',
+        'note',
     ];
 
     protected function casts(): array

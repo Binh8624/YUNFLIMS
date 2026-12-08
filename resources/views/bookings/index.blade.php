@@ -115,7 +115,7 @@
                                 <div class="schedule-movie-meta">
                                     <span>{{ implode(' · ', array_slice($movie->genre_labels, 0, 3)) }}</span>
                                     @if ($movie->duration)<span>{{ $movie->duration }} phút</span>@endif
-                                    <span class="badge {{ $movie->age_rating_verified ? 'bg-success' : 'bg-warning text-dark' }}" title="{{ $movie->age_rating_verified ? 'Phân loại đã xác minh' : 'Phân loại đang chờ xác minh' }}">{{ $movie->ageRatingLabel() }}</span>
+                                    <span class="badge {{ $movie->age_rating_verified ? 'bg-success' : 'bg-secondary' }}" title="Phân loại độ tuổi">{{ $movie->ageRatingBadgeLabel() }}</span>
                                 </div>
                             </div>
                             <span class="badge badge-red">{{ $movie->format?->name ?? 'Định dạng chưa cập nhật' }}</span>

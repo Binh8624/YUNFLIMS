@@ -239,6 +239,7 @@ class PosController extends Controller
                         'total_amount' => $concessionPricing->totalAmount($items),
                         'status' => 'paid',
                         'fulfillment_status' => 'pending',
+                        'payment_status' => 'paid',
                         'payment_method' => 'cash_counter',
                         'paid_at' => now(),
                         'paid_by' => $user->id,

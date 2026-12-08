@@ -1,5 +1,7 @@
 ﻿# YUNFLIMS Cinema Booking
 
+> Hướng dẫn cài đặt và thanh toán VNPay/MoMo: xem [docs/PAYMENT_SETUP.md](docs/PAYMENT_SETUP.md).
+
 Website đặt vé xem phim Laravel 12 sử dụng Blade và Bootstrap. Hệ thống hỗ trợ duyệt phim/lịch chiếu, chọn ghế, giữ ghế tạm thời, thanh toán mô phỏng, vé điện tử và khu vực quản trị.
 
 ## Môi trường

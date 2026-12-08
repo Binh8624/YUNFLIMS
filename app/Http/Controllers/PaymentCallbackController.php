@@ -39,10 +39,22 @@ class PaymentCallbackController extends Controller
     public function webhook(Request $request, string $gateway)
     {
         $this->abortUnknownGateway($gateway);
-        $this->payments->handleCallback($gateway, $request->all(), 'webhook');
+        $event = $this->payments->handleCallback($gateway, $request->all(), 'webhook');
+
+        if (! $event->signature_valid) {
+            if ($gateway === 'vnpay') {
+                return response()->json(['RspCode' => '97', 'Message' => 'Invalid signature']);
+            }
+
+            return response()->json(['status' => 'invalid signature'], 400);
+        }
 
         if ($gateway === 'vnpay') {
             return response()->json(['RspCode' => '00', 'Message' => 'Confirm Success']);
+        }
+
+        if ($gateway === 'momo') {
+            return response()->noContent();
         }
 
         return response()->json(['status' => 'ok']);
@@ -86,6 +98,9 @@ class PaymentCallbackController extends Controller
 
     private function abortUnknownGateway(string $gateway): void
     {
-        abort_unless(array_key_exists($gateway, config('payment.gateways', [])), 404);
+        abort_unless(
+            in_array($gateway, array_column($this->payments->enabledGateways(), 'name'), true),
+            404
+        );
     }
 }

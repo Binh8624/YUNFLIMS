@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\CinemaController;
+use App\Http\Controllers\Admin\ConcessionOrderController as AdminConcessionOrderController;
 use App\Http\Controllers\Admin\ConcessionProductController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FormatController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ConcessionOrderController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\TicketVerificationController;
@@ -49,6 +51,21 @@ Route::get('/services/vouchers', [ServiceController::class, 'vouchers'])
 
 Route::get('/services/gift-cards', [ServiceController::class, 'giftCards'])
     ->name('services.gift-cards');
+
+Route::view('/support', 'pages.support')->name('pages.support');
+Route::view('/contact', 'pages.contact')->name('pages.contact');
+
+Route::get('/payments/{gateway}/return', [PaymentCallbackController::class, 'return'])
+    ->name('payment.return');
+Route::match(['get', 'post'], '/payments/{gateway}/webhook', [PaymentCallbackController::class, 'webhook'])
+    ->name('payment.webhook');
+
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/payments/mock/{payment}', [PaymentCallbackController::class, 'mockCheckout'])
+        ->name('payment.mock.checkout');
+    Route::post('/payments/mock/{payment}/simulate', [PaymentCallbackController::class, 'mockSimulate'])
+        ->name('payment.mock.simulate');
+});
 
 Route::get('/showtimes', [BookingController::class, 'index'])
     ->name('showtimes.index');
@@ -162,6 +179,11 @@ Route::middleware(['auth', 'active'])->group(function () {
         'processPayment',
     ])->middleware('throttle:10,1')->name('bookings.payment.process');
 
+    Route::post('/bookings/{booking}/payment/{gateway}', [
+        BookingController::class,
+        'initiatePayment',
+    ])->middleware('throttle:10,1')->name('bookings.payment.initiate');
+
     Route::post('/bookings/{booking}/confirmation-email', [
         BookingController::class,
         'resendConfirmationEmail',
@@ -237,6 +259,9 @@ Route::prefix('admin')
         });
 
         Route::middleware('can:manage-cinema')->group(function () {
+            Route::get('/showtimes/available-slots', [ShowtimeController::class, 'availableSlots'])
+                ->name('showtimes.available-slots');
+
             Route::get('/showtimes/auto', [ScheduleGeneratorController::class, 'index'])
                 ->name('showtimes.auto');
             Route::post('/showtimes/auto/preview', [ScheduleGeneratorController::class, 'preview'])
@@ -247,7 +272,12 @@ Route::prefix('admin')
             Route::resource('showtimes', ShowtimeController::class)
                 ->except(['show']);
 
-            Route::resource('cinemas', CinemaController::class)->except(['show']);
+            Route::get('/cinemas', [CinemaController::class, 'index'])
+                ->name('cinemas.index');
+            Route::get('/cinemas/{cinema}/edit', [CinemaController::class, 'edit'])
+                ->name('cinemas.edit');
+            Route::match(['put', 'patch'], '/cinemas/{cinema}', [CinemaController::class, 'update'])
+                ->name('cinemas.update');
             Route::resource('rooms', RoomController::class)->except(['show']);
 
             Route::get('/rooms/{room}/seats', [SeatController::class, 'index'])
@@ -283,9 +313,22 @@ Route::prefix('admin')
             Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         });
 
+        Route::middleware('can:manage-concessions')->group(function () {
+            Route::get('/concession-orders', [AdminConcessionOrderController::class, 'index'])
+                ->name('concession-orders.index');
+            Route::get('/concession-orders/{concessionOrder}', [AdminConcessionOrderController::class, 'show'])
+                ->name('concession-orders.show');
+            Route::patch('/concession-orders/{concessionOrder}/status', [AdminConcessionOrderController::class, 'updateStatus'])
+                ->name('concession-orders.update-status');
+            Route::patch('/concession-orders/{concessionOrder}/payment', [AdminConcessionOrderController::class, 'updatePaymentStatus'])
+                ->name('concession-orders.update-payment');
+        });
+
         Route::middleware('can:manage-content')->group(function () {
             Route::resource('concession-products', ConcessionProductController::class)
-                ->except(['show', 'destroy']);
+                ->except(['show']);
+            Route::patch('/concession-products/{concession_product}/toggle-status', [ConcessionProductController::class, 'toggleStatus'])
+                ->name('concession-products.toggle-status');
 
             Route::resource('movies', MovieController::class)
                 ->except(['show']);
@@ -299,12 +342,17 @@ Route::prefix('admin')
             Route::delete('/formats/{format}', [FormatController::class, 'destroy'])->name('formats.destroy');
 
             Route::get('/pricing', [PricingRuleController::class, 'index'])->name('pricing.index');
+            Route::get('/pricing/{pricingRule}/edit', [PricingRuleController::class, 'edit'])->name('pricing.edit');
             Route::post('/pricing', [PricingRuleController::class, 'store'])->name('pricing.store');
+            Route::post('/pricing/base-prices', [PricingRuleController::class, 'updateBasePrices'])->name('pricing.base-prices');
+            Route::post('/pricing/holidays', [PricingRuleController::class, 'storeHoliday'])->name('pricing.holidays.store');
+            Route::delete('/pricing/holidays/{pricingHoliday}', [PricingRuleController::class, 'destroyHoliday'])->name('pricing.holidays.destroy');
             Route::put('/pricing/{pricingRule}', [PricingRuleController::class, 'update'])->name('pricing.update');
             Route::delete('/pricing/{pricingRule}', [PricingRuleController::class, 'destroy'])->name('pricing.destroy');
         });
 
         Route::middleware('can:manage-users')->group(function () {
+            Route::post('/users', [UserController::class, 'store'])->name('users.store');
             Route::get('/users', [UserController::class, 'index'])->name('users.index');
             Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
             Route::patch('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.role');

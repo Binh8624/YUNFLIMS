@@ -21,3 +21,10 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Thư mục service tách riêng (repo lồng nhau, không commit vào repo chính)
+/Yunfilms-services
+
+# Kết quả chạy smoke test cục bộ
+/smoke-result.json
+/smoke-post-result.json

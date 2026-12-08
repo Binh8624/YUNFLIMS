@@ -29,7 +29,19 @@ class CinemaController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.cinemas.index', compact('cinemas'));
+        $cinemaIds = $cinemas->getCollection()->pluck('id')->map(fn ($id) => (string) $id)->all();
+
+        $deactivations = AdminActivityLog::query()
+            ->with('actor')
+            ->where('action', 'admin.cinemas.deactivate')
+            ->where('subject_type', 'Cinema')
+            ->whereIn('subject_id', $cinemaIds)
+            ->latest('id')
+            ->get()
+            ->unique('subject_id')
+            ->keyBy('subject_id');
+
+        return view('admin.cinemas.index', compact('cinemas', 'deactivations'));
     }
 
     public function edit(Cinema $cinema)
@@ -48,10 +60,19 @@ class CinemaController extends Controller
                 ->where('payment_status', 'paid'))
             ->count();
 
+        $lastDeactivation = AdminActivityLog::query()
+            ->with('actor')
+            ->where('action', 'admin.cinemas.deactivate')
+            ->where('subject_type', 'Cinema')
+            ->where('subject_id', (string) $cinema->id)
+            ->latest('id')
+            ->first();
+
         return view('admin.cinemas.form', compact(
             'cinema',
             'upcomingShowtimeCount',
-            'soldTicketCount'
+            'soldTicketCount',
+            'lastDeactivation'
         ));
     }
 
@@ -77,6 +98,9 @@ class CinemaController extends Controller
                     'confirm_deactivation' => ['required', 'accepted'],
                 ], [
                     'deactivation_reason.required' => 'Vui lòng nhập lý do ngừng hoạt động của rạp.',
+                    'deactivation_reason.min' => 'Lý do ngừng hoạt động phải có ít nhất 5 ký tự.',
+                    'deactivation_reason.max' => 'Lý do ngừng hoạt động không được vượt quá 500 ký tự.',
+                    'confirm_deactivation.required' => 'Vui lòng xác nhận đã hiểu ảnh hưởng tới lịch chiếu và vé đã bán.',
                     'confirm_deactivation.accepted' => 'Vui lòng xác nhận đã hiểu ảnh hưởng tới lịch chiếu và vé đã bán.',
                 ]);
                 $reason = trim($deactivation['deactivation_reason']);
@@ -126,12 +150,16 @@ class CinemaController extends Controller
 
     private function validateCinema(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'address' => ['required', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:100'],
             'phone' => ['nullable', 'string', 'max:30'],
             'is_active' => ['required', 'boolean'],
         ]);
+
+        $data['is_active'] = $request->boolean('is_active');
+
+        return $data;
     }
 }

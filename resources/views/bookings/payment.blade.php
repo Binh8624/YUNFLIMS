@@ -124,7 +124,7 @@
                             Thanh toán mô phỏng chỉ khả dụng trong môi trường local/testing.
                         </div>
 
-                        <form method="POST" action="{{ route('bookings.payment.process', $booking) }}" class="mb-4">
+                        <form method="POST" action="{{ route('bookings.payment.process', $booking) }}" class="mb-4" onsubmit="return confirm('Xác nhận thanh toán mô phỏng cho đơn này? Chỉ bấm khi bạn thực sự muốn hoàn tất thanh toán thử.');">
                             @csrf
                             <button type="submit" class="btn btn-success" data-hold-submit>
                                 <i class="bi bi-check-circle me-2" aria-hidden="true"></i>Thanh toán mô phỏng
@@ -134,6 +134,32 @@
                         <div class="alert alert-warning" role="status">
                             Thanh toán mô phỏng không khả dụng trong môi trường này.
                         </div>
+                    @endif
+
+                    @if (! empty($onlineGateways))
+                        <section class="mb-4" aria-labelledby="online-payment-heading">
+                            <h3 id="online-payment-heading" class="h5 mb-2">Thanh toán online</h3>
+                            <p class="small text-secondary mb-3">
+                                Hệ thống sẽ chuyển bạn sang cổng thanh toán để hoàn tất giao dịch.
+                            </p>
+
+                            @foreach ($onlineGateways as $gateway)
+                                <div class="mb-3">
+                                    <p class="text-secondary mb-2">{{ $gateway['label'] }}</p>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @foreach ($gateway['methods'] as $method => $methodLabel)
+                                            <form method="POST" action="{{ route('bookings.payment.initiate', [$booking, $gateway['name']]) }}" data-hold-submit>
+                                                @csrf
+                                                <input type="hidden" name="method" value="{{ $method }}">
+                                                <button type="submit" class="btn btn-outline-light">
+                                                    <i class="bi bi-credit-card me-2" aria-hidden="true"></i>{{ $methodLabel }}
+                                                </button>
+                                            </form>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endforeach
+                        </section>
                     @endif
 
                     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mt-4 pt-3 border-top border-secondary">

@@ -8,7 +8,20 @@
         <div class="card-body p-4">
             <h1 class="h3 fw-bold mb-4">Sửa rạp chiếu</h1>
             @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
-            <form method="POST" action="{{ route('admin.cinemas.update', $cinema) }}" data-cinema-form data-was-active="{{ (int) $cinema->is_active }}">
+            @if (! $cinema->is_active)
+                <div class="alert alert-secondary border-secondary">
+                    <div class="fw-bold mb-1"><i class="bi bi-pause-circle me-2"></i>Rạp đang tạm ngưng hoạt động</div>
+                    @if ($lastDeactivation)
+                        <div>Lý do: {{ $lastDeactivation->after['reason'] ?? '—' }}</div>
+                        <div class="small text-secondary mt-1">
+                            Thời gian: {{ $lastDeactivation->created_at?->format('d/m/Y H:i') }}
+                            · Người thực hiện: {{ $lastDeactivation->actor?->name ?? 'Không rõ' }}
+                        </div>
+                    @endif
+                    <div class="small mt-2">Chọn trạng thái <strong>Hoạt động</strong> để mở lại rạp.</div>
+                </div>
+            @endif
+            <form method="POST" action="{{ route('admin.cinemas.update', $cinema) }}" data-cinema-form data-was-active="{{ (int) $cinema->is_active }}" data-upcoming-showtimes="{{ $upcomingShowtimeCount }}" data-sold-tickets="{{ $soldTicketCount }}">
                 @csrf
                 @method('PUT')
                 <div class="mb-3"><label class="form-label">Tên rạp *</label><input name="name" class="form-control" value="{{ old('name', $cinema->name) }}" required maxlength="150"></div>
@@ -19,8 +32,15 @@
                 </div>
                 @if ($cinema->is_active)
                     <div class="alert alert-warning">
-                        Rạp hiện có <strong>{{ $upcomingShowtimeCount }}</strong> suất chiếu sắp tới và
-                        <strong>{{ $soldTicketCount }}</strong> vé đã thanh toán. Ngừng rạp không hủy lịch hoặc vô hiệu hóa vé đã mua.
+                        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle me-2"></i>Cảnh báo khi ngừng hoạt động rạp</div>
+                        <div>
+                            Rạp hiện có <strong>{{ $upcomingShowtimeCount }}</strong> suất chiếu sắp tới và
+                            <strong>{{ $soldTicketCount }}</strong> vé đã thanh toán.
+                            Ngừng rạp sẽ <strong>chặn phát sinh đặt vé mới</strong>; lịch chiếu và vé đã mua vẫn được bảo toàn.
+                        </div>
+                        <div class="small mt-2">
+                            Để ngừng hoạt động, chọn trạng thái <strong>Tạm ngưng</strong>, nhập lý do và tick ô xác nhận bên dưới.
+                        </div>
                     </div>
                 @endif
                 <div class="mb-3">
@@ -54,6 +74,8 @@
         const deactivationFields = document.querySelector('[data-deactivation-fields]');
         const cinemaForm = document.querySelector('[data-cinema-form]');
         const wasActive = cinemaForm?.dataset.wasActive === '1';
+        const upcomingShowtimes = Number(cinemaForm?.dataset.upcomingShowtimes || 0);
+        const soldTickets = Number(cinemaForm?.dataset.soldTickets || 0);
 
         function updateDeactivationFields() {
             if (!cinemaStatus || !deactivationFields) return;
@@ -65,8 +87,17 @@
 
         cinemaStatus?.addEventListener('change', updateDeactivationFields);
         cinemaForm?.addEventListener('submit', (event) => {
-            if (wasActive && cinemaStatus?.value === '0' && !confirm('Ngừng rạp sẽ ngăn phát sinh đặt vé mới. Các vé đã mua vẫn giữ hiệu lực. Tiếp tục?')) {
-                event.preventDefault();
+            if (wasActive && cinemaStatus?.value === '0') {
+                const reason = deactivationFields?.querySelector('textarea')?.value.trim() || '(chưa nhập)';
+                const message = 'CẢNH BÁO NGỪNG HOẠT ĐỘNG RẠP\n\n'
+                    + `Rạp đang có ${upcomingShowtimes} suất chiếu sắp tới và ${soldTickets} vé đã thanh toán.\n`
+                    + 'Ngừng rạp sẽ chặn phát sinh đặt vé mới; vé đã mua vẫn giữ hiệu lực.\n\n'
+                    + `Lý do: ${reason}\n\n`
+                    + 'Bạn chắc chắn muốn tiếp tục?';
+
+                if (!confirm(message)) {
+                    event.preventDefault();
+                }
             }
         });
 

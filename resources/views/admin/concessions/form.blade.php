@@ -28,7 +28,7 @@
         </div>
 
         <div class="row g-3">
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <label for="product-category" class="form-label">Loại sản phẩm *</label>
                 <select id="product-category" name="category" class="form-select" required>
                     <option value="food" @selected(old('category', $product->category) === 'food')>Đồ ăn</option>
@@ -36,9 +36,13 @@
                     <option value="combo" @selected(old('category', $product->category) === 'combo')>Combo</option>
                 </select>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <label for="product-price" class="form-label">Giá bán (đ) *</label>
                 <input id="product-price" type="number" name="price" class="form-control" min="0" max="99999999.99" step="0.01" value="{{ old('price', $product->price) }}" required>
+            </div>
+            <div class="col-md-4">
+                <label for="product-stock" class="form-label">Tồn kho *</label>
+                <input id="product-stock" type="number" name="stock_quantity" class="form-control" min="0" max="999999" step="1" value="{{ old('stock_quantity', $product->stock_quantity ?? 0) }}" required>
             </div>
         </div>
 

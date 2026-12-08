@@ -133,6 +133,7 @@ class ConcessionOrderController extends Controller
                     'total_amount' => $pricing->totalAmount($items),
                     'status' => 'paid',
                     'fulfillment_status' => 'pending',
+                    'payment_status' => 'paid',
                     'payment_method' => 'cash_counter',
                     'paid_at' => now(),
                     'paid_by' => $request->user()->id,
@@ -171,6 +172,7 @@ class ConcessionOrderController extends Controller
 
             $lockedOrder->update([
                 'status' => 'paid',
+                'payment_status' => 'paid',
                 'payment_method' => 'cash_counter',
                 'paid_at' => now(),
                 'paid_by' => $request->user()->id,

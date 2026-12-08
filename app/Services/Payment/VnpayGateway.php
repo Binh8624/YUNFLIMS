@@ -76,7 +76,7 @@ class VnpayGateway implements PaymentGateway
             'vnp_TmnCode' => $this->config('tmn_code'),
             'vnp_TxnRef' => $payment->order_ref,
             'vnp_OrderInfo' => 'Query dr ' . $payment->order_ref,
-            'vnp_TransactionDate' => $payment->created_at->format('YmdHis'),
+            'vnp_TransactionDate' => $this->transactionDate($payment),
             'vnp_CreateDate' => now()->format('YmdHis'),
             'vnp_IpAddr' => request()->ip() ?? '127.0.0.1',
         ];
@@ -131,7 +131,7 @@ class VnpayGateway implements PaymentGateway
             'vnp_TxnRef' => $payment->order_ref,
             'vnp_Amount' => (int) round((float) $refund->amount * 100),
             'vnp_OrderInfo' => 'Hoan tien ' . $payment->order_ref,
-            'vnp_TransactionDate' => $payment->created_at->format('YmdHis'),
+            'vnp_TransactionDate' => $this->transactionDate($payment),
             'vnp_CreateDate' => now()->format('YmdHis'),
             'vnp_IpAddr' => request()->ip() ?? '127.0.0.1',
         ];
@@ -168,6 +168,16 @@ class VnpayGateway implements PaymentGateway
         ksort($params);
 
         return http_build_query($params, '', '&', PHP_QUERY_RFC1738);
+    }
+
+    private function transactionDate(Payment $payment): string
+    {
+        $payDate = $payment->gateway_response['vnp_PayDate'] ?? null;
+        if (is_string($payDate) && preg_match('/^\d{14}$/', $payDate) === 1) {
+            return $payDate;
+        }
+
+        return ($payment->paid_at ?? $payment->created_at)->format('YmdHis');
     }
 
     private function hash(array $params): string

@@ -54,7 +54,7 @@
     </div>
 
     <form method="POST"
-          action="{{ route('bookings.concessions.save', $booking) }}">
+          action="{{ route('bookings.concessions.store', $booking) }}">
         @csrf
 
         @if($products->isEmpty())

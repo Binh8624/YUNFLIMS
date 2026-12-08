@@ -31,6 +31,10 @@ class Booking extends Model
         'ticket_status',
         'ticket_used_at',
         'checkin_count',
+        'cancelled_at',
+        'cancelled_by',
+        'cancel_reason',
+        'points_earned',
     ];
 
     protected function casts(): array
@@ -40,6 +44,8 @@ class Booking extends Model
             'paid_at' => 'datetime',
             'hold_expires_at' => 'datetime',
             'ticket_used_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'points_earned' => 'integer',
         ];
     }
 
@@ -81,6 +87,11 @@ class Booking extends Model
     public function concessionOrders(): HasMany
     {
         return $this->hasMany(ConcessionOrder::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 
     public function seller(): BelongsTo

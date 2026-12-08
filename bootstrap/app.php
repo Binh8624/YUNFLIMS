@@ -3,6 +3,9 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
 
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -20,5 +23,22 @@ return Application::configure(basePath: dirname(__DIR__))
 
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
+            if ($response->getStatusCode() === 419 && $request->isMethod('POST') && $request->routeIs('logout')) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()->route('home')
+                    ->with('success', 'Phiên đã hết hạn. Bạn đã được đăng xuất.');
+            }
+
+            if ($response->getStatusCode() === 419) {
+                return back()
+                    ->withInput($request->except(['password', 'password_confirmation', '_token']))
+                    ->withErrors(['session' => 'Phiên làm việc đã hết hạn. Vui lòng thử lại.']);
+            }
+
+            return $response;
+        });
     })->create();

@@ -10,9 +10,12 @@ use App\Models\ConcessionOrder;
 use App\Models\ConcessionProduct;
 use App\Models\Format;
 use App\Models\Movie;
+use App\Models\Payment;
 use App\Models\Room;
 use App\Models\Seat;
 use App\Models\Showtime;
+use App\Services\Payment\PaymentService;
+use App\Services\Payment\RefundService;
 use App\Services\ShowtimeRules;
 use App\Services\SingleSeatRule;
 use App\Services\TicketPriceCalculator;
@@ -23,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -741,19 +745,81 @@ class BookingController extends Controller
         $holdRemainingSeconds = $this->remainingHoldSeconds($booking);
 
         $mockPaymentEnabled = $this->mockPaymentEnabled();
+        $onlineGateways = collect(app(PaymentService::class)->enabledGateways())
+            ->reject(fn (array $gateway) => $gateway['name'] === 'mock')
+            ->values()
+            ->all();
 
         return view('bookings.payment', compact(
             'booking',
             'concessionOrder',
             'concessionProducts',
             'mockPaymentEnabled',
+            'onlineGateways',
             'holdRemainingSeconds'
         ));
     }
 
-    public function cancel(Booking $booking)
+    public function initiatePayment(Request $request, Booking $booking, string $gateway)
     {
         abort_unless($booking->user_id === auth()->id(), 403);
+
+        $paymentService = app(PaymentService::class);
+        $enabled = array_column($paymentService->enabledGateways(), 'name');
+        abort_unless(in_array($gateway, $enabled, true), 404);
+
+        $data = $request->validate([
+            'method' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        try {
+            $payment = $paymentService->initiate($booking, $gateway, $data['method'] ?? null);
+            $url = $paymentService->gateway($gateway)->createPaymentUrl($payment);
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors());
+        } catch (\Throwable $exception) {
+            if (isset($payment) && $payment instanceof Payment && $payment->status === Payment::STATUS_PENDING) {
+                $payment->update([
+                    'status' => Payment::STATUS_FAILED,
+                    'gateway_response' => ['error' => $exception->getMessage()],
+                ]);
+            }
+
+            report($exception);
+
+            return back()->withErrors([
+                'payment' => 'Không thể khởi tạo thanh toán qua ' . $gateway . '. Vui lòng thử lại.',
+            ]);
+        }
+
+        return redirect()->away($url);
+    }
+
+    public function cancel(Booking $booking)
+    {
+        $user = auth()->user();
+
+        abort_unless($booking->user_id === $user->id, 403);
+
+        $booking->refresh();
+
+        if ($booking->status === 'confirmed' && $booking->payment_status === 'paid') {
+            $this->ensureRefundablePayment($booking);
+
+            try {
+                app(RefundService::class)->request(
+                    $booking->fresh(['showtime']),
+                    $user,
+                    'Khách hàng hủy vé và yêu cầu hoàn tiền.'
+                );
+            } catch (ValidationException $exception) {
+                return redirect()->route('bookings.show', $booking)
+                    ->withErrors($exception->errors());
+            }
+
+            return redirect()->route('bookings.show', $booking->fresh())
+                ->with('success', 'Đã hủy vé, hoàn tiền và giải phóng ghế.');
+        }
 
         $cancelled = DB::transaction(function () use ($booking) {
             $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
@@ -783,11 +849,59 @@ class BookingController extends Controller
 
         if (! $cancelled) {
             return redirect()->route('bookings.show', $booking)
-                ->withErrors(['booking' => 'Chỉ có thể hủy đơn đang chờ thanh toán. Đơn đã thanh toán cần quy trình hoàn tiền được duyệt.']);
+                ->withErrors(['booking' => 'Chỉ có thể hủy đơn đang chờ thanh toán hoặc đơn đã thanh toán còn trong thời hạn hoàn tiền.']);
         }
 
         return redirect()->route('bookings.show', $booking)
             ->with('success', 'Đã hủy đơn và giải phóng các ghế đang giữ.');
+    }
+
+    /**
+     * Bổ sung bản ghi thanh toán cho các đơn cũ đã đánh dấu paid nhưng chưa có Payment
+     * (ví dụ đơn thanh toán mô phỏng trước khi bản sửa này được áp dụng), để luồng hoàn tiền hoạt động.
+     */
+    private function ensureRefundablePayment(Booking $booking): void
+    {
+        if (Payment::query()
+            ->where('booking_id', $booking->id)
+            ->where('status', Payment::STATUS_SUCCEEDED)
+            ->exists()) {
+            return;
+        }
+
+        DB::transaction(function () use ($booking) {
+            $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+
+            if (Payment::query()
+                ->where('booking_id', $lockedBooking->id)
+                ->where('status', Payment::STATUS_SUCCEEDED)
+                ->exists()) {
+                return;
+            }
+
+            Payment::create([
+                'booking_id' => $lockedBooking->id,
+                'gateway' => 'mock',
+                'method' => $lockedBooking->payment_method ?: self::MOCK_PAYMENT_METHOD,
+                'order_ref' => 'YF-LEGACY-' . $lockedBooking->id . '-' . strtoupper(Str::random(8)),
+                'transaction_code' => 'LEGACY-' . strtoupper(Str::random(10)),
+                'amount' => $lockedBooking->total_amount,
+                'currency' => 'VND',
+                'status' => Payment::STATUS_SUCCEEDED,
+                'idempotency_key' => (string) Str::uuid(),
+                'request_payload' => [
+                    'booking_code' => $lockedBooking->booking_code,
+                    'legacy_backfill' => true,
+                ],
+                'paid_at' => $lockedBooking->paid_at ?? now(),
+            ]);
+
+            if ((int) $lockedBooking->points_earned === 0) {
+                $lockedBooking->update([
+                    'points_earned' => max(10, (int) round((float) $lockedBooking->total_amount / 10000)),
+                ]);
+            }
+        });
     }
 
     public function processPayment(Request $request, Booking $booking)
@@ -843,34 +957,13 @@ class BookingController extends Controller
                 ];
             }
 
-            $reference = $lockedBooking->payment_reference ?: 'YF-REF-' . strtoupper(\Illuminate\Support\Str::random(12));
-
-            $lockedBooking->update([
-                'payment_method' => self::MOCK_PAYMENT_METHOD,
-                'payment_reference' => $reference,
-                'payment_status' => 'paid',
-                'paid_at' => now(),
-                'status' => 'confirmed',
-                'ticket_status' => 'available',
-            ]);
-
-            ConcessionOrder::query()
-                ->where('booking_id', $lockedBooking->id)
-                ->where('status', 'pending')
-                ->lockForUpdate()
-                ->get()
-                ->each(fn (ConcessionOrder $order) => $order->update([
-                    'status' => 'paid',
-                    'paid_at' => now(),
-                    'payment_method' => 'booking',
-                ]));
-
-            $user = $lockedBooking->user()->first();
-            if ($user) {
-                $pointsEarned = max(10, (int) round((float) $lockedBooking->total_amount / 10000));
-                $user->loyalty_points = ($user->loyalty_points ?? 0) + $pointsEarned;
-                $user->member_tier = \App\Models\User::resolveMemberTier($user->loyalty_points);
-                $user->save();
+            try {
+                app(PaymentService::class)->completeMockPayment($lockedBooking, self::MOCK_PAYMENT_METHOD);
+            } catch (ValidationException $exception) {
+                return [
+                    'redirect' => route('bookings.show', $lockedBooking),
+                    'with' => ['errors' => $exception->errors()],
+                ];
             }
 
             return [
@@ -964,6 +1057,9 @@ class BookingController extends Controller
                     $query->whereNull('hold_expires_at')
                         ->orWhere('hold_expires_at', '<=', now());
                 })
+                ->whereDoesntHave('payments', fn ($query) => $query
+                    ->where('status', Payment::STATUS_PENDING)
+                    ->where('created_at', '>=', now()->subMinutes(30)))
                 ->lockForUpdate()
                 ->pluck('id');
 

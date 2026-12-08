@@ -50,7 +50,7 @@
                                         <span><i class="bi bi-clock" aria-hidden="true"></i>{{ $movie->duration }} phút</span>
                                     @endif
                                     <span><i class="bi bi-badge-3d" aria-hidden="true"></i>{{ $movie->format?->name ?? 'Định dạng chưa cập nhật' }}</span>
-                                    <span><i class="bi bi-person-badge" aria-hidden="true"></i>{{ $movie->ageRatingLabel() }}</span>
+                                    <span><i class="bi bi-person-badge" aria-hidden="true"></i>{{ $movie->ageRatingBadgeLabel() }}</span>
                                     @if ($movie->reviews_count > 0)
                                         <span><i class="bi bi-star-fill" aria-hidden="true"></i>{{ number_format((float) $movie->reviews_avg_rating, 1) }}/5</span>
                                     @endif
@@ -130,11 +130,11 @@
         @endif
     </section>
 
-    <section class="container home-now-showing" id="movies" aria-labelledby="now-showing-title">
+    <section class="container home-now-showing home-confirmed-banner" id="movies" aria-labelledby="now-showing-title">
         <div class="home-section-heading">
             <div>
-                <span class="hero-kicker">CHỌN PHIM, ĐẶT CHỖ</span>
-                <h2 class="section-title mt-2 mb-0" id="now-showing-title">Phim đang chiếu</h2>
+                <span class="hero-kicker">PHIM ĐANG CHIẾU</span>
+                <h2 class="section-title mt-2 mb-0" id="now-showing-title">Các phim đang chiếu</h2>
             </div>
             <div class="home-section-actions">
                 <form method="GET" action="{{ route('movies.index') }}" class="home-search" role="search">
@@ -156,15 +156,15 @@
             </div>
         </div>
 
-        @if ($movies->isEmpty())
+        @if ($confirmedNowShowing->isEmpty())
             <div class="cinema-panel home-empty-state">
-                <i class="bi bi-film" aria-hidden="true"></i>
-                <span>Hiện chưa có phim đang chiếu để hiển thị.</span>
+                <i class="bi bi-patch-check" aria-hidden="true"></i>
+                <span>Hiện chưa có phim nào được admin xác nhận đang chiếu.</span>
                 <a href="{{ route('showtimes.index') }}">Xem lịch chiếu</a>
             </div>
         @else
             <div class="home-movies-grid">
-                @foreach ($movies as $movie)
+                @foreach ($confirmedNowShowing as $movie)
                     <article class="home-movie-card">
                         <a
                             href="{{ route('movies.show', $movie) }}"
@@ -172,7 +172,7 @@
                             aria-label="Xem chi tiết phim {{ $movie->title }}"
                         >
                             <img src="{{ $movie->poster }}" alt="{{ $movie->title }}" loading="lazy">
-                            <span class="home-movie-rating">{{ $movie->ageRatingLabel() }}</span>
+                            <span class="home-movie-rating">{{ $movie->ageRatingBadgeLabel() }}</span>
                         </a>
                         <div class="home-movie-info">
                             <h3 class="home-movie-title">
@@ -212,7 +212,7 @@
             </a>
         </div>
 
-        @if ($comingSoon->isEmpty())
+        @if ($upcoming->isEmpty())
             <div class="cinema-panel home-empty-state">
                 <i class="bi bi-calendar-event" aria-hidden="true"></i>
                 <span>Hiện chưa có phim sắp chiếu được cập nhật.</span>
@@ -220,7 +220,7 @@
             </div>
         @else
             <div class="home-movies-grid home-upcoming-grid">
-                @foreach ($comingSoon as $movie)
+                @foreach ($upcoming as $movie)
                     <article class="home-movie-card home-upcoming-card">
                         <a
                             href="{{ route('movies.show', $movie) }}"
@@ -228,7 +228,7 @@
                             aria-label="Xem chi tiết phim {{ $movie->title }}"
                         >
                             <img src="{{ $movie->poster }}" alt="{{ $movie->title }}" loading="lazy">
-                            <span class="home-movie-rating">{{ $movie->ageRatingLabel() }}</span>
+                            <span class="home-movie-rating">{{ $movie->ageRatingBadgeLabel() }}</span>
                         </a>
                         <div class="home-movie-info">
                             <h3 class="home-movie-title">

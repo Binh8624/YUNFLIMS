@@ -24,6 +24,7 @@ class PaymentService
         return match ($name) {
             'mock' => new MockGateway,
             'vnpay' => new VnpayGateway,
+            'momo' => new MomoGateway,
         };
     }
 
@@ -37,6 +38,12 @@ class PaymentService
             $enabled = (bool) ($gateway['enabled'] ?? false);
             if ($name === 'vnpay') {
                 $enabled = $enabled && ! empty($gateway['tmn_code']) && ! empty($gateway['hash_secret']);
+            }
+            if ($name === 'momo') {
+                $enabled = $enabled
+                    && ! empty($gateway['partner_code'])
+                    && ! empty($gateway['access_key'])
+                    && ! empty($gateway['secret_key']);
             }
             if ($enabled) {
                 $gateways[] = [
@@ -52,6 +59,22 @@ class PaymentService
 
     public function initiate(Booking $booking, string $gatewayName, ?string $method = null): Payment
     {
+        $gatewayConfig = config('payment.gateways.' . $gatewayName);
+        if (! is_array($gatewayConfig)) {
+            throw new InvalidArgumentException('Cổng thanh toán không tồn tại: ' . $gatewayName);
+        }
+
+        $methods = $gatewayConfig['methods'] ?? [];
+        if ($method === null) {
+            $method = array_key_first($methods);
+        }
+
+        if ($method === null || ! array_key_exists($method, $methods)) {
+            throw ValidationException::withMessages([
+                'payment' => 'Phương thức thanh toán không hợp lệ.',
+            ]);
+        }
+
         return DB::transaction(function () use ($booking, $gatewayName, $method) {
             $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
 
@@ -67,8 +90,17 @@ class PaymentService
                 ]);
             }
 
+            $onlineHold = now()->addMinutes(max(
+                (int) config('payment.online_hold_minutes', 15),
+                (int) config('cinema.hold_minutes', 5)
+            ));
+            if (! $lockedBooking->hold_expires_at || $lockedBooking->hold_expires_at->lt($onlineHold)) {
+                $lockedBooking->update(['hold_expires_at' => $onlineHold]);
+            }
+
             $existing = Payment::where('booking_id', $lockedBooking->id)
                 ->where('gateway', $gatewayName)
+                ->where('method', $method)
                 ->where('status', Payment::STATUS_PENDING)
                 ->lockForUpdate()
                 ->first();
@@ -171,8 +203,90 @@ class PaymentService
         });
     }
 
+    public function completeMockPayment(Booking $booking, string $method = 'mock_test'): Payment
+    {
+        return DB::transaction(function () use ($booking, $method) {
+            $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedBooking->status !== 'pending' || $lockedBooking->payment_status === 'paid') {
+                throw ValidationException::withMessages([
+                    'payment' => 'Đơn đặt vé này không còn ở trạng thái chờ thanh toán.',
+                ]);
+            }
+
+            if (! $lockedBooking->hold_expires_at || $lockedBooking->hold_expires_at->isPast()) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Thời gian giữ ghế đã hết. Vui lòng đặt lại ghế.',
+                ]);
+            }
+
+            $payment = Payment::create([
+                'booking_id' => $lockedBooking->id,
+                'gateway' => 'mock',
+                'method' => $method,
+                'order_ref' => 'YF-MOCK-' . $lockedBooking->id . '-' . strtoupper(Str::random(10)),
+                'transaction_code' => 'MOCK-' . strtoupper(Str::random(10)),
+                'amount' => $lockedBooking->total_amount,
+                'currency' => 'VND',
+                'status' => Payment::STATUS_SUCCEEDED,
+                'idempotency_key' => (string) Str::uuid(),
+                'request_payload' => [
+                    'booking_code' => $lockedBooking->booking_code,
+                    'initiated_at' => now()->toIso8601String(),
+                    'mock' => true,
+                ],
+                'paid_at' => now(),
+            ]);
+
+            $lockedBooking->update([
+                'payment_method' => $method,
+                'payment_reference' => $payment->order_ref,
+                'payment_status' => 'paid',
+                'paid_at' => now(),
+                'status' => 'confirmed',
+                'ticket_status' => 'available',
+            ]);
+
+            \App\Models\ConcessionOrder::query()
+                ->where('booking_id', $lockedBooking->id)
+                ->where('status', 'pending')
+                ->lockForUpdate()
+                ->get()
+                ->each(fn ($order) => $order->update([
+                    'status' => 'paid',
+                    'payment_status' => 'paid',
+                    'paid_at' => now(),
+                    'payment_method' => 'booking',
+                ]));
+
+            $this->awardLoyalty($lockedBooking);
+
+            return $payment;
+        });
+    }
+
     private function markSucceeded(Payment $payment, Booking $booking, array $result, array $payload): void
     {
+        if ($booking->status !== 'pending' || $booking->payment_status === 'paid') {
+            $payment->update([
+                'status' => Payment::STATUS_SUCCEEDED,
+                'transaction_code' => $result['transaction_code'],
+                'paid_at' => now(),
+                'gateway_response' => $payload,
+            ]);
+
+            return;
+        }
+
+        if (abs((float) $payment->amount - (float) $booking->total_amount) > 0.009) {
+            $payment->update([
+                'status' => Payment::STATUS_FAILED,
+                'gateway_response' => $payload,
+            ]);
+
+            return;
+        }
+
         $payment->update([
             'status' => Payment::STATUS_SUCCEEDED,
             'transaction_code' => $result['transaction_code'],

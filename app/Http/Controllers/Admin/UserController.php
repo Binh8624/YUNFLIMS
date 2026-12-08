@@ -11,6 +11,53 @@ use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'role' => ['required', 'in:'.implode(',', array_keys(User::roleOptions()))],
+            'cinema_id' => ['nullable', 'integer', 'exists:cinemas,id'],
+        ]);
+
+        $role = User::normalizeRole($data['role']);
+        $cinemaId = $data['cinema_id'] ?? null;
+
+        if (
+            in_array($role, [
+                User::ROLE_BRANCH_MANAGER,
+                User::ROLE_TICKET_SELLER,
+                User::ROLE_TICKET_CHECKER,
+            ], true)
+            && ! $cinemaId
+        ) {
+            throw ValidationException::withMessages([
+                'cinema_id' => 'Vui lòng chọn rạp cho tài khoản nhân viên chi nhánh.',
+            ]);
+        }
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => $data['password'],
+            'role' => $role,
+            'member_tier' => 'new',
+            'loyalty_points' => 0,
+        ]);
+
+        $user->forceFill([
+            'is_active' => true,
+            'cinema_id' => $cinemaId,
+        ])->save();
+
+        if ($cinemaId) {
+            $user->cinemas()->sync([$cinemaId]);
+        }
+
+        return back()->with('success', 'Đã tạo tài khoản nhân viên.');
+    }
+
     public function index(Request $request)
     {
         $users = User::withCount('bookings')
@@ -53,9 +100,11 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'role' => ['required', 'in:'.implode(',', User::allowedRoleValues())],
+            'cinema_id' => ['nullable', 'integer', 'exists:cinemas,id'],
         ]);
 
         $role = User::normalizeRole($data['role']);
+        $cinemaId = $data['cinema_id'] ?? null;
 
         if ($request->user()->is($user) && $role !== User::ROLE_SUPER_ADMIN) {
             throw ValidationException::withMessages([
@@ -63,7 +112,7 @@ class UserController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($user, $role) {
+        DB::transaction(function () use ($user, $role, $cinemaId) {
             $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
 
             $normalizedCurrentRole = User::normalizeRole($lockedUser->role);
@@ -94,6 +143,10 @@ class UserController extends Controller
                 User::ROLE_TICKET_CHECKER,
             ], true)) {
                 $lockedUser->cinemas()->sync([]);
+                $lockedUser->forceFill(['cinema_id' => null])->save();
+            } elseif ($cinemaId) {
+                $lockedUser->cinemas()->syncWithoutDetaching([$cinemaId]);
+                $lockedUser->forceFill(['cinema_id' => $cinemaId])->save();
             }
         });
 
@@ -127,6 +180,9 @@ class UserController extends Controller
                 ]);
             }
             $lockedUser->cinemas()->sync($cinemaIds);
+            // Đồng bộ luôn cột cinema_id (rạp chính) để các truy vấn lọc theo
+            // $user->cinema_id vẫn hoạt động với nhân viên mới được phân công.
+            $lockedUser->forceFill(['cinema_id' => $cinemaIds[0] ?? null])->save();
         });
 
         return back()->with('success', 'Đã cập nhật phạm vi rạp được phân công.');

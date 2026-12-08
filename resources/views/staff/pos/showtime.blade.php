@@ -29,7 +29,7 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('staff.pos.sales.store') }}" id="pos-sale-form">
+    <form method="POST" action="{{ route('staff.pos.store') }}" id="pos-sale-form">
         @csrf
         <input type="hidden" name="showtime_id" value="{{ $showtime->id }}">
 
@@ -159,7 +159,7 @@
     (function () {
         const form = document.getElementById('pos-sale-form');
         const status = document.getElementById('seat-refresh-status');
-        const statusUrl = @json(route('staff.pos.showtimes.seat-status', $showtime));
+        const statusUrl = @json(route('staff.pos.seats', $showtime));
         const money = new Intl.NumberFormat('vi-VN');
 
         function updateTotals() {

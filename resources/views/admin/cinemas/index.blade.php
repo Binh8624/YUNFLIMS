@@ -19,7 +19,17 @@
                 @forelse ($cinemas as $cinema)
                     <tr>
                         <td>{{ $cinema->name }}</td><td>{{ $cinema->city }}</td><td>{{ $cinema->address }}</td><td>{{ $cinema->phone ?: '—' }}</td>
-                        <td>{{ $cinema->rooms_count }}</td><td><span class="badge {{ $cinema->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $cinema->is_active ? 'Hoạt động' : 'Tạm ngưng' }}</span></td>
+                        <td>{{ $cinema->rooms_count }}</td>
+                        <td>
+                            <span class="badge {{ $cinema->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $cinema->is_active ? 'Hoạt động' : 'Tạm ngưng' }}</span>
+                            @if (! $cinema->is_active)
+                                @php($deactivation = $deactivations->get((string) $cinema->id))
+                                @if ($deactivation)
+                                    <div class="small text-warning mt-1">Lý do: {{ $deactivation->after['reason'] ?? '—' }}</div>
+                                    <div class="small text-secondary">{{ $deactivation->created_at?->format('d/m/Y H:i') }} · {{ $deactivation->actor?->name ?? 'Không rõ' }}</div>
+                                @endif
+                            @endif
+                        </td>
                         <td><a class="btn btn-sm btn-primary" href="{{ route('admin.cinemas.edit', $cinema) }}">Sửa</a></td>
                     </tr>
                 @empty<tr><td colspan="7" class="text-center text-secondary py-4">Chưa có rạp phù hợp.</td></tr>@endforelse

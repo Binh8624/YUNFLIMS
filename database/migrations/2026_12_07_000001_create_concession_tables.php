@@ -9,13 +9,29 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Hai bộ migration (2026_11_19_* và 2026_12_07_*) cùng tạo các bảng này
+        // nhưng với cấu trúc khác nhau; code hiện tại dùng cấu trúc của bộ 12_07,
+        // nên dựng lại bảng trống theo đúng cấu trúc đó để tránh lỗi trùng bảng.
+        foreach (['concession_order_items', 'concession_orders', 'concession_products'] as $table) {
+            if (Schema::hasTable($table) && DB::table($table)->exists()) {
+                throw new RuntimeException(
+                    "Không thể tạo lại {$table}: bảng đang có dữ liệu, cần xử lý thủ công."
+                );
+            }
+        }
+
+        Schema::dropIfExists('concession_order_items');
+        Schema::dropIfExists('concession_orders');
+        Schema::dropIfExists('concession_products');
+
         Schema::create('concession_products', function (Blueprint $table) {
             $table->id();
             $table->string('name', 150);
-            $table->enum('category', ['food', 'drink', 'combo']);
+            $table->enum('category', ['food', 'drink', 'combo'])->default('food');
             $table->text('description')->nullable();
             $table->string('image_path', 2048)->nullable();
             $table->decimal('price', 10, 2);
+            $table->unsignedInteger('stock_quantity')->default(0);
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 

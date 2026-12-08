@@ -130,13 +130,15 @@ class RefundService
             return;
         }
 
+        $stockWasDeducted = in_array($concessionOrder->status, ['confirmed', 'preparing', 'completed'], true);
+
         $concessionOrder->load('items');
         $quantities = $concessionOrder->items
             ->filter(fn ($item) => $item->concession_product_id !== null)
             ->groupBy('concession_product_id')
             ->map(fn ($group) => (int) $group->sum('quantity'));
 
-        if ($quantities->isNotEmpty()) {
+        if ($stockWasDeducted && $quantities->isNotEmpty()) {
             $products = \App\Models\ConcessionProduct::query()
                 ->whereIn('id', $quantities->keys())
                 ->orderBy('id')
@@ -178,7 +180,7 @@ class RefundService
             return;
         }
 
-        $user->loyalty_points = ($user->loyalty_points ?? 0) - $points;
+        $user->loyalty_points = max(0, ($user->loyalty_points ?? 0) - $points);
         $user->member_tier = User::resolveMemberTier($user->loyalty_points);
         $user->save();
 

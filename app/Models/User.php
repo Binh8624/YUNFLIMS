@@ -203,9 +203,40 @@ class User extends Authenticatable
         return $this->belongsToMany(Cinema::class)->withTimestamps();
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN;
+    }
+
+    /**
+     * Người dùng có được phép quản lý (toàn bộ hoặc một) rạp hay không.
+     * - Super Admin: quản lý mọi rạp.
+     * - Vai trò nhân viên khác: chỉ rạp được phân công (cột cinema_id hoặc bảng cinema_user).
+     */
+    public function canManageCinema(?int $cinemaId = null): bool
+    {
+        if (! $this->isAdminStaff()) {
+            return false;
+        }
+
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if ($cinemaId === null) {
+            return false;
+        }
+
+        return $this->canAccessCinema($cinemaId);
+    }
+
     public function canAccessCinema(int $cinemaId): bool
     {
-        if (self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN) {
+        if ($this->isSuperAdmin()) {
+            return true;
+        }
+
+        if ($this->cinema_id !== null && (int) $this->cinema_id === $cinemaId) {
             return true;
         }
 
@@ -214,16 +245,28 @@ class User extends Authenticatable
 
     public function assignedCinemas()
     {
-        return self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN
-            ? Cinema::query()->where('is_active', true)
-            : $this->cinemas()->where('is_active', true);
+        if ($this->isSuperAdmin()) {
+            return Cinema::query()->where('is_active', true);
+        }
+
+        return Cinema::query()
+            ->where('is_active', true)
+            ->whereIn('id', $this->assignedCinemaIds());
     }
 
     public function assignedCinemaIds(): Collection
     {
-        return self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN
-            ? Cinema::query()->pluck('id')
-            : $this->cinemas()->pluck('cinemas.id');
+        if ($this->isSuperAdmin()) {
+            return Cinema::query()->pluck('id');
+        }
+
+        $ids = $this->cinemas()->pluck('cinemas.id');
+
+        if ($this->cinema_id !== null) {
+            $ids->push((int) $this->cinema_id);
+        }
+
+        return $ids->unique()->values();
     }
 
     public function favoriteMovies(): BelongsToMany

@@ -13,6 +13,7 @@ class ConcessionProduct extends Model
         'description',
         'image_path',
         'price',
+        'stock_quantity',
         'is_active',
     ];
 
@@ -20,6 +21,7 @@ class ConcessionProduct extends Model
     {
         return [
             'price' => 'decimal:2',
+            'stock_quantity' => 'integer',
             'is_active' => 'boolean',
         ];
     }

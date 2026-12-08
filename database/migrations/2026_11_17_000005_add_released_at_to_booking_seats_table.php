@@ -9,15 +9,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('booking_seats', function (Blueprint $table) {
-            $table->timestamp('released_at')->nullable()->after('price');
-        });
+        if (! Schema::hasColumn('booking_seats', 'released_at')) {
+            Schema::table('booking_seats', function (Blueprint $table) {
+                $table->timestamp('released_at')->nullable()->after('price');
+            });
+        }
 
         DB::table('booking_seats')
-            ->join('bookings', 'bookings.id', '=', 'booking_seats.booking_id')
-            ->where('bookings.status', 'cancelled')
-            ->whereNull('booking_seats.released_at')
-            ->update(['booking_seats.released_at' => DB::raw('bookings.updated_at')]);
+            ->whereIn('booking_id', DB::table('bookings')->where('status', 'cancelled')->select('id'))
+            ->whereNull('released_at')
+            ->update([
+                'released_at' => DB::raw('(SELECT updated_at FROM bookings WHERE bookings.id = booking_seats.booking_id)'),
+            ]);
 
         $duplicates = DB::table('booking_seats as bs')
             ->join('bookings as b', 'b.id', '=', 'bs.booking_id')
@@ -53,6 +56,17 @@ return new class extends Migration
             }
         }
 
+        // SQLite không hỗ trợ cột GENERATED STORED thêm bằng ALTER TABLE,
+        // nên dùng partial unique index để chặn trùng ghế đang hoạt động.
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement(
+                'CREATE UNIQUE INDEX IF NOT EXISTS booking_seats_active_unique '
+                .'ON booking_seats (showtime_id, seat_id) WHERE released_at IS NULL'
+            );
+
+            return;
+        }
+
         DB::statement(
             "ALTER TABLE booking_seats ADD COLUMN active_seat_key VARCHAR(64)
              GENERATED ALWAYS AS (IF(released_at IS NULL, CONCAT(showtime_id, '-', seat_id), NULL)) STORED"
@@ -62,8 +76,12 @@ return new class extends Migration
 
     public function down(): void
     {
-        DB::statement('ALTER TABLE booking_seats DROP INDEX booking_seats_active_unique');
-        DB::statement('ALTER TABLE booking_seats DROP COLUMN active_seat_key');
+        if (DB::getDriverName() === 'sqlite') {
+            DB::statement('DROP INDEX IF EXISTS booking_seats_active_unique');
+        } else {
+            DB::statement('ALTER TABLE booking_seats DROP INDEX booking_seats_active_unique');
+            DB::statement('ALTER TABLE booking_seats DROP COLUMN active_seat_key');
+        }
 
         Schema::table('booking_seats', function (Blueprint $table) {
             $table->dropColumn('released_at');

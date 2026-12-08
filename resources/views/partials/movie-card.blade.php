@@ -4,7 +4,7 @@
         <a href="{{ route('movies.show', $movie) }}" class="movie-poster-link text-decoration-none" aria-label="Xem thông tin phim {{ $movie->title }}">
             <img src="{{ $movie->poster ?? 'https://placehold.co/600x900/1b1b22/e50914?text=YUNFLIMS' }}" alt="{{ $movie->title }}" class="movie-poster" loading="lazy">
             <span class="badge badge-red">{{ $movie->label ?? ($movie->status === 'coming_soon' ? 'SẮP CHIẾU' : 'ĐANG CHIẾU') }}</span>
-            <span class="movie-age {{ $movie->age_rating_verified ? 'age-'.($movie->age_rating ?: 'K') : 'age-unverified' }}" title="{{ $movie->age_rating_verified ? 'Phân loại đã xác minh' : 'Phân loại đang chờ xác minh' }}">{{ $movie->ageRatingLabel() }}</span>
+            <span class="movie-age age-{{ $movie->age_rating ?: 'P' }}" title="Phân loại độ tuổi">{{ $movie->ageRatingBadgeLabel() }}</span>
 
         </a>
 

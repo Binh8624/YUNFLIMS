@@ -3,6 +3,7 @@
 use App\Models\Booking;
 use App\Models\BookingSeat;
 use App\Models\ConcessionOrder;
+use App\Models\Payment;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,9 @@ Schedule::call(function () {
                 $query->whereNull('hold_expires_at')
                     ->orWhere('hold_expires_at', '<=', now());
             })
+            ->whereDoesntHave('payments', fn ($query) => $query
+                ->where('status', Payment::STATUS_PENDING)
+                ->where('created_at', '>=', now()->subMinutes(30)))
             ->lockForUpdate()
             ->pluck('id');
 

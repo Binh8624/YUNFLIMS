@@ -40,7 +40,7 @@ class ConcessionProductController extends Controller
     public function create()
     {
         return view('admin.concessions.form', [
-            'product' => new ConcessionProduct(['is_active' => true]),
+            'product' => new ConcessionProduct(['is_active' => true, 'stock_quantity' => 0]),
         ]);
     }
 
@@ -65,6 +65,35 @@ class ConcessionProductController extends Controller
         ]);
     }
 
+    public function toggleStatus(ConcessionProduct $concessionProduct)
+    {
+        $concessionProduct->update([
+            'is_active' => ! $concessionProduct->is_active,
+        ]);
+
+        return back()->with('success', $concessionProduct->is_active
+            ? 'Đã mở bán sản phẩm.'
+            : 'Đã ngừng bán sản phẩm.');
+    }
+
+    public function destroy(ConcessionProduct $concessionProduct)
+    {
+        if ($concessionProduct->orderItems()->exists()) {
+            return back()->withErrors([
+                'product' => 'Không thể xóa sản phẩm đã phát sinh trong đơn hàng. Hãy chuyển sang trạng thái ngừng bán.',
+            ]);
+        }
+
+        $imagePath = $concessionProduct->image_path;
+        $concessionProduct->delete();
+
+        if ($imagePath) {
+            Storage::disk('public')->delete($imagePath);
+        }
+
+        return back()->with('success', 'Đã xóa sản phẩm.');
+    }
+
     public function update(Request $request, ConcessionProduct $concessionProduct)
     {
         $data = $this->validateProduct($request);
@@ -87,6 +116,7 @@ class ConcessionProductController extends Controller
             'category' => ['required', 'in:food,drink,combo'],
             'description' => ['nullable', 'string', 'max:5000'],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'stock_quantity' => ['required', 'integer', 'min:0', 'max:999999'],
             'is_active' => ['required', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [

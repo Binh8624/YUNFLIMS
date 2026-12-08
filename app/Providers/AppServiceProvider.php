@@ -22,6 +22,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-admin', fn (User $user) => $user->isAdminStaff());
         Gate::define('manage-cinema', fn (User $user) => $user->hasPermission('manage_cinema'));
         Gate::define('manage-content', fn (User $user) => $user->hasPermission('manage_content'));
+        Gate::define('manage-pricing', fn (User $user) => $user->hasPermission('manage_content'));
+        Gate::define('manage-formats', fn (User $user) => $user->hasPermission('manage_content'));
+        Gate::define('view-audit-logs', fn (User $user) => $user->hasPermission('manage_users'));
         Gate::define('manage-bookings', fn (User $user) => $user->hasPermission('manage_bookings'));
         Gate::define('manage-payments', fn (User $user) => $user->hasPermission('manage_payments'));
         Gate::define('manage-reports', fn (User $user) => $user->hasPermission('manage_reports'));

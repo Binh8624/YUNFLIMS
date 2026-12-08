@@ -28,11 +28,11 @@
                 <span><i class="bi bi-clock"></i> {{ $movie->duration }} phút</span>
 
                 <span
-                    class="badge {{ $movie->age_rating_verified ? 'bg-success' : 'bg-warning text-dark' }}"
-                    title="{{ $movie->age_rating_verified ? 'Phân loại đã xác minh' : 'Phân loại đang chờ xác minh' }}"
+                    class="badge {{ $movie->age_rating_verified ? 'bg-success' : 'bg-secondary' }}"
+                    title="Phân loại độ tuổi"
                 >
                     <i class="bi bi-person-badge me-1"></i>
-                    {{ $movie->ageRatingLabel() }}
+                    {{ $movie->ageRatingBadgeLabel() }}
                 </span>
 
                 <span>

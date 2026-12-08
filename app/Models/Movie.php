@@ -59,9 +59,24 @@ class Movie extends Model
 
     public function ageRatingLabel(): string
     {
-        return $this->age_rating_verified
-            ? (string) $this->age_rating
-            : 'Chưa xác nhận';
+        if (! $this->age_rating_verified) {
+            return 'Chưa xác nhận';
+        }
+
+        return $this->ageRatingBadgeLabel();
+    }
+
+    public function ageRatingBadgeLabel(): string
+    {
+        $rating = strtoupper(trim((string) $this->age_rating));
+
+        return match ($rating) {
+            'T13', '13', '13+' => '13+',
+            'T16', '16', '16+' => '16+',
+            'T18', '18', '18+' => '18+',
+            'P', 'K', 'C' => $rating,
+            default => $rating !== '' ? $rating : 'P',
+        };
     }
 
     public function showtimes(): HasMany

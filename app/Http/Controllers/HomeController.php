@@ -52,32 +52,45 @@ class HomeController extends Controller
             ->limit(5)
             ->get();
 
-        $movies = Movie::query()
+        $confirmedNowShowing = Movie::query()
             ->with('formats')
             ->where('status', 'now_showing')
+            ->where(function (Builder $query) {
+                $query->where('age_rating_verified', true)
+                    ->orWhereHas('showtimes', fn (Builder $showtimes) => $showtimes
+                        ->where('status', 'scheduled')
+                        ->where('ends_at', '>=', now()));
+            })
             ->where('age_rating', '<>', 'C')
             ->whereNotNull('title')
             ->where('title', '<>', '')
             ->whereNotNull('poster')
             ->where('poster', '<>', '')
-            ->whereNotIn('id', $featured->modelKeys())
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
-            ->orderByDesc('reviews_avg_rating')
             ->orderByDesc('created_at')
-            ->limit(5)
+            ->limit(10)
             ->get();
 
-        $comingSoon = Movie::query()
+        $upcoming = Movie::query()
             ->with('formats')
-            ->where('status', 'coming_soon')
+            ->whereNotIn('id', $confirmedNowShowing->modelKeys())
+            ->where(function (Builder $query) {
+                $query->where('status', 'coming_soon')
+                    ->orWhere(function (Builder $query) {
+                        $query->where('status', 'now_showing')
+                            ->where('age_rating_verified', false);
+                    });
+            })
             ->where('age_rating', '<>', 'C')
             ->whereNotNull('title')
             ->where('title', '<>', '')
             ->whereNotNull('poster')
             ->where('poster', '<>', '')
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
             ->latest()
-            ->limit(5)
+            ->limit(10)
             ->get();
 
         $bannerMovies = Movie::query()
@@ -94,7 +107,7 @@ class HomeController extends Controller
             ->limit(5)
             ->get();
 
-        return view('home', compact('movies', 'featured', 'comingSoon', 'bannerMovies'));
+        return view('home', compact('confirmedNowShowing', 'featured', 'upcoming', 'bannerMovies'));
     }
 
     public function movies(Request $request)
