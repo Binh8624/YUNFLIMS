@@ -26,7 +26,7 @@ body {
         radial-gradient(ellipse at 50% -18rem, rgb(229 9 20 / 10%), transparent 58rem),
         var(--ys-bg);
     color: var(--ys-text);
-    font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+    font-family: "Manrope", "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
 }
@@ -3068,7 +3068,7 @@ footer a:hover {
     }
 }
 
-/* ===== Typography: Oswald (display) + Be Vietnam Pro (text) ===== */
+/* ===== Typography: Playfair Display (display) + Manrope (text) ===== */
 h1, h2, h3, h4, h5, h6,
 .brand,
 .navbar .brand,
@@ -3077,35 +3077,35 @@ h1, h2, h3, h4, h5, h6,
 .movie-title,
 .home-movie-title,
 .seat-screen-logo {
-    font-family: "Oswald", "Be Vietnam Pro", "Segoe UI", sans-serif;
+    font-family: "Playfair Display", "Manrope", Georgia, serif;
     font-weight: 600;
-    letter-spacing: .01em;
+    letter-spacing: 0;
 }
 
 .hero-content h1 {
     font-weight: 600;
-    letter-spacing: .015em;
-    line-height: 1.1;
+    letter-spacing: 0;
+    line-height: 1.08;
 }
 
 .section-title {
     font-weight: 600;
-    letter-spacing: .045em;
+    letter-spacing: .015em;
 }
 
 .brand,
 .navbar .brand {
     font-weight: 700;
-    letter-spacing: .08em;
+    letter-spacing: .04em;
 }
 
 .movie-title,
 .home-movie-title {
-    font-weight: 500;
-    letter-spacing: .01em;
+    font-weight: 600;
+    letter-spacing: 0;
 }
 
 .seat-screen-logo {
     font-weight: 600;
-    letter-spacing: .12em;
+    letter-spacing: .08em;
 }
