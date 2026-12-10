@@ -1,0 +1,10 @@
+# Bảo vệ khi thư mục gốc dự án bị phục vụ trực tiếp (ví dụ http://localhost/YUNFLIMS-main/ trên Laragon).
+# Mọi yêu cầu được chuyển vào public/, nên .env, storage/logs, bản sao lưu, vendor... không thể tải về.
+# Cách chạy đúng vẫn là trỏ DocumentRoot vào public/ (Laragon tự làm với http://yunflims-main.test).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
