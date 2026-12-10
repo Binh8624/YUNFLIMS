@@ -185,7 +185,8 @@ class UserController extends Controller
                 }
             }
 
-            $lockedUser->update(['is_active' => ! $lockedUser->is_active]);
+            // is_active không nằm trong $fillable (chống mass assignment) nên phải forceFill; update() sẽ bỏ qua âm thầm.
+            $lockedUser->forceFill(['is_active' => ! $lockedUser->is_active])->save();
             $user->is_active = $lockedUser->is_active;
         });
 

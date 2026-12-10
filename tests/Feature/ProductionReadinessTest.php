@@ -82,4 +82,21 @@ class ProductionReadinessTest extends TestCase
             ->assertSee('Silver')
             ->assertSee('Điểm thử nghiệm');
     }
+
+    public function test_admin_can_lock_and_unlock_an_account_and_locked_staff_is_blocked(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
+        $admin->forceFill(['is_active' => true])->save();
+        $checker = User::factory()->create(['role' => User::ROLE_TICKET_CHECKER]);
+        $checker->forceFill(['is_active' => true])->save();
+
+        $this->actingAs($admin)->patch(route('admin.users.active', $checker))->assertSessionHas('success', 'Đã khóa tài khoản.');
+        $this->assertFalse($checker->fresh()->is_active);
+
+        $this->actingAs($checker->fresh())->get(route('staff.scanner'))->assertRedirect();
+        $this->assertGuest();
+
+        $this->actingAs($admin)->patch(route('admin.users.active', $checker))->assertSessionHas('success', 'Đã mở khóa tài khoản.');
+        $this->assertTrue($checker->fresh()->is_active);
+    }
 }
