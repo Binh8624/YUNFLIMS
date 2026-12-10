@@ -55,18 +55,24 @@ class ReconcilePaymentsTest extends TestCase
         $booking->update(['hold_expires_at' => now()->subMinute()]);
 
         $response = [
-            'vnp_TxnRef' => $payment->order_ref,
-            'vnp_Amount' => (int) round((float) $payment->amount * 100),
+            'vnp_ResponseId' => 'R1',
+            'vnp_Command' => 'querydr',
             'vnp_ResponseCode' => '00',
-            'vnp_TransactionStatus' => '00',
+            'vnp_Message' => 'QueryDR Success',
+            'vnp_TmnCode' => 'TESTTMN',
+            'vnp_TxnRef' => $payment->order_ref,
+            'vnp_Amount' => (string) (int) round((float) $payment->amount * 100),
+            'vnp_BankCode' => 'NCB',
+            'vnp_PayDate' => now()->format('YmdHis'),
             'vnp_TransactionNo' => '12345678',
+            'vnp_TransactionType' => '01',
+            'vnp_TransactionStatus' => '00',
+            'vnp_OrderInfo' => 'Thanh toan',
+            'vnp_PromotionCode' => '',
+            'vnp_PromotionAmount' => '',
         ];
-        ksort($response);
-        $response['vnp_SecureHash'] = hash_hmac(
-            'sha512',
-            http_build_query($response, '', '&', PHP_QUERY_RFC1738),
-            'testsecret'
-        );
+        // Chuỗi ký của phản hồi querydr: các trường nối bằng "|" theo thứ tự tài liệu VNPay.
+        $response['vnp_SecureHash'] = hash_hmac('sha512', implode('|', array_values($response)), 'testsecret');
         Http::fake(['*' => Http::response($response)]);
 
         $this->artisan('payments:reconcile')->assertSuccessful();

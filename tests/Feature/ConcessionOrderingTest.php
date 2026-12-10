@@ -73,7 +73,7 @@ class ConcessionOrderingTest extends TestCase
 
         $this->assertSame('paid', $order->fresh()->status);
         $this->assertSame('80000.00', $booking->fresh()->total_amount);
-        Mail::assertQueued(BookingConfirmedMail::class);
+        Mail::assertSent(BookingConfirmedMail::class);
     }
 
     public function test_expired_booking_cancels_attached_concession_order(): void
