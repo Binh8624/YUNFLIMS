@@ -153,6 +153,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Đơn đặt vé
     Route::get('/bookings', [BookingController::class, 'history'])->name('bookings.history');
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::get('/bookings/{booking}/ticket.pdf', [BookingController::class, 'ticketPdf'])
+        ->middleware('throttle:20,1,bookings.ticket-pdf')
+        ->name('bookings.ticket-pdf');
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
     Route::get('/bookings/{booking}/payment', [BookingController::class, 'payment'])->name('bookings.payment');
     Route::post('/bookings/{booking}/promotion', [\App\Http\Controllers\BookingPromotionController::class, 'store'])
@@ -217,6 +220,9 @@ Route::prefix('staff')
             Route::get('/bookings/{booking}', [StaffBookingController::class, 'show'])->name('bookings.show');
             Route::post('/bookings/{booking}/cancel', [StaffBookingController::class, 'cancel'])
                 ->name('bookings.cancel');
+            Route::get('/bookings/{booking}/ticket.pdf', [StaffBookingController::class, 'ticketPdf'])
+                ->middleware('throttle:30,1,staff.bookings.ticket-pdf')
+                ->name('bookings.ticket-pdf');
             Route::post('/bookings/{booking}/reprint', [StaffBookingController::class, 'reprint'])
                 ->middleware('throttle:20,1,bookings.reprint')
                 ->name('bookings.reprint');

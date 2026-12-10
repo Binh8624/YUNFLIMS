@@ -98,6 +98,7 @@
                 @csrf
                 <button type="submit" class="btn btn-danger">In lại vé</button>
             </form>
+            <a href="{{ route('staff.bookings.ticket-pdf', $booking) }}" class="btn btn-outline-warning"><i class="bi bi-file-earmark-pdf"></i> Tải vé PDF</a>
         @endif
     </div>
     @if ($booking->status === 'pending' && $booking->payment_status === 'pending')

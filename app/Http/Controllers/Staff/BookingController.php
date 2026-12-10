@@ -87,6 +87,14 @@ class BookingController extends Controller
     }
 
     /** In lại vé: chỉ cho đơn đã thanh toán, mỗi lần in đều được ghi nhật ký. */
+    public function ticketPdf(Booking $booking, Request $request, \App\Services\Ticket\TicketPdfService $pdf)
+    {
+        $this->assertBookingScope($booking, $request->user());
+        abort_unless($booking->isPaid(), 404);
+
+        return $pdf->download($booking);
+    }
+
     public function reprint(Booking $booking, Request $request)
     {
         $this->assertBookingScope($booking, $request->user());

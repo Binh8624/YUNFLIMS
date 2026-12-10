@@ -133,6 +133,7 @@
                     </form>
                 @endif
                 @if ($booking->status === 'confirmed' && $booking->payment_status === 'paid')
+                    <a href="{{ route('bookings.ticket-pdf', $booking) }}" class="btn btn-warning"><i class="bi bi-file-earmark-pdf"></i> Tải vé PDF</a>
                     <form method="POST" action="{{ route('bookings.confirmation-email.resend', $booking) }}">
                         @csrf
                         <button type="submit" class="btn btn-outline-light">Gửi lại email xác nhận</button>

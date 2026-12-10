@@ -752,6 +752,14 @@ class BookingController extends Controller
         return app()->environment(['local', 'testing']) && PaymentService::mockAllowed();
     }
 
+    public function ticketPdf(Booking $booking, \App\Services\Ticket\TicketPdfService $pdf)
+    {
+        abort_unless($booking->user_id === auth()->id(), 403);
+        abort_unless($booking->isPaid(), 404);
+
+        return $pdf->download($booking);
+    }
+
     public function show(Booking $booking)
     {
         abort_unless(
