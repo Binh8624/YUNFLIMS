@@ -49,11 +49,23 @@ class PaymentService
      *
      * @return array<int, array{name: string, label: string, methods: array<string, string>}>
      */
+    /**
+     * Cổng/thanh toán mô phỏng chỉ được phép ngoài production.
+     */
+    public static function mockAllowed(): bool
+    {
+        return ! app()->environment('production');
+    }
+
     public function enabledGateways(): array
     {
         $gateways = [];
         foreach (config('payment.gateways', []) as $name => $gateway) {
             $enabled = (bool) ($gateway['enabled'] ?? false);
+            if ($name === 'mock' && ! self::mockAllowed()) {
+                // Cổng mô phỏng không bao giờ được bật ở production, kể cả khi .env cấu hình nhầm.
+                $enabled = false;
+            }
             foreach ($gateway['required'] ?? [] as $key) {
                 $enabled = $enabled && ! empty($gateway[$key]);
             }

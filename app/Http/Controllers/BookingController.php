@@ -738,7 +738,7 @@ class BookingController extends Controller
 
     private function mockPaymentEnabled(): bool
     {
-        return app()->environment(['local', 'testing']);
+        return app()->environment(['local', 'testing']) && PaymentService::mockAllowed();
     }
 
     public function show(Booking $booking)
