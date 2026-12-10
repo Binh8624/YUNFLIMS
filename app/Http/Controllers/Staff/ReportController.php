@@ -119,7 +119,7 @@ class ReportController extends Controller
             )
             ->count();
         $sales = (clone $bookingQuery)
-            ->with(['showtime.movie', 'showtime.room.cinema', 'seller'])
+            ->with(['user', 'showtime.movie', 'showtime.room.cinema', 'seller'])
             ->latest('paid_at')
             ->limit(100)
             ->get();

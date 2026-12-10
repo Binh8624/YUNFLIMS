@@ -93,7 +93,7 @@
                                 <div class="col-md-6 col-xl-4">
                                     <div class="border border-secondary rounded overflow-hidden h-100">
                                         <a href="{{ route('movies.show', $favorite) }}" class="d-block text-decoration-none">
-                                            <img src="{{ $favorite->poster ?? 'https://placehold.co/600x900/1b1b22/e50914?text=YUNFLIMS' }}" alt="{{ $favorite->title }}" class="img-fluid" style="aspect-ratio: 2 / 3; object-fit: cover; width: 100%;">
+                                            <img loading="lazy" decoding="async" src="{{ $favorite->poster ?? 'https://placehold.co/600x900/1b1b22/e50914?text=YUNFLIMS' }}" alt="{{ $favorite->title }}" class="img-fluid" style="aspect-ratio: 2 / 3; object-fit: cover; width: 100%;">
                                         </a>
                                         <div class="p-3">
                                             <h5 class="mb-2"><a href="{{ route('movies.show', $favorite) }}" class="text-white text-decoration-none">{{ $favorite->title }}</a></h5>

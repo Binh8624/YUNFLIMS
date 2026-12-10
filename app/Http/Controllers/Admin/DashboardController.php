@@ -10,6 +10,7 @@ use App\Models\Room;
 use App\Models\Showtime;
 use App\Models\User;
 use App\Services\Reports\BusinessReport;
+use App\Support\SystemHealth;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -171,6 +172,9 @@ class DashboardController extends Controller
             'rangeStart',
             'rangeEnd',
             'cinemaId'
-        ));
+        ) + [
+            // Chỉ super admin (quản lý người dùng/hệ thống) thấy tình trạng vận hành.
+            'health' => $user->hasPermission('manage_users') ? app(SystemHealth::class)->checks() : null,
+        ]);
     }
 }

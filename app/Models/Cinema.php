@@ -8,6 +8,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Cinema extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(fn () => \App\Support\CatalogCache::flush());
+        static::deleted(fn () => \App\Support\CatalogCache::flush());
+    }
+
     protected $fillable = [
         'name',
         'address',

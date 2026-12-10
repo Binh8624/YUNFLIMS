@@ -70,6 +70,9 @@ class ReconcilePayments extends Command
         $released = Booking::releaseExpiredHolds();
         $this->info("Đã giải phóng {$released} đơn giữ ghế hết hạn (chưa tính {$expired} đơn trả ghế do giao dịch cổng hết hạn).");
 
+        // Nhịp tim cho system:health: biết scheduler còn chạy hay đã dừng.
+        \Illuminate\Support\Facades\Cache::forever(\App\Support\SystemHealth::HEARTBEAT_RECONCILE, now()->toIso8601String());
+
         return self::SUCCESS;
     }
 }

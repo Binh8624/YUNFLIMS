@@ -11,6 +11,12 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Movie extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(fn () => \App\Support\CatalogCache::flush());
+        static::deleted(fn () => \App\Support\CatalogCache::flush());
+    }
+
     protected $attributes = [
         'age_rating_verified' => false,
         'is_featured' => false,

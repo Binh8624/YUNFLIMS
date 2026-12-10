@@ -223,7 +223,7 @@ class PaymentService
     {
         $eventHash = hash('sha256', $gatewayName . '|' . $source . '|' . json_encode($this->canonical($payload)));
 
-        return DB::transaction(function () use ($gatewayName, $payload, $result, $eventHash) {
+        $event = DB::transaction(function () use ($gatewayName, $payload, $result, $eventHash) {
             $event = PaymentEvent::where('event_hash', $eventHash)->lockForUpdate()->first();
             if ($event && $event->processed_at !== null) {
                 $event->currentOutcome = PaymentEvent::OUTCOME_DUPLICATE;
@@ -303,6 +303,18 @@ class PaymentService
 
             return $finish(PaymentEvent::OUTCOME_PROCESSED);
         });
+
+        // Nhật ký riêng cho thanh toán (storage/logs/payments-*.log): không ghi payload/chữ ký.
+        Log::channel('payments')->info('payment.event', [
+            'gateway' => $gatewayName,
+            'source' => $source,
+            'order_ref' => $result['order_ref'] ?? null,
+            'status' => $result['status'] ?? null,
+            'signature_valid' => (bool) ($result['signature_valid'] ?? false),
+            'outcome' => $event->currentOutcome ?? $event->outcome,
+        ]);
+
+        return $event;
     }
 
     private function markSucceeded(Payment $payment, Booking $booking, array $result, array $payload): void

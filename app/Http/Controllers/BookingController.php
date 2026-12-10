@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CatalogCache;
 use App\Models\Booking;
 use App\Models\BookingSeat;
 use App\Models\Cinema;
@@ -42,24 +43,24 @@ class BookingController extends Controller
     {
         $this->expirePendingHolds();
 
-        $cities = Cinema::query()
+        $cities = CatalogCache::remember('showtime-cities', fn () => Cinema::query()
             ->where('is_active', true)
             ->whereNotNull('city')
             ->where('city', '<>', '')
             ->distinct()
             ->orderBy('city')
-            ->pluck('city');
-        $formats = Format::query()
+            ->pluck('city'));
+        $formats = CatalogCache::remember('showtime-formats', fn () => Format::query()
             ->where('is_active', true)
             ->whereIn('slug', ['2d', '3d', 'imax'])
             ->orderBy('id')
-            ->get();
-        $genres = MovieGenres::options(
+            ->get());
+        $genres = CatalogCache::remember('public-genres', fn () => MovieGenres::options(
             Movie::query()
                 ->whereIn('status', ['now_showing', 'coming_soon'])
                 ->where('age_rating', '<>', 'C')
                 ->pluck('genre')
-        );
+        ));
 
         $filters = $request->validate([
             'city' => ['nullable', 'string', Rule::in($cities->all())],

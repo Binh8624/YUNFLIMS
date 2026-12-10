@@ -57,7 +57,7 @@
                     <div class="col-sm-6 col-lg-4 col-xl-3">
                         <article class="cinema-panel h-100 overflow-hidden">
                             @if ($product->image_path)
-                                <img src="{{ Storage::disk('public')->url($product->image_path) }}" alt="{{ $product->name }}" class="w-100" style="height:190px;object-fit:cover">
+                                <img loading="lazy" decoding="async" src="{{ Storage::disk('public')->url($product->image_path) }}" alt="{{ $product->name }}" class="w-100" style="height:190px;object-fit:cover">
                             @else
                                 <div class="d-flex align-items-center justify-content-center bg-dark text-secondary" style="height:190px"><i class="bi bi-cup-straw fs-1" aria-hidden="true"></i></div>
                             @endif

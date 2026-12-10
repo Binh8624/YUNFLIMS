@@ -21,6 +21,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Phát hiện N+1: khi test thì ném lỗi, môi trường dev chỉ ghi log cảnh báo, production tắt.
+        \Illuminate\Database\Eloquent\Model::preventLazyLoading(! $this->app->isProduction());
+        if (! $this->app->runningUnitTests()) {
+            \Illuminate\Database\Eloquent\Model::handleLazyLoadingViolationUsing(function ($model, string $relation) {
+                \Illuminate\Support\Facades\Log::warning('N+1: lazy load ['.$relation.'] trên '.get_class($model));
+            });
+        }
         // Đăng nhập: 5 lần/phút cho mỗi cặp email + IP (chống dò mật khẩu một tài khoản),
         // và 30 lần/phút cho mỗi IP để quầy nhiều nhân viên dùng chung mạng không bị chặn nhầm.
         RateLimiter::for('login', function (Request $request) {

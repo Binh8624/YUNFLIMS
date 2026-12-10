@@ -83,6 +83,26 @@
         @endforeach
     </div>
 
+    @if ($health)
+        @php($problems = collect($health)->where('status', '!=', 'ok'))
+        <section class="admin-panel mb-3 {{ $problems->contains('status', 'fail') ? 'border border-danger' : '' }}">
+            <div class="admin-panel-heading">
+                <h2><i class="bi bi-heart-pulse me-1" aria-hidden="true"></i> Tình trạng hệ thống</h2>
+                <span class="small text-secondary">{{ $problems->isEmpty() ? 'Tất cả ổn' : $problems->count().' mục cần xử lý' }} · lệnh <code>php artisan system:health</code></span>
+            </div>
+            <div class="admin-panel-body">
+                <ul class="list-unstyled mb-0 small">
+                    @foreach ($health as $check)
+                        <li class="py-1">
+                            <span class="badge {{ ['ok' => 'text-bg-success', 'warn' => 'text-bg-warning', 'fail' => 'text-bg-danger'][$check['status']] }} me-2">{{ ['ok' => 'OK', 'warn' => 'Cảnh báo', 'fail' => 'Lỗi'][$check['status']] }}</span>
+                            <strong>{{ $check['label'] }}:</strong> {{ $check['detail'] }}
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    @endif
+
     <div class="row g-3 mb-3">
         <div class="col-xl-8">
             <section class="admin-panel">

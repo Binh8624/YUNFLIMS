@@ -86,7 +86,7 @@
                                         <div class="col-md-6">
                                             <label class="d-flex align-items-center gap-3 p-2 rounded border border-secondary h-100">
                                                 @if ($product->image_path)
-                                                    <img src="{{ Storage::disk('public')->url($product->image_path) }}" alt="" width="64" height="64" class="rounded object-fit-cover">
+                                                    <img loading="lazy" decoding="async" src="{{ Storage::disk('public')->url($product->image_path) }}" alt="" width="64" height="64" class="rounded object-fit-cover">
                                                 @else
                                                     <span class="d-flex align-items-center justify-content-center rounded bg-secondary" style="width:64px;height:64px"><i class="bi bi-cup-straw" aria-hidden="true"></i></span>
                                                 @endif

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CatalogCache;
 use App\Models\Movie;
 use App\Support\MovieGenres;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +22,7 @@ class HomeController extends Controller
             || DB::table('reviews')->exists();
 
         $featuredQuery = Movie::query()
-            ->with('formats')
+            ->with(['formats', 'format'])
             ->where('status', 'now_showing')
             ->where('age_rating', '<>', 'C')
             ->whereNotNull('title')
@@ -53,7 +54,7 @@ class HomeController extends Controller
             ->get();
 
         $movies = Movie::query()
-            ->with('formats')
+            ->with(['formats', 'format'])
             ->where('status', 'now_showing')
             ->where('age_rating', '<>', 'C')
             ->whereNotNull('title')
@@ -69,7 +70,7 @@ class HomeController extends Controller
             ->get();
 
         $comingSoon = Movie::query()
-            ->with('formats')
+            ->with(['formats', 'format'])
             ->where('status', 'coming_soon')
             ->where('age_rating', '<>', 'C')
             ->whereNotNull('title')
@@ -103,9 +104,9 @@ class HomeController extends Controller
             ->whereIn('status', ['now_showing', 'coming_soon'])
             ->where('age_rating', '<>', 'C');
 
-        $genres = MovieGenres::options(
+        $genres = CatalogCache::remember('public-genres', fn () => MovieGenres::options(
             (clone $publicMovies)->pluck('genre')
-        );
+        ));
 
         $ageRatings = (clone $publicMovies)
             ->where('age_rating_verified', true)
@@ -124,7 +125,7 @@ class HomeController extends Controller
         ]);
 
         $query = (clone $publicMovies)
-            ->with('formats')
+            ->with(['formats', 'format'])
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->withCount([
@@ -217,7 +218,7 @@ class HomeController extends Controller
         $relatedGenre = $movie->genre_labels[0] ?? null;
 
         $relatedMovies = Movie::query()
-            ->with('formats')
+            ->with(['formats', 'format'])
             ->where('id', '<>', $movie->getKey())
             ->whereIn('status', ['now_showing', 'coming_soon'])
             ->where('age_rating', '<>', 'C')
