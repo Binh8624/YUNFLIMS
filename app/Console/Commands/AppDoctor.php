@@ -42,6 +42,10 @@ class AppDoctor extends Command
             $this->check('Kết nối MySQL', false, 'Không kết nối được: '.$e->getMessage().'. Kiểm tra Laragon đã Start All, DB_* trong .env, và đã tạo database.');
         }
 
+        if ($dbOk && ! \Illuminate\Support\Facades\Schema::hasTable('migrations')) {
+            $this->check('Migration', false, 'Database trống, chưa chạy migration: php artisan migrate');
+            $dbOk = false;
+        }
         if ($dbOk) {
             $ran = DB::table('migrations')->pluck('migration')->all();
             $files = collect(File::files(database_path('migrations')))->map(fn ($f) => $f->getFilenameWithoutExtension());
