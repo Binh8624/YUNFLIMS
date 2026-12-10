@@ -29,7 +29,7 @@ class AdminBookingSearchTest extends TestCase
                 'booking' => $booking,
                 'search' => '09012',
                 'page' => 1,
-            ]), false);
+            ]));
 
         $this->actingAs($admin)
             ->get(route('admin.bookings.show', [
@@ -41,7 +41,7 @@ class AdminBookingSearchTest extends TestCase
             ->assertSee(route('admin.bookings.index', [
                 'search' => '09012',
                 'page' => 1,
-            ]), false);
+            ]));
     }
 
     public function test_admin_cannot_cancel_booking_while_payment_is_pending(): void

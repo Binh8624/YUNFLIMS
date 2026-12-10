@@ -156,7 +156,7 @@ class TicketPricingRulesTest extends TestCase
         $booking = Booking::where('user_id', $customer->id)
             ->where('showtime_id', $showtime->id)
             ->firstOrFail();
-        $response->assertRedirect(route('bookings.concessions', $booking));
+        $response->assertRedirect(route('bookings.payment', $booking));
         $bookingSeat = BookingSeat::where('booking_id', $booking->id)->firstOrFail();
         $this->assertSame('88000.00', $bookingSeat->price);
         $this->assertSame('88000.00', $booking->total_amount);

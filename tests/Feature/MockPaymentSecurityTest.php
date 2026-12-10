@@ -59,7 +59,9 @@ class MockPaymentSecurityTest extends TestCase
         [$user, $booking] = $this->bookingFixture();
         $this->app->detectEnvironment(static fn () => 'production');
 
-        $this->actingAs($user)
+        // Ở môi trường production, CSRF không còn được bỏ qua như khi chạy test.
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
+            ->actingAs($user)
             ->post(route('bookings.payment.process', $booking))
             ->assertForbidden();
 

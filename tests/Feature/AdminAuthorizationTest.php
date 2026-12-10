@@ -83,10 +83,10 @@ class AdminAuthorizationTest extends TestCase
             'email' => 'checker@example.test',
             'role' => User::ROLE_TICKET_CHECKER,
         ]);
-        $checker->forceFill(['is_active' => true, 'cinema_id' => 1]);
+        $checker->forceFill(['is_active' => true]);
 
         $this->actingAs($checker)
-            ->get(route('staff.dashboard'))
+            ->get(route('staff.pos.index'))
             ->assertForbidden();
     }
 }

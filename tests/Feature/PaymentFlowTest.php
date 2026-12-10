@@ -112,8 +112,11 @@ class PaymentFlowTest extends TestCase
         $booking = $this->makeBooking();
 
         $this->actingAs($booking->user)
-            ->post(route('bookings.payment.process', $booking), ['payment_result' => 'success'])
-            ->assertSessionHasErrors('gateway');
+            ->post(route('bookings.payment.process', $booking), [
+                'gateway' => 'not-a-gateway',
+                'payment_result' => 'success',
+            ])
+            ->assertSessionHasErrors(['gateway', 'payment_result']);
 
         $this->assertSame('pending', $booking->refresh()->payment_status);
         $this->assertSame(0, Payment::where('booking_id', $booking->id)->count());
