@@ -3,12 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Booking;
-use App\Models\BookingSeat;
+use App\Services\Reports\BusinessReport;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -16,109 +13,106 @@ class ReportController extends Controller
 {
     public function index(Request $request)
     {
-        [$from, $to, $cinemaId] = $this->filters($request);
-        $paidBookings = $this->paidBookings($from, $to, $cinemaId);
-        $bookingCount = (clone $paidBookings)->count();
-        $revenue = (float) (clone $paidBookings)->sum('total_amount');
-        $tickets = BookingSeat::query()
-            ->whereHas('booking', fn ($query) => $query
-                ->where('payment_status', 'paid')
-                ->whereNotNull('paid_at')
-                ->whereBetween('paid_at', [$from, $to])
-                ->whereHas(
-                    'showtime.room',
-                    fn ($room) => $room->whereIn('cinema_id', auth()->user()->assignedCinemaIds())
-                        ->when($cinemaId, fn ($nested) => $nested->where('cinema_id', $cinemaId))
-                ))
-            ->count();
+        [$from, $to, $cinemaId, $group] = $this->filters($request);
+        $report = $this->report($request, $from, $to, $cinemaId);
+        $summary = $report->summary();
+        $trend = $report->trend($group);
+        $maxTrend = max(1, (float) $trend->max(fn ($row) => $row['tickets'] + $row['food']));
 
-        $dailyRevenue = $this->baseRevenueRows($from, $to, $cinemaId)
-            ->selectRaw('DATE(bookings.paid_at) as report_date, SUM(bookings.total_amount) as revenue')
-            ->groupByRaw('DATE(bookings.paid_at)')
-            ->orderBy('report_date')
-            ->get()
-            ->keyBy('report_date');
-        $trend = collect(\Carbon\CarbonPeriod::create($from->toDateString(), $to->toDateString()))
-            ->map(fn ($date) => [
-                'date' => $date,
-                'revenue' => (float) ($dailyRevenue[$date->toDateString()]->revenue ?? 0),
-            ]);
-
-        $cinemaRevenue = $this->baseRevenueRows($from, $to)
-            ->join('cinemas', 'rooms.cinema_id', '=', 'cinemas.id')
-            ->when($cinemaId, fn ($query) => $query->where('cinemas.id', $cinemaId))
-            ->select('cinemas.id', 'cinemas.name')
-            ->selectRaw('SUM(bookings.total_amount) as revenue, COUNT(bookings.id) as paid_bookings')
-            ->groupBy('cinemas.id', 'cinemas.name')
-            ->orderByDesc('revenue')
-            ->get();
-
-        $movieRevenue = $this->baseRevenueRows($from, $to, $cinemaId)
-            ->join('movies', 'showtimes.movie_id', '=', 'movies.id')
-            ->select('movies.id', 'movies.title')
-            ->selectRaw('SUM(bookings.total_amount) as revenue, COUNT(bookings.id) as paid_bookings')
-            ->groupBy('movies.id', 'movies.title')
-            ->orderByDesc('revenue')
-            ->limit(10)
-            ->get();
-
-        $paymentMethods = (clone $paidBookings)
-            ->selectRaw("COALESCE(payment_method, 'Chưa ghi nhận') as method, COUNT(*) as transactions, SUM(total_amount) as revenue")
-            ->groupBy('payment_method')
-            ->orderByDesc('revenue')
-            ->get();
-        $cinemas = $request->user()->assignedCinemas()->orderBy('name')->get();
-        $maxDailyRevenue = max(1, (float) $trend->max('revenue'));
-
-        return view('admin.reports.index', compact(
-            'from',
-            'to',
-            'cinemaId',
-            'cinemas',
-            'revenue',
-            'bookingCount',
-            'tickets',
-            'trend',
-            'cinemaRevenue',
-            'movieRevenue',
-            'paymentMethods',
-            'maxDailyRevenue'
-        ));
+        return view('admin.reports.index', [
+            'from' => $from,
+            'to' => $to,
+            'cinemaId' => $cinemaId,
+            'group' => $group,
+            'groups' => BusinessReport::GROUPS,
+            'cinemas' => $request->user()->assignedCinemas()->orderBy('name')->get(),
+            'summary' => $summary,
+            'trend' => $trend,
+            'maxTrend' => $maxTrend,
+            'cinemaRevenue' => $report->byCinema(),
+            'movieRevenue' => $report->topMovies(),
+            'foodByProduct' => $report->foodByProduct(),
+            'roomOccupancy' => $report->occupancyByRoom(),
+            'topShowtimes' => $report->topShowtimes(),
+            'staffActivity' => $report->staffActivity(),
+            'attention' => $report->attention(),
+            'paymentMethods' => (clone $report->paidBookings())
+                ->selectRaw("COALESCE(bookings.payment_method, 'Chưa ghi nhận') AS method, COUNT(*) AS transactions, SUM(bookings.total_amount - COALESCE(bookings.discount_amount, 0)) AS revenue")
+                ->groupBy('bookings.payment_method')
+                ->orderByDesc('revenue')
+                ->get(),
+        ]);
     }
 
     public function export(Request $request): StreamedResponse
     {
-        [$from, $to, $cinemaId] = $this->filters($request);
-        $rows = $this->baseRevenueRows($from, $to)
-            ->join('cinemas', 'rooms.cinema_id', '=', 'cinemas.id')
-            ->when($cinemaId, fn ($query) => $query->where('cinemas.id', $cinemaId))
-            ->select('cinemas.name')
-            ->selectRaw('SUM(bookings.total_amount) as revenue, COUNT(bookings.id) as paid_bookings')
-            ->groupBy('cinemas.id', 'cinemas.name')
-            ->orderByDesc('revenue')
-            ->get();
+        [$from, $to, $cinemaId, $group] = $this->filters($request);
+        $report = $this->report($request, $from, $to, $cinemaId);
+        $summary = $report->summary();
+        $trend = $report->trend($group);
+        $cinemas = $report->byCinema();
+        $movies = $report->topMovies(50);
+        $food = $report->foodByProduct(100);
+        $rooms = $report->occupancyByRoom();
+        $staff = $report->staffActivity();
 
-        return response()->streamDownload(function () use ($rows, $from, $to) {
-            $output = fopen('php://output', 'w');
-            if ($output === false) {
+        return response()->streamDownload(function () use ($from, $to, $summary, $trend, $cinemas, $movies, $food, $rooms, $staff) {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
                 throw new \RuntimeException('Không thể tạo tệp báo cáo.');
             }
+            $row = fn (array $cells) => fputcsv($out, array_map(fn ($cell) => is_string($cell) ? $this->safeCsvCell($cell) : $cell, $cells));
 
-            fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ['Báo cáo doanh thu YUNFLIMS', $from->format('d/m/Y'), $to->format('d/m/Y')]);
-            fputcsv($output, ['Cụm rạp', 'Đơn thanh toán thành công', 'Doanh thu (VND)']);
-            foreach ($rows as $row) {
-                fputcsv($output, [
-                    $this->safeCsvCell($row->name),
-                    (int) $row->paid_bookings,
-                    (float) $row->revenue,
-                ]);
+            fwrite($out, "\xEF\xBB\xBF");
+            $row(['Báo cáo kinh doanh YUNFLIMS', $from->format('d/m/Y'), $to->format('d/m/Y')]);
+            $row([]);
+            $row(['TỔNG QUAN']);
+            $row(['Tiền vé', $summary['ticket_revenue']]);
+            $row(['Tiền đồ ăn', $summary['food_revenue']]);
+            $row(['Giảm giá', $summary['discount']]);
+            $row(['Thực thu', $summary['net_revenue']]);
+            $row(['Đơn vé', $summary['bookings']]);
+            $row(['Số vé', $summary['tickets']]);
+            $row(['Đơn đồ ăn', $summary['food_orders']]);
+            $row([]);
+            $row(['THEO KỲ', 'Tiền vé', 'Tiền đồ ăn', 'Giảm giá', 'Thực thu']);
+            foreach ($trend as $t) {
+                $row([$t['label'], $t['tickets'], $t['food'], $t['discount'], $t['net']]);
             }
-
-            fclose($output);
-        }, 'yunflims-revenue-report-' . $from->format('Ymd') . '-' . $to->format('Ymd') . '.csv', [
+            $row([]);
+            $row(['THEO RẠP', 'Đơn vé', 'Tiền vé', 'Tiền đồ ăn', 'Giảm giá', 'Thực thu']);
+            foreach ($cinemas as $c) {
+                $row([$c->name, $c->orders, $c->tickets, $c->food, $c->discount, $c->net]);
+            }
+            $row([]);
+            $row(['PHIM', 'Đơn', 'Vé', 'Tiền vé']);
+            foreach ($movies as $m) {
+                $row([$m->title, (int) $m->orders, (int) $m->tickets, (float) $m->revenue]);
+            }
+            $row([]);
+            $row(['ĐỒ ĂN', 'Số lượng', 'Doanh thu']);
+            foreach ($food as $f) {
+                $row([$f->product_name, (int) $f->quantity, (float) $f->revenue]);
+            }
+            $row([]);
+            $row(['LẤP ĐẦY THEO PHÒNG', 'Phòng', 'Suất', 'Ghế bán', 'Sức chứa', 'Tỷ lệ %']);
+            foreach ($rooms as $r) {
+                $row([$r->cinema, $r->room, (int) $r->showtimes, (int) $r->sold, (int) $r->capacity, $r->occupancy]);
+            }
+            $row([]);
+            $row(['NHÂN VIÊN', 'Đơn vé quầy', 'Tiền vé', 'Đơn đồ ăn', 'Tiền đồ ăn', 'Vé đã soát']);
+            foreach ($staff as $s) {
+                $row([$s->name, $s->ticket_orders, $s->ticket_revenue, $s->food_orders, $s->food_revenue, $s->scans]);
+            }
+            fclose($out);
+        }, 'yunflims-bao-cao-'.$from->format('Ymd').'-'.$to->format('Ymd').'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    private function report(Request $request, Carbon $from, Carbon $to, ?int $cinemaId): BusinessReport
+    {
+        return new BusinessReport($from, $to, $request->user()->assignedCinemaIds()->map(fn ($id) => (int) $id), $cinemaId);
     }
 
     private function filters(Request $request): array
@@ -127,16 +121,13 @@ class ReportController extends Controller
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'cinema_id' => ['nullable', 'integer', 'exists:cinemas,id'],
+            'group' => ['nullable', 'in:'.implode(',', array_keys(BusinessReport::GROUPS))],
         ]);
         if (isset($data['cinema_id']) && ! $request->user()->canAccessCinema((int) $data['cinema_id'])) {
             abort(403, 'Bạn không được xem dữ liệu của rạp này.');
         }
-        $from = isset($data['from'])
-            ? Carbon::parse($data['from'])->startOfDay()
-            : now()->startOfMonth();
-        $to = isset($data['to'])
-            ? Carbon::parse($data['to'])->endOfDay()
-            : now()->endOfDay();
+        $from = isset($data['from']) ? Carbon::parse($data['from'])->startOfDay() : now()->startOfMonth();
+        $to = isset($data['to']) ? Carbon::parse($data['to'])->endOfDay() : now()->endOfDay();
 
         if ($from->diffInDays($to) > 366) {
             throw ValidationException::withMessages([
@@ -144,34 +135,11 @@ class ReportController extends Controller
             ]);
         }
 
-        return [$from, $to, $data['cinema_id'] ?? null];
-    }
-
-    private function paidBookings(Carbon $from, Carbon $to, ?int $cinemaId): Builder
-    {
-        return Booking::query()
-            ->where('payment_status', 'paid')
-            ->whereNotNull('paid_at')
-            ->whereBetween('paid_at', [$from, $to])
-            ->whereHas('showtime.room', fn ($room) => $room
-                ->whereIn('cinema_id', auth()->user()->assignedCinemaIds())
-                ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)));
-    }
-
-    private function baseRevenueRows(Carbon $from, Carbon $to, ?int $cinemaId = null)
-    {
-        return DB::table('bookings')
-            ->join('showtimes', 'bookings.showtime_id', '=', 'showtimes.id')
-            ->join('rooms', 'showtimes.room_id', '=', 'rooms.id')
-            ->where('bookings.payment_status', 'paid')
-            ->whereNotNull('bookings.paid_at')
-            ->whereBetween('bookings.paid_at', [$from, $to])
-            ->whereIn('rooms.cinema_id', auth()->user()->assignedCinemaIds())
-            ->when($cinemaId, fn ($query) => $query->where('rooms.cinema_id', $cinemaId));
+        return [$from, $to, isset($data['cinema_id']) ? (int) $data['cinema_id'] : null, $data['group'] ?? 'day'];
     }
 
     private function safeCsvCell(string $value): string
     {
-        return preg_match('/^[\s]*[=+\-@]/u', $value) === 1 ? "'" . $value : $value;
+        return preg_match('/^[\s]*[=+\-@]/u', $value) === 1 ? "'".$value : $value;
     }
 }

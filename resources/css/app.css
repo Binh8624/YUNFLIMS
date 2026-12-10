@@ -3181,3 +3181,12 @@ form:has(> .booking-total-bar) {
 @media print {
     .staff-navbar { display: none !important; }
 }
+
+/* Biểu đồ doanh thu xếp chồng vé + đồ ăn (admin/reports) */
+.admin-revenue-stack { display: flex; flex-direction: column; justify-content: flex-end; width: min(62%, 28px); min-height: 3px; }
+.admin-revenue-stack .seg-ticket { background: linear-gradient(180deg, #ff4d56, #b80710); }
+.admin-revenue-stack .seg-food { background: #ffc107; border-radius: .35rem .35rem 0 0; }
+.admin-revenue-stack .seg-ticket:first-child { border-radius: .35rem .35rem 0 0; }
+.admin-legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.admin-scroll-x { overflow-x: auto; }
+.admin-scroll-x .admin-revenue-chart { min-width: max(100%, calc(var(--bars, 7) * 26px)); }

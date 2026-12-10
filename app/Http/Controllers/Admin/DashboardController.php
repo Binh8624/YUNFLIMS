@@ -9,6 +9,7 @@ use App\Models\Movie;
 use App\Models\Room;
 use App\Models\Showtime;
 use App\Models\User;
+use App\Services\Reports\BusinessReport;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -53,34 +54,23 @@ class DashboardController extends Controller
         }
 
         $cinemaId = $filters['cinema_id'] ?? null;
-        $paidBookings = Booking::query()
-            ->where('payment_status', 'paid')
-            ->whereNotNull('paid_at')
-            ->whereHas('showtime.room', fn ($room) => $room
-                ->whereIn('cinema_id', $assignedCinemaIds)
-                ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)));
 
-        $revenueByDay = (clone $paidBookings)
-            ->whereBetween('paid_at', [$rangeStart, $rangeEnd])
-            ->selectRaw('DATE(paid_at) as revenue_date, SUM(total_amount) as revenue')
-            ->groupByRaw('DATE(paid_at)')
-            ->pluck('revenue', 'revenue_date');
-        $revenueTrend = collect(CarbonPeriod::create($rangeStart->toDateString(), $rangeEnd->toDateString()))
-            ->map(fn ($date) => [
-                'date' => $date,
-                'amount' => (float) ($revenueByDay[$date->toDateString()] ?? 0),
-            ]);
+        // Doanh thu thực thu (vé + đồ ăn − giảm giá) theo ngày, từ dữ liệu thật.
+        $scopeIds = $assignedCinemaIds->map(fn ($id) => (int) $id);
+        $periodReport = new BusinessReport($rangeStart, $rangeEnd, $scopeIds, $cinemaId ? (int) $cinemaId : null);
+        $revenueTrend = $periodReport->trend('day')->map(fn ($bucket) => [
+            'date' => $bucket['start'],
+            'amount' => $bucket['net'],
+        ]);
         $maxDailyRevenue = max(1, (float) $revenueTrend->max('amount'));
 
         $todayStart = $today->copy();
         $todayEnd = $today->copy()->endOfDay();
         $monthStart = $today->copy()->startOfMonth();
-        $revenueToday = (clone $paidBookings)
-            ->whereBetween('paid_at', [$todayStart, $todayEnd])
-            ->sum('total_amount');
-        $revenueMonth = (clone $paidBookings)
-            ->whereBetween('paid_at', [$monthStart, $todayEnd])
-            ->sum('total_amount');
+        $todaySummary = (new BusinessReport($todayStart, $todayEnd, $scopeIds, $cinemaId ? (int) $cinemaId : null))->summary();
+        $revenueToday = $todaySummary['net_revenue'];
+        $revenueMonth = (new BusinessReport($monthStart, $todayEnd, $scopeIds, $cinemaId ? (int) $cinemaId : null))->summary()['net_revenue'];
+        $attention = $periodReport->attention();
         $ticketsToday = \App\Models\BookingSeat::query()
             ->whereHas('booking', fn ($query) => $query
                 ->where('payment_status', 'paid')
@@ -145,9 +135,10 @@ class DashboardController extends Controller
             'occupancy' => $seatCapacityToday > 0
                 ? min(100, round($occupiedSeatsToday / $seatCapacityToday * 100, 1))
                 : 0,
-            'period_revenue' => (float) (clone $paidBookings)
-                ->whereBetween('paid_at', [$rangeStart, $rangeEnd])
-                ->sum('total_amount'),
+            'period_revenue' => $periodReport->summary()['net_revenue'],
+            'food_today' => $todaySummary['food_revenue'],
+            'pending_payments' => $attention['pending_count'],
+            'late_success' => $attention['late_success_count'],
         ];
 
         $recentBookings = Booking::whereHas('showtime.room', fn ($room) => $room
