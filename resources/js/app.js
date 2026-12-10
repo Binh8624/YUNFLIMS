@@ -1,3 +1,4 @@
+import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import './bootstrap';
 
 const adminSidebarToggle = document.querySelectorAll('[data-admin-sidebar-toggle]');

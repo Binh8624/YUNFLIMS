@@ -3,7 +3,11 @@
 namespace App\Providers;
 
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -17,6 +21,17 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Đăng nhập: 5 lần/phút cho mỗi cặp email + IP (chống dò mật khẩu một tài khoản),
+        // và 30 lần/phút cho mỗi IP để quầy nhiều nhân viên dùng chung mạng không bị chặn nhầm.
+        RateLimiter::for('login', function (Request $request) {
+            $email = Str::lower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinute(5)->by('login-email:'.$email.'|'.$request->ip()),
+                Limit::perMinute(30)->by('login-ip:'.$request->ip()),
+            ];
+        });
+
         Paginator::useBootstrapFive();
 
         Gate::define('access-admin', fn (User $user) => $user->isAdminStaff());

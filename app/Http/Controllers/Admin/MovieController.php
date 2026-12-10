@@ -56,6 +56,7 @@ class MovieController extends Controller
     {
         $validated = $this->validateMovie($request);
         $this->validateSafeUrls($validated);
+        $validated['label'] = $this->labelFor($validated);
 
         $formats = $this->activeCinemaFormats($validated['format_ids']);
         $formatIds = $formats->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -92,6 +93,7 @@ class MovieController extends Controller
     {
         $validated = $this->validateMovie($request, $movie);
         $this->validateSafeUrls($validated);
+        $validated['label'] = $this->labelFor($validated);
 
         $formats = $this->activeCinemaFormats($validated['format_ids']);
         $formatIds = $formats->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -168,6 +170,21 @@ class MovieController extends Controller
         return redirect()
             ->route('admin.movies.index')
             ->with('success', 'Xóa phim thành công!');
+    }
+
+    /** Nhãn là tùy chọn trên form; để trống thì lấy theo trạng thái phim (cột label NOT NULL). */
+    private function labelFor(array $validated): string
+    {
+        $label = trim((string) ($validated['label'] ?? ''));
+        if ($label !== '') {
+            return $label;
+        }
+
+        return match ($validated['status'] ?? null) {
+            'coming_soon' => 'SẮP CHIẾU',
+            'inactive' => 'NGỪNG CHIẾU',
+            default => 'ĐANG CHIẾU',
+        };
     }
 
     private function validateSafeUrls(array $validated): void

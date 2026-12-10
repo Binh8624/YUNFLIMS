@@ -15,7 +15,6 @@
         </div>
     </div>
 
-    @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 
     <section class="cinema-panel p-3 p-lg-4 mb-4">

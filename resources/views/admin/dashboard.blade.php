@@ -180,7 +180,7 @@
                             @forelse ($recentBookings as $booking)
                                 <tr>
                                     <td><a class="text-warning text-decoration-none" href="{{ route('admin.bookings.show', $booking) }}">{{ $booking->booking_code }}</a><div class="small text-secondary">{{ $booking->created_at->format('d/m H:i') }}</div></td>
-                                    <td>{{ $booking->user?->name ?? 'Tài khoản đã xóa' }}</td>
+                                    <td>{{ $booking->customerDisplayName() }}</td>
                                     <td>{{ $booking->showtime?->movie?->title ?? 'Phim đã gỡ' }}</td>
                                     <td><span class="badge {{ $booking->payment_status === 'paid' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $booking->payment_status }}</span></td>
                                 </tr>

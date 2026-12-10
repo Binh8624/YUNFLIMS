@@ -5,11 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'YUNFLIMS Cinema')</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-          rel="stylesheet">
+    {{-- Bootstrap và Bootstrap Icons được đóng gói qua Vite (không phụ thuộc CDN). Phải nạp trước CSS riêng. --}}
+    @vite('resources/css/vendor.css')
 
     <style>
         :root {
@@ -583,7 +580,6 @@
 </footer>
 @endunless
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @stack('scripts')
 
 </body>

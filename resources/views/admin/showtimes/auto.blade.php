@@ -6,7 +6,6 @@
 <div class="container-fluid py-4 px-lg-4">
     <div class="mb-4"><h1 class="h2 fw-bold mb-1">Tạo suất chiếu tự động</h1><p class="text-secondary mb-0">Tạo lịch liên tiếp trong một ngày hoặc dùng cách lập lịch hàng loạt hiện tại. Suất chiếu không vượt quá giờ hoạt động và không ghi đè lịch có sẵn.</p></div>
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
-    @if (session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
     <div class="card bg-dark border-secondary mb-4"><div class="card-body">
         <form method="POST" action="{{ route('admin.showtimes.auto.preview') }}" class="row g-3">@csrf
             <div class="col-md-6"><label class="form-label">Phim</label><select name="movie_id" class="form-select" required><option value="">Chọn phim</option>@foreach ($movies as $movie)<option value="{{ $movie->id }}" data-format-id="{{ $movie->format_id }}" @selected(old('movie_id') == $movie->id)>{{ $movie->title }} · {{ $movie->duration }} phút ({{ $movie->format?->name }})</option>@endforeach</select></div>

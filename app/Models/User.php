@@ -182,6 +182,8 @@ class User extends Authenticatable
             ],
             self::ROLE_BRANCH_MANAGER => [
                 'access_admin',
+                // Chỉ trong các rạp được phân công (cinema_user): controller luôn kiểm tra canManageCinema().
+                'manage_cinema',
                 'manage_bookings',
                 'manage_payments',
                 'manage_reports',

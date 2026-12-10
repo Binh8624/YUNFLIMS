@@ -52,9 +52,6 @@
                             @foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach
                         </div>
                     @endif
-                    @if (session('success'))
-                        <div class="alert alert-success">{{ session('success') }}</div>
-                    @endif
 
                     <form method="POST" action="{{ route('profile.update') }}">
                         @csrf

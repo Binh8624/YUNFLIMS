@@ -38,6 +38,12 @@ class QaAuditRegressionTest extends TestCase
                     continue;
                 }
                 $parts = explode(',', Str::after($middleware, 'throttle:'));
+                if (count($parts) === 1) {
+                    // Limiter có tên (RateLimiter::for) tự có khóa riêng.
+                    $prefixes[] = 'named:'.$parts[0];
+
+                    continue;
+                }
                 $this->assertCount(3, $parts, "Route {$route->uri()} cần tiền tố riêng cho throttle.");
                 $prefixes[] = $parts[2];
             }

@@ -1097,9 +1097,9 @@ a {
 }
 
 .seat.held {
-    color: #1d1700;
-    background: #d6a400;
-    border-color: #f0c84b;
+    color: #fff;
+    background: #6f42c1;
+    border-color: #9a7be0;
 }
 
 .seat-checkbox {
@@ -3097,4 +3097,74 @@ h1, h2, h3, h4, h5, h6,
 .seat-screen-logo {
     font-weight: 600;
     letter-spacing: .12em;
+}
+
+
+/* Trang chọn ghế: tóm tắt suất chiếu gọn, chú thích dùng đúng mẫu ghế, thanh tổng không che nội dung. */
+.seat-showtime-summary {
+    padding: .75rem 1rem;
+}
+
+.seat-showtime-title {
+    font-size: 1.1rem;
+}
+
+.seat-legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem 1rem;
+    font-size: .85rem;
+    color: var(--ys-muted);
+}
+
+.seat-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.seat-legend-item strong {
+    color: var(--ys-text);
+}
+
+.seat.seat-swatch {
+    min-width: 22px;
+    width: 22px;
+    height: 18px;
+    padding: 0;
+}
+
+.seat.seat-swatch.couple {
+    min-width: 34px;
+    width: 34px;
+}
+
+.seat.seat-swatch.selected {
+    background: #198754;
+    border-color: #43bd82;
+}
+
+form:has(> .booking-total-bar) {
+    padding-bottom: 1rem;
+}
+
+@media (max-width: 575.98px) {
+    .seat-showtime-title {
+        font-size: 1rem;
+    }
+
+    .seat-legend-bar {
+        gap: .35rem .75rem;
+        font-size: .75rem;
+    }
+
+    .seat-screen {
+        padding: .75rem .75rem .5rem;
+    }
+
+    .seat {
+        min-width: 34px;
+        height: 32px;
+    }
 }

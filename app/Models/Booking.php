@@ -133,6 +133,29 @@ class Booking extends Model
         return $this->hasMany(ConcessionOrder::class);
     }
 
+    /** Tên hiển thị của khách: đơn tại quầy dùng tên khách nhập, đơn online dùng tài khoản. */
+    public function customerDisplayName(): string
+    {
+        return $this->customer_name
+            ?: ($this->user?->name ?? ($this->user_id ? 'Tài khoản đã xóa' : 'Khách tại quầy'));
+    }
+
+    /** Tiền đồ ăn kèm đơn (bỏ qua đơn đồ ăn đã hủy). */
+    public function concessionTotal(): float
+    {
+        $orders = $this->relationLoaded('concessionOrders')
+            ? $this->concessionOrders
+            : $this->concessionOrders()->get();
+
+        return round((float) $orders->where('status', '!=', 'cancelled')->sum('total_amount'), 2);
+    }
+
+    /** Tổng khách phải trả: tiền vé + đồ ăn − giảm giá. */
+    public function grandTotal(): float
+    {
+        return round(max(0, (float) $this->total_amount + $this->concessionTotal() - (float) ($this->discount_amount ?? 0)), 2);
+    }
+
     public function seller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sold_by');

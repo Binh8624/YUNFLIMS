@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Cổng thanh toán gọi webhook từ máy chủ của họ nên không có CSRF token;
         // tính hợp lệ được kiểm tra bằng chữ ký trong PaymentService.
+        $middleware->web(append: [
+            \App\Http\Middleware\SecurityHeaders::class,
+        ]);
+
         $middleware->validateCsrfTokens(except: [
             'payment/webhook/*',
         ]);

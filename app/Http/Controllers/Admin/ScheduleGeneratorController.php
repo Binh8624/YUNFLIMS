@@ -24,6 +24,7 @@ class ScheduleGeneratorController extends Controller
             'movies' => Movie::with('format')->where('status', '!=', 'inactive')->orderBy('title')->get(),
             'rooms' => Room::with(['cinema', 'format'])
                 ->where('is_active', true)
+                ->when(! request()->user()->managesAllCinemas(), fn ($query) => $query->whereIn('cinema_id', request()->user()->assignedCinemaIds()))
                 ->whereHas('cinema', fn ($query) => $query->where('is_active', true))
                 ->orderBy('name')
                 ->get(),
@@ -153,7 +154,10 @@ class ScheduleGeneratorController extends Controller
 
     private function roomsFor(array $data, bool $lockForUpdate = false): Collection
     {
-        $rooms = Room::with(['cinema', 'format']);
+        $user = request()->user();
+        // Quản lý chi nhánh chỉ được xếp lịch trong các rạp được phân công.
+        $rooms = Room::with(['cinema', 'format'])
+            ->when(! $user->managesAllCinemas(), fn ($query) => $query->whereIn('cinema_id', $user->assignedCinemaIds()));
 
         if ($data['auto_allocate']) {
             $rooms
@@ -164,10 +168,15 @@ class ScheduleGeneratorController extends Controller
             $rooms->whereIn('id', $data['room_ids']);
         }
 
-        return $rooms
+        $result = $rooms
             ->orderBy('id')
             ->when($lockForUpdate, fn ($query) => $query->lockForUpdate())
             ->get();
+
+        // Chọn phòng thủ công ngoài phạm vi rạp được giao: từ chối thay vì bỏ qua âm thầm.
+        abort_if(! $data['auto_allocate'] && $result->count() !== count($data['room_ids']), 403);
+
+        return $result;
     }
 
     private function buildPlan(array $data, Collection $rooms, bool $lockExisting = false): array

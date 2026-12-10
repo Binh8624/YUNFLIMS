@@ -4,7 +4,6 @@
 
 @section('content')
 <div class="container py-4">
-    @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 
     <article class="card bg-dark text-white border-secondary mx-auto" style="max-width:900px" id="staff-ticket">
@@ -28,12 +27,19 @@
             <div class="row g-4 mt-2">
                 <div class="col-md-8">
                     <dl class="row mb-0">
-                        <dt class="col-sm-4">Khách hàng</dt><dd class="col-sm-8">{{ $booking->customer_name ?? $booking->user?->name ?? 'Khách tại quầy' }}</dd>
+                        <dt class="col-sm-4">Khách hàng</dt><dd class="col-sm-8">{{ $booking->customerDisplayName() }}</dd>
                         <dt class="col-sm-4">Điện thoại</dt><dd class="col-sm-8">{{ $booking->customer_phone ?? '—' }}</dd>
                         <dt class="col-sm-4">Phim</dt><dd class="col-sm-8">{{ $booking->showtime->movie->title }}</dd>
                         <dt class="col-sm-4">Rạp / phòng</dt><dd class="col-sm-8">{{ $booking->showtime->room->cinema->name }} / {{ $booking->showtime->room->name }}</dd>
                         <dt class="col-sm-4">Suất chiếu</dt><dd class="col-sm-8">{{ $booking->showtime->starts_at->format('d/m/Y H:i') }}</dd>
-                        <dt class="col-sm-4">Tổng tiền vé</dt><dd class="col-sm-8 text-warning fw-bold">{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</dd>
+                        <dt class="col-sm-4">Tiền vé</dt><dd class="col-sm-8">{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</dd>
+                        @if ($booking->concessionTotal() > 0)
+                            <dt class="col-sm-4">Tiền đồ ăn</dt><dd class="col-sm-8">{{ number_format($booking->concessionTotal(), 0, ',', '.') }} đ</dd>
+                        @endif
+                        @if ((float) ($booking->discount_amount ?? 0) > 0)
+                            <dt class="col-sm-4">Giảm giá</dt><dd class="col-sm-8">−{{ number_format((float) $booking->discount_amount, 0, ',', '.') }} đ</dd>
+                        @endif
+                        <dt class="col-sm-4">Tổng thanh toán</dt><dd class="col-sm-8 text-warning fw-bold">{{ number_format($booking->grandTotal(), 0, ',', '.') }} đ</dd>
                     </dl>
                     <div class="table-responsive mt-3">
                         <table class="table table-dark table-sm align-middle">
@@ -79,7 +85,7 @@
                             </div>
                         @endforeach
                     </div>
-                    <p class="fw-bold mt-3">{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</p>
+                    <p class="fw-bold mt-3">Tổng thanh toán: {{ number_format($booking->grandTotal(), 0, ',', '.') }} đ</p>
                 </div>
             </div>
         </div>
