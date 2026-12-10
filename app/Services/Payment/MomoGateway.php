@@ -41,6 +41,8 @@ class MomoGateway implements PaymentGateway
             'requestType' => $payment->method === 'momo_atm' ? 'payWithATM' : 'captureWallet',
             'extraData' => '',
             'lang' => 'vi',
+            // Link thanh toán hết hạn cùng lúc với giữ ghế (phút, không nằm trong chuỗi ký).
+            'orderExpireTime' => max(1, (int) ceil(now()->diffInSeconds($payment->expiresAt(), false) / 60)),
         ];
         $body['signature'] = $this->signFields($body, [
             'accessKey', 'amount', 'extraData', 'ipnUrl', 'orderId', 'orderInfo',
