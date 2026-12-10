@@ -41,6 +41,42 @@
         </div>
     </div>
 
+    @if ($membership)
+        <section class="admin-panel mb-3">
+            <div class="admin-panel-heading">
+                <h2>Thành viên</h2>
+                <span class="badge text-bg-warning">{{ $membership['current']['label'] }}</span>
+            </div>
+            <div class="admin-panel-body">
+                <p class="mb-2">
+                    Điểm khả dụng <strong>{{ number_format((int) $user->loyalty_points) }}</strong> ·
+                    Điểm tích lũy trọn đời <strong>{{ number_format($membership['lifetime']) }}</strong>
+                    @if ($membership['next']) · Còn {{ number_format($membership['needed']) }} điểm để lên {{ $membership['next']['label'] }} @endif
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Thời gian</th><th>Loại</th><th class="text-end">Điểm</th><th>Đơn / voucher</th><th>Ghi chú</th></tr></thead>
+                        <tbody>
+                            @forelse ($pointHistory as $entry)
+                                <tr>
+                                    <td>{{ $entry->created_at?->format('d/m/Y H:i') }}</td>
+                                    <td>{{ ['earn' => 'Cộng', 'revoke' => 'Thu hồi', 'redeem' => 'Đổi quà'][$entry->type] ?? $entry->type }}</td>
+                                    {{-- Sổ điểm lưu số dương; chiều cộng/trừ theo loại giao dịch (giống trang Thành viên của khách). --}}
+                                    @php($plus = $entry->type === \App\Models\LoyaltyPointTransaction::TYPE_EARN)
+                                    <td class="text-end {{ $plus ? 'text-success' : 'text-danger' }}">{{ $plus ? '+' : '−' }}{{ number_format(abs((int) $entry->points)) }}</td>
+                                    <td>{{ $entry->booking?->booking_code ?? $entry->promotion?->code ?? '—' }}</td>
+                                    <td>{{ $entry->note }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" class="text-secondary">Chưa có lịch sử điểm.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    @endif
+
     <section class="admin-panel">
         @if (in_array(\App\Models\User::normalizeRole($user->role), [
             \App\Models\User::ROLE_BRANCH_MANAGER,

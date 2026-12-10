@@ -47,8 +47,13 @@ class UserController extends Controller
             ->paginate(10);
         $cinemas = Cinema::query()->where('is_active', true)->orderBy('name')->get();
         $user->load('cinemas');
+        // Thông tin thành viên (chỉ đọc): hạng, điểm, lịch sử điểm gần nhất.
+        $membership = $user->role === User::ROLE_CUSTOMER ? app(\App\Services\LoyaltyService::class)->tierProgress($user) : null;
+        $pointHistory = $membership
+            ? \App\Models\LoyaltyPointTransaction::query()->where('user_id', $user->id)->with(['booking', 'promotion'])->latest('id')->limit(10)->get()
+            : collect();
 
-        return view('admin.users.show', compact('user', 'bookings', 'cinemas'));
+        return view('admin.users.show', compact('user', 'bookings', 'cinemas', 'membership', 'pointHistory'));
     }
 
     public function store(Request $request)
@@ -180,7 +185,8 @@ class UserController extends Controller
                 }
             }
 
-            $lockedUser->update(['is_active' => ! $lockedUser->is_active]);
+            // is_active không nằm trong $fillable (chống mass assignment) nên phải forceFill; update() sẽ bỏ qua âm thầm.
+            $lockedUser->forceFill(['is_active' => ! $lockedUser->is_active])->save();
             $user->is_active = $lockedUser->is_active;
         });
 

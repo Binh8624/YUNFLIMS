@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.staff')
 
 @section('title', 'Đơn đồ ăn tại quầy - YUNFLIMS')
 
@@ -15,7 +15,6 @@
         </div>
     </div>
 
-    @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 
     <section class="cinema-panel p-3 p-lg-4 mb-4">
@@ -28,9 +27,9 @@
                 <div class="col-md-5">
                     <label class="form-label" for="food-sale-cinema">Rạp nhận hàng</label>
                     <select class="form-select" name="cinema_id" id="food-sale-cinema" required>
-                        <option value="">Chọn rạp</option>
+                        @if ($cinemas->count() > 1)<option value="">Chọn rạp</option>@endif
                         @foreach ($cinemas as $cinema)
-                            <option value="{{ $cinema->id }}" @selected(old('cinema_id') == $cinema->id)>{{ $cinema->name }} · {{ $cinema->city }}</option>
+                            <option value="{{ $cinema->id }}" @selected($cinemas->count() === 1 || old('cinema_id') == $cinema->id)>{{ $cinema->name }} · {{ $cinema->city }}</option>
                         @endforeach
                     </select>
                 </div>

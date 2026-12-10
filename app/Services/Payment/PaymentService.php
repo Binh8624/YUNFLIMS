@@ -49,11 +49,23 @@ class PaymentService
      *
      * @return array<int, array{name: string, label: string, methods: array<string, string>}>
      */
+    /**
+     * Cổng/thanh toán mô phỏng chỉ được phép ngoài production.
+     */
+    public static function mockAllowed(): bool
+    {
+        return ! app()->environment('production');
+    }
+
     public function enabledGateways(): array
     {
         $gateways = [];
         foreach (config('payment.gateways', []) as $name => $gateway) {
             $enabled = (bool) ($gateway['enabled'] ?? false);
+            if ($name === 'mock' && ! self::mockAllowed()) {
+                // Cổng mô phỏng không bao giờ được bật ở production, kể cả khi .env cấu hình nhầm.
+                $enabled = false;
+            }
             foreach ($gateway['required'] ?? [] as $key) {
                 $enabled = $enabled && ! empty($gateway[$key]);
             }
@@ -167,14 +179,14 @@ class PaymentService
         });
     }
 
-    /** Tổng phải trả = tiền vé + các đơn bắp nước đang chờ thanh toán cùng vé. */
+    /** Tổng phải trả = tiền vé + các đơn bắp nước đang chờ thanh toán cùng vé − voucher. */
     public function payableAmount(Booking $booking): float
     {
         $concessions = (float) ConcessionOrder::where('booking_id', $booking->id)
             ->where('status', 'pending')
             ->sum('total_amount');
 
-        return round((float) $booking->total_amount + $concessions, 2);
+        return round(max(0, (float) $booking->total_amount + $concessions - (float) ($booking->discount_amount ?? 0)), 2);
     }
 
     private function reuse(Payment $existing, string $gatewayName, ?string $method, float $amount): Payment
@@ -211,7 +223,7 @@ class PaymentService
     {
         $eventHash = hash('sha256', $gatewayName . '|' . $source . '|' . json_encode($this->canonical($payload)));
 
-        return DB::transaction(function () use ($gatewayName, $payload, $result, $eventHash) {
+        $event = DB::transaction(function () use ($gatewayName, $payload, $result, $eventHash) {
             $event = PaymentEvent::where('event_hash', $eventHash)->lockForUpdate()->first();
             if ($event && $event->processed_at !== null) {
                 $event->currentOutcome = PaymentEvent::OUTCOME_DUPLICATE;
@@ -291,6 +303,18 @@ class PaymentService
 
             return $finish(PaymentEvent::OUTCOME_PROCESSED);
         });
+
+        // Nhật ký riêng cho thanh toán (storage/logs/payments-*.log): không ghi payload/chữ ký.
+        Log::channel('payments')->info('payment.event', [
+            'gateway' => $gatewayName,
+            'source' => $source,
+            'order_ref' => $result['order_ref'] ?? null,
+            'status' => $result['status'] ?? null,
+            'signature_valid' => (bool) ($result['signature_valid'] ?? false),
+            'outcome' => $event->currentOutcome ?? $event->outcome,
+        ]);
+
+        return $event;
     }
 
     private function markSucceeded(Payment $payment, Booking $booking, array $result, array $payload): void

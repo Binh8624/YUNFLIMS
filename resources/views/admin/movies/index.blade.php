@@ -20,11 +20,6 @@
         </a>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">
-            {{ session('success') }}
-        </div>
-    @endif
 
     @if ($errors->any())
         <div class="alert alert-danger">
@@ -78,7 +73,7 @@
                     <tr>
                         <td>
                             @if ($movie->poster)
-                                <img src="{{ $movie->poster }}"
+                                <img loading="lazy" decoding="async" src="{{ $movie->poster }}"
                                      alt="{{ $movie->title }}"
                                      width="55"
                                      style="aspect-ratio: 2/3; object-fit: cover;">

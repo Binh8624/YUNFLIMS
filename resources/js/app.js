@@ -1,3 +1,4 @@
+import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import './bootstrap';
 
 const adminSidebarToggle = document.querySelectorAll('[data-admin-sidebar-toggle]');
@@ -131,4 +132,25 @@ document.querySelectorAll('[data-schedule-city]').forEach((citySelect) => {
 
         form?.requestSubmit();
     });
+});
+
+// Ảnh poster/đồ ăn lỗi (link ngoài chết, chưa chạy storage:link, mất mạng) thì thay bằng khung YUNFLIMS nội bộ
+// để giao diện không hiện biểu tượng ảnh vỡ. Không gọi dịch vụ ngoài.
+const IMAGE_FALLBACK = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900"><rect width="600" height="900" fill="#1b1b22"/>'
+    + '<text x="300" y="460" font-family="Arial,sans-serif" font-size="64" font-weight="700" fill="#e50914" text-anchor="middle">YUNFLIMS</text></svg>'
+);
+const useImageFallback = (img) => {
+    if (!(img instanceof HTMLImageElement) || img.dataset.fallbackApplied || img.closest('[data-no-image-fallback]')) {
+        return;
+    }
+    img.dataset.fallbackApplied = '1';
+    img.removeAttribute('srcset');
+    img.src = IMAGE_FALLBACK;
+};
+document.addEventListener('error', (event) => useImageFallback(event.target), true);
+document.querySelectorAll('img').forEach((img) => {
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
+        useImageFallback(img);
+    }
 });

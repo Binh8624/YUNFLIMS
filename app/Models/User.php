@@ -53,6 +53,7 @@ class User extends Authenticatable
         'role',
         'member_tier',
         'loyalty_points',
+        'lifetime_points',
     ];
 
     /**
@@ -77,24 +78,20 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'loyalty_points' => 'integer',
+            'lifetime_points' => 'integer',
         ];
     }
 
-    public static function resolveMemberTier(int $points): string
+    public static function resolveMemberTier(int $lifetimePoints): string
     {
-        if ($points >= 2000) {
-            return 'platinum';
+        $tier = 'new';
+        foreach (config('loyalty.tiers', []) as $key => $definition) {
+            if ($lifetimePoints >= (int) $definition['min']) {
+                $tier = $key;
+            }
         }
 
-        if ($points >= 1000) {
-            return 'gold';
-        }
-
-        if ($points >= 300) {
-            return 'silver';
-        }
-
-        return 'new';
+        return $tier;
     }
 
     public static function memberTierOptions(): array
@@ -182,6 +179,8 @@ class User extends Authenticatable
             ],
             self::ROLE_BRANCH_MANAGER => [
                 'access_admin',
+                // Chỉ trong các rạp được phân công (cinema_user): controller luôn kiểm tra canManageCinema().
+                'manage_cinema',
                 'manage_bookings',
                 'manage_payments',
                 'manage_reports',

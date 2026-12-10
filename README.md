@@ -1,48 +1,49 @@
-﻿# YUNFLIMS Cinema Booking
+# YUNFLIMS Cinema Booking
 
 Website đặt vé xem phim Laravel 12 sử dụng Blade và Bootstrap. Hệ thống hỗ trợ duyệt phim/lịch chiếu, chọn ghế, giữ ghế tạm thời, thanh toán mô phỏng, vé điện tử và khu vực quản trị.
 
+## Tài liệu
+
+| Tài liệu | Nội dung |
+|---|---|
+| [docs/INSTALL_LARAGON.md](docs/INSTALL_LARAGON.md) | cài đặt từng bước trên Windows/Laragon, tạo DB, `.env`, lỗi thường gặp |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | queue, scheduler, `app:doctor`, `system:health`, sao lưu và khôi phục, triển khai production |
+| [docs/DEMO.md](docs/DEMO.md) | tài khoản demo, kịch bản demo theo vai trò, ma trận quyền, giới hạn chưa kiểm chứng |
+| [docs/PAYMENT_SANDBOX_CHECKLIST.md](docs/PAYMENT_SANDBOX_CHECKLIST.md) | các bước đối chiếu VNPay/MoMo sandbox |
+| `YUNFLIMS_QA_AUDIT_REPORT*.md` | báo cáo kiểm thử các vòng 1, 2, 3 |
+
 ## Môi trường
 
-- PHP 8.2+
-- Laravel 12
-- MySQL / MariaDB (giữ cấu hình hiện có trong `.env`)
-- Bootstrap 5 + Blade
+- PHP 8.2+ (extension pdo_mysql, mbstring, openssl, fileinfo, curl, gd, zip), Composer 2
+- Node.js 18+ (build giao diện bằng Vite)
+- MySQL 8 / MariaDB 10.6+
+- Laravel 12, Blade, Bootstrap 5 (đóng gói qua Vite, không dùng CDN)
 
 ## Cài đặt nhanh
 
-1. Sao chép `.env.example` sang `.env` nếu chưa có.
-2. Cấu hình thông tin DB trong `.env`:
-   - DB_CONNECTION=mysql
-   - DB_HOST=127.0.0.1
-   - DB_PORT=3306
-   - DB_DATABASE=your_database
-   - DB_USERNAME=your_user
-   - DB_PASSWORD=your_password
-3. Tạo key:
-   ```bash
-   php artisan key:generate
-   ```
-4. Chạy các migration bổ sung an toàn:
-   ```bash
-   php artisan migrate
-   ```
-   Lệnh này chỉ áp dụng migration còn thiếu, không xóa dữ liệu. Không dùng `migrate:fresh` hoặc `db:wipe` trên dữ liệu cần giữ. Chỉ chạy `php artisan db:seed` ở môi trường local khi thực sự muốn dữ liệu mẫu; các seeder mẫu từ chối chạy ở production.
-   Migration định dạng thêm trường định dạng duy nhất cho phim và phòng, ưu tiên định dạng đang dùng nhiều nhất trong lịch chiếu hiện có rồi đến cấu hình cũ; dữ liệu ghế, lịch chiếu và vé không bị xóa. Migration bổ sung metadata phim đặt phân loại tuổi cũ ở trạng thái chưa xác minh và thêm cờ phim nổi bật, không tạo hoặc thay đổi phim/lịch chiếu.
-5. Để bổ sung năm phòng mẫu cùng sơ đồ 60 ghế mà không tạo trùng, chạy:
-   ```bash
-   php artisan db:seed --class="Database\Seeders\CinemaSeeder"
-   ```
-   Seeder giữ nguyên phòng và sơ đồ ghế đã có; nếu một phòng mẫu đã tồn tại nhưng chưa có ghế, seeder bổ sung sơ đồ 60 ghế. Năm phòng mới được chia thành 2D, 3D và IMAX. Lệnh từ chối chạy ở production.
-6. Chạy local server:
-   ```bash
-   php artisan serve
-   ```
+```bash
+composer install
+npm ci && npm run build
+cp .env.example .env            # Windows: copy .env.example .env
+php artisan key:generate
+# sửa DB_DATABASE / DB_USERNAME / DB_PASSWORD trong .env, local đặt PAYMENT_MOCK_ENABLED=true
+php artisan migrate
+php artisan storage:link
+php artisan db:seed                                          # phim, rạp, phòng, ghế mẫu (từ chối chạy ở production)
+php artisan db:seed --class="Database\Seeders\DemoSeeder"    # tài khoản demo, đồ ăn, voucher
+php artisan showtimes:generate-test --force                  # lịch chiếu 7 ngày tới
+php artisan app:doctor                                       # kiểm tra môi trường, phải không còn LỖI
+php artisan serve
+```
+
+Chạy thêm `php artisan queue:work` (gửi email) và `php artisan schedule:work` (đối soát thanh toán, trả ghế hết hạn, sao lưu 02:00).
+`migrate` chỉ thêm phần còn thiếu, không xóa dữ liệu. Không dùng `migrate:fresh` hoặc `db:wipe` trên dữ liệu cần giữ.
 
 ## Tài khoản demo
 
-- Admin: tạo tài khoản với role `admin` trong database hoặc cập nhật trực tiếp `role` bằng SQL / tinker.
-- Customer: đăng ký qua giao diện.
+Tạo bởi `DemoSeeder`, mật khẩu thử nghiệm `Demo@12345` (đổi bằng `DEMO_PASSWORD`), seeder từ chối chạy ở production:
+`admin@`, `manager@`, `seller@`, `checker@`, `content@`, `customer@yunflims.test`. Chi tiết trong [docs/DEMO.md](docs/DEMO.md).
+Production: tạo quản trị viên bằng `php artisan admin:create-super-admin`.
 
 ## Chức năng chính
 
@@ -53,7 +54,7 @@ Website đặt vé xem phim Laravel 12 sử dụng Blade và Bootstrap. Hệ th�
 - Sơ đồ ghế giữ ghế ngay khi khách chọn, thời hạn giữ 5 phút không được làm mới khi tải lại trang hoặc mở tab mới; máy chủ kiểm tra quyền sở hữu, thời hạn và trạng thái ghế trong transaction trước khi xác nhận booking
 - Tạo đơn đặt vé và thanh toán thử nghiệm
 - Bộ đếm giữ ghế hiển thị trên trang chọn ghế, thanh toán và chi tiết booking; ghế hết hạn tự giải phóng theo thời điểm backend và được dọn trạng thái định kỳ
-- Thanh toán mô phỏng cho phép chọn kết quả thành công/thất bại; không thu thập thông tin thẻ và chưa kết nối cổng thật
+- Thanh toán mô phỏng (chỉ local/testing) cho phép chọn thành công/thất bại; đã có cổng VNPay và MoMo nhưng chưa được đối chiếu với sandbox. Không thu thập thông tin thẻ
 - QR SVG tiêu chuẩn chứa liên kết xác minh vé; trang quét chỉ xác nhận đơn đã thanh toán, không hiển thị thông tin người mua
 - Hồ sơ cá nhân và đổi mật khẩu
 - Lịch sử đặt vé cho người dùng
@@ -73,7 +74,7 @@ Website đặt vé xem phim Laravel 12 sử dụng Blade và Bootstrap. Hệ th�
 
 ## Quản trị
 
-Tài khoản có role `admin` truy cập `/admin`. Dashboard liên kết đến quản lý phim, đánh giá, rạp, phòng/ghế, định dạng, lịch chiếu/tạo lịch tự động, bảng giá, đơn vé, thanh toán và người dùng. Tài khoản bị khóa sẽ bị từ chối đăng nhập và phiên đang hoạt động sẽ bị đăng xuất ở request kế tiếp.
+Tài khoản nhân viên (Super Admin, Quản lý chi nhánh, Nội dung) truy cập `/admin`; nhân viên bán vé và soát vé dùng `/staff`. Ma trận quyền ở [docs/DEMO.md](docs/DEMO.md). Dashboard liên kết đến quản lý phim, đánh giá, rạp, phòng/ghế, định dạng, lịch chiếu/tạo lịch tự động, bảng giá, đơn vé, thanh toán và người dùng. Tài khoản bị khóa sẽ bị từ chối đăng nhập và phiên đang hoạt động sẽ bị đăng xuất ở request kế tiếp.
 
 Không xóa được phim, rạp hoặc phòng còn liên kết dữ liệu lịch sử; hãy chuyển sang trạng thái tạm ngưng/ẩn để bảo toàn đơn vé và lịch chiếu.
 
@@ -90,7 +91,7 @@ Lệnh yêu cầu xác nhận, tạo lịch trong 7 ngày từ phim `now_showing
 ## Giao diện & bảo mật
 
 - Responsive trên desktop/tablet/mobile
-- Error pages tùy chỉnh cho 403, 404, 500
+- Trang lỗi tiếng Việt cho 403, 404, 419, 429, 500, 503 (500/503 không phụ thuộc layout, Vite hay database)
 - CSRF được giữ trong form Laravel
 - Validation và kiểm tra quyền người dùng
 - Không lưu dữ liệu thẻ nhạy cảm trong hệ thống
@@ -102,14 +103,14 @@ Lệnh yêu cầu xác nhận, tạo lịch trong 7 ngày từ phim `now_showing
 
 ## Đồ ăn, thức uống và combo
 
-- Migration `2026_12_07_000001_create_concession_tables` bổ sung sản phẩm, đơn đồ ăn và chi tiết đơn với snapshot giá/tên. Migration `2026_12_07_000002_add_staff_operations` bổ sung phân công nhân viên–rạp, POS/idempotency, thông tin khách vãng lai, audit người thao tác và mã QR riêng từng ghế. Cả hai migration chưa được xác minh trên database của môi trường phát triển này. Trước khi triển khai, kiểm tra `php artisan migrate:status`, đối chiếu schema thực tế và backup; không chạy `migrate:fresh` hoặc `db:wipe`.
+- Migration `2026_12_07_000001_create_concession_tables` bổ sung sản phẩm, đơn đồ ăn và chi tiết đơn với snapshot giá/tên. Migration `2026_12_07_000002_add_staff_operations` bổ sung phân công nhân viên–rạp, POS/idempotency, thông tin khách vãng lai, audit người thao tác và mã QR riêng từng ghế. Trước khi áp migration lên database đang có dữ liệu, chạy `php artisan db:backup`; không chạy `migrate:fresh` hoặc `db:wipe`.
 - Quản lý sản phẩm tại khu vực quản trị; ảnh lưu trên public disk. Chạy `php artisan storage:link` nếu `public/storage` chưa được liên kết.
 - Đồ ăn trong đơn vé được tính/lưu riêng với tiền vé và xác nhận cùng thao tác thanh toán booking. Khách cũng có thể mua riêng, chọn rạp nhận hàng và theo dõi QR đơn.
 - Nhân viên được phân công rạp tại trang người dùng quản trị. Khu vực `/staff` hỗ trợ POS bán vé, bán đồ ăn riêng bằng tiền mặt, quản lý trạng thái chuẩn bị/nhận hàng, tra cứu đơn, soát QR và báo cáo ca theo phạm vi rạp. Giá lấy từ database, không nhận giá do trình duyệt gửi; đơn POS dùng khóa idempotency.
 - QR vé xem phim có mã ngẫu nhiên riêng cho từng ghế; QR đồ ăn dùng mã đơn riêng. Soát vé và giao đồ ăn được xử lý độc lập trong transaction, chống quét lại. Mã đơn booking cũ vẫn được hỗ trợ như QR tương thích ngược.
-- Đơn đồ ăn chờ thanh toán có thể bị hủy; đơn đã thu tiền không thể hủy qua giao diện nhân viên vì chưa có quy trình hoàn tiền. QR chỉ giao hàng khi đơn đã thanh toán và sẵn sàng nhận. Hệ thống hiện chưa có quản lý tồn kho hoặc cổng thanh toán thật.
+- Đơn đồ ăn chờ thanh toán có thể bị hủy; đơn đã thu tiền không thể hủy qua giao diện nhân viên vì chưa có quy trình hoàn tiền. QR chỉ giao hàng khi đơn đã thanh toán và sẵn sàng nhận. Hệ thống hiện chưa có quản lý tồn kho.
 - Email xác nhận dùng Laravel Mail/Queue. Cấu hình mail hiện có trong `.env`; nếu dùng queue bất đồng bộ, chạy worker bằng `php artisan queue:work`. Scheduler hết hạn booking cũng hủy các đơn đồ ăn còn chờ gắn với booking đó.
-- POS cần nhân viên thuộc role phù hợp và được Super Admin phân công ít nhất một rạp. Sau khi xác minh migration status/schema và có backup, áp dụng các migration còn thiếu bằng `php artisan migrate`; chưa chạy lệnh này trên database thật trong phiên làm việc hiện tại.
+- POS cần nhân viên thuộc role phù hợp và được Super Admin phân công ít nhất một rạp. Sau khi có backup, áp dụng các migration còn thiếu bằng `php artisan migrate`.
 
 ## Kiểm thử
 

@@ -5,7 +5,6 @@
 @section('content')
 <div class="container-fluid py-4 px-lg-4">
     <div class="mb-4"><h1 class="h2 fw-bold mb-1">Đánh giá phim</h1><p class="text-secondary mb-0">Kiểm duyệt nội dung đánh giá của khách hàng.</p></div>
-    @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     <form method="GET" class="row g-2 mb-3"><div class="col-md-5"><input name="search" class="form-control" value="{{ request('search') }}" placeholder="Phim hoặc người dùng"></div><div class="col-md-2"><select name="rating" class="form-select"><option value="">Mọi số sao</option>@foreach (range(1, 5) as $rating)<option value="{{ $rating }}" @selected(request('rating') == $rating)>{{ $rating }} sao</option>@endforeach</select></div><div class="col-auto"><button class="btn btn-outline-light">Lọc</button></div></form>
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
     <div class="card bg-dark border-secondary"><div class="table-responsive"><table class="table table-dark table-hover align-middle mb-0">

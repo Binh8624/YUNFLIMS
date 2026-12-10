@@ -60,8 +60,9 @@
 
     <div class="row g-3 mb-3">
         @foreach ([
-            ['Doanh thu hôm nay', number_format($stats['revenue_today'], 0, ',', '.') . ' đ', 'bi-cash-stack', 'Đã thanh toán'],
-            ['Doanh thu tháng này', number_format($stats['revenue_month'], 0, ',', '.') . ' đ', 'bi-graph-up-arrow', 'Theo ngày thanh toán'],
+            ['Thực thu hôm nay', number_format($stats['revenue_today'], 0, ',', '.') . ' đ', 'bi-cash-stack', 'Vé + đồ ăn − giảm giá · đồ ăn '.number_format($stats['food_today'], 0, ',', '.').' đ'],
+            ['Thực thu tháng này', number_format($stats['revenue_month'], 0, ',', '.') . ' đ', 'bi-graph-up-arrow', 'Theo ngày thanh toán'],
+            ['Giao dịch online đang chờ', number_format($stats['pending_payments']), 'bi-hourglass-split', $stats['late_success'] > 0 ? $stats['late_success'].' thành công muộn cần hoàn tiền' : 'Không có giao dịch thành công muộn'],
             ['Vé đã thanh toán hôm nay', number_format($stats['tickets_today']), 'bi-ticket-perforated', 'Vé thuộc giao dịch thành công'],
             ['Đơn đặt hôm nay', number_format($stats['bookings_today']), 'bi-receipt', 'Tất cả trạng thái đơn'],
             ['Phim đang chiếu', number_format($stats['movies_now_showing']), 'bi-film', 'Theo trạng thái hiện tại'],
@@ -81,6 +82,26 @@
             </div>
         @endforeach
     </div>
+
+    @if ($health)
+        @php($problems = collect($health)->where('status', '!=', 'ok'))
+        <section class="admin-panel mb-3 {{ $problems->contains('status', 'fail') ? 'border border-danger' : '' }}">
+            <div class="admin-panel-heading">
+                <h2><i class="bi bi-heart-pulse me-1" aria-hidden="true"></i> Tình trạng hệ thống</h2>
+                <span class="small text-secondary">{{ $problems->isEmpty() ? 'Tất cả ổn' : $problems->count().' mục cần xử lý' }} · lệnh <code>php artisan system:health</code></span>
+            </div>
+            <div class="admin-panel-body">
+                <ul class="list-unstyled mb-0 small">
+                    @foreach ($health as $check)
+                        <li class="py-1">
+                            <span class="badge {{ ['ok' => 'text-bg-success', 'warn' => 'text-bg-warning', 'fail' => 'text-bg-danger'][$check['status']] }} me-2">{{ ['ok' => 'OK', 'warn' => 'Cảnh báo', 'fail' => 'Lỗi'][$check['status']] }}</span>
+                            <strong>{{ $check['label'] }}:</strong> {{ $check['detail'] }}
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    @endif
 
     <div class="row g-3 mb-3">
         <div class="col-xl-8">
@@ -180,7 +201,7 @@
                             @forelse ($recentBookings as $booking)
                                 <tr>
                                     <td><a class="text-warning text-decoration-none" href="{{ route('admin.bookings.show', $booking) }}">{{ $booking->booking_code }}</a><div class="small text-secondary">{{ $booking->created_at->format('d/m H:i') }}</div></td>
-                                    <td>{{ $booking->user?->name ?? 'Tài khoản đã xóa' }}</td>
+                                    <td>{{ $booking->customerDisplayName() }}</td>
                                     <td>{{ $booking->showtime?->movie?->title ?? 'Phim đã gỡ' }}</td>
                                     <td><span class="badge {{ $booking->payment_status === 'paid' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $booking->payment_status }}</span></td>
                                 </tr>

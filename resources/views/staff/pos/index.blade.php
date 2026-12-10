@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.staff')
 
 @section('title', 'Bán vé tại quầy - YUNFLIMS')
 
@@ -25,8 +25,8 @@
             <div class="row g-3 align-items-end">
                 <div class="col-md-4">
                     <label class="form-label" for="pos-cinema">Rạp</label>
-                    <select class="form-select" name="cinema_id" id="pos-cinema" required>
-                        <option value="">Chọn rạp</option>
+                    <select class="form-select" name="cinema_id" id="pos-cinema" required onchange="this.form.requestSubmit()">
+                        @if ($cinemas->count() > 1)<option value="">Chọn rạp</option>@endif
                         @foreach ($cinemas as $cinema)
                             <option value="{{ $cinema->id }}" @selected($cinemaId === $cinema->id)>{{ $cinema->name }} · {{ $cinema->city }}</option>
                         @endforeach
@@ -34,11 +34,11 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="pos-date">Ngày chiếu</label>
-                    <input type="date" class="form-control" name="date" id="pos-date" value="{{ $date }}" min="{{ now()->toDateString() }}" required>
+                    <input type="date" class="form-control" name="date" id="pos-date" value="{{ $date }}" min="{{ now()->toDateString() }}" required onchange="this.form.requestSubmit()">
                 </div>
                 <div class="col-md-5">
                     <label class="form-label" for="pos-showtime">Suất chiếu đang mở bán</label>
-                    <select class="form-select" name="showtime_id" id="pos-showtime">
+                    <select class="form-select" name="showtime_id" id="pos-showtime" onchange="if (this.value) this.form.requestSubmit()">
                         <option value="">Chọn suất chiếu để tải sơ đồ ghế</option>
                         @foreach ($showtimes as $showtime)
                             <option value="{{ $showtime->id }}" @selected($selectedShowtime?->id === $showtime->id)>
@@ -153,8 +153,13 @@
                             <div class="d-flex justify-content-between"><span>Số ghế</span><strong id="pos-seat-count">0</strong></div>
                             <div class="d-flex justify-content-between mt-2"><span>Tiền vé</span><strong id="pos-ticket-total">0 đ</strong></div>
                             <div class="d-flex justify-content-between mt-2"><span>Tiền đồ ăn</span><strong id="pos-food-total">0 đ</strong></div>
+                            <div class="mt-3">
+                                <label for="pos-promotion-code" class="form-label small text-secondary mb-1">Mã giảm giá (nếu có)</label>
+                                <input id="pos-promotion-code" name="promotion_code" class="form-control form-control-sm text-uppercase" maxlength="50" value="{{ old('promotion_code') }}" autocomplete="off" placeholder="VD: YUNFLIMS10">
+                                <div class="form-text">Hệ thống kiểm tra và trừ giảm giá khi xác nhận; mã sai thì đơn không được tạo.</div>
+                            </div>
                             <hr class="border-secondary">
-                            <div class="d-flex justify-content-between fw-bold fs-5"><span>Tổng cộng</span><strong class="text-warning" id="pos-grand-total">0 đ</strong></div>
+                            <div class="d-flex justify-content-between fw-bold fs-5"><span>Tổng trước giảm giá</span><strong class="text-warning" id="pos-grand-total">0 đ</strong></div>
                             <p class="small text-secondary mt-3 mb-3">Giá vé được tính theo quy tắc hiện hành. Thu tiền mặt tại quầy; đơn đã thanh toán không thể hủy tại màn hình này.</p>
                             <button type="submit" class="btn btn-danger w-100" id="pos-submit">
                                 <i class="bi bi-printer me-2" aria-hidden="true"></i>Xác nhận bán và mở vé in

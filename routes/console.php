@@ -13,3 +13,9 @@ Schedule::command('payments:reconcile')
     ->name('reconcile-payments-and-expire-holds')
     ->everyMinute()
     ->withoutOverlapping();
+
+// Sao lưu CSDL mỗi ngày lúc 02:00, giữ 14 bản.
+Schedule::command('db:backup --keep=14')
+    ->name('daily-database-backup')
+    ->dailyAt('02:00')
+    ->withoutOverlapping();

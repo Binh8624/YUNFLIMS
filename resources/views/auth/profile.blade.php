@@ -21,6 +21,7 @@
                     <nav class="nav flex-column gap-2">
                         <a href="{{ route('profile') }}" class="btn btn-red text-start">Thông tin cá nhân</a>
                         <a href="{{ route('bookings.history') }}" class="btn btn-outline-light text-start">Lịch sử đặt vé</a>
+                        <a href="{{ route('membership.index') }}" class="btn btn-outline-light text-start">Thành viên, điểm và voucher</a>
                         <a href="{{ route('favorites.index') }}" class="btn btn-outline-light text-start">Phim yêu thích</a>
                     </nav>
                 </div>
@@ -51,9 +52,6 @@
                         <div class="alert alert-danger" role="alert">
                             @foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach
                         </div>
-                    @endif
-                    @if (session('success'))
-                        <div class="alert alert-success">{{ session('success') }}</div>
                     @endif
 
                     <form method="POST" action="{{ route('profile.update') }}">
@@ -95,7 +93,7 @@
                                 <div class="col-md-6 col-xl-4">
                                     <div class="border border-secondary rounded overflow-hidden h-100">
                                         <a href="{{ route('movies.show', $favorite) }}" class="d-block text-decoration-none">
-                                            <img src="{{ $favorite->poster ?? 'https://placehold.co/600x900/1b1b22/e50914?text=YUNFLIMS' }}" alt="{{ $favorite->title }}" class="img-fluid" style="aspect-ratio: 2 / 3; object-fit: cover; width: 100%;">
+                                            <img loading="lazy" decoding="async" src="{{ $favorite->poster ?? 'https://placehold.co/600x900/1b1b22/e50914?text=YUNFLIMS' }}" alt="{{ $favorite->title }}" class="img-fluid" style="aspect-ratio: 2 / 3; object-fit: cover; width: 100%;">
                                         </a>
                                         <div class="p-3">
                                             <h5 class="mb-2"><a href="{{ route('movies.show', $favorite) }}" class="text-white text-decoration-none">{{ $favorite->title }}</a></h5>

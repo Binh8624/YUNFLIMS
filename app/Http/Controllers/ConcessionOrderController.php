@@ -149,10 +149,15 @@ class ConcessionOrderController extends Controller
             return $order;
         });
 
+        // Đồ ăn thay đổi thì tính lại voucher (mã giảm theo % hoặc theo sản phẩm).
+        $promotionNotice = app(\App\Services\Promotion\PromotionService::class)
+            ->recalculate($booking, $request->user(), \App\Models\Promotion::CHANNEL_ONLINE);
+
         return redirect()->route('bookings.payment', $booking)
             ->with('success', $order
                 ? 'Đã cập nhật đồ ăn trong đơn. Doanh thu đồ ăn được ghi nhận riêng với tiền vé.'
-                : 'Đã bỏ đồ ăn khỏi đơn vé.');
+                : 'Đã bỏ đồ ăn khỏi đơn vé.')
+            ->with('warning', $promotionNotice);
     }
 
     public function myOrders(Request $request)

@@ -3,7 +3,11 @@
 namespace App\Providers;
 
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -17,6 +21,24 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Phát hiện N+1: khi test thì ném lỗi, môi trường dev chỉ ghi log cảnh báo, production tắt.
+        \Illuminate\Database\Eloquent\Model::preventLazyLoading(! $this->app->isProduction());
+        if (! $this->app->runningUnitTests()) {
+            \Illuminate\Database\Eloquent\Model::handleLazyLoadingViolationUsing(function ($model, string $relation) {
+                \Illuminate\Support\Facades\Log::warning('N+1: lazy load ['.$relation.'] trên '.get_class($model));
+            });
+        }
+        // Đăng nhập: 5 lần/phút cho mỗi cặp email + IP (chống dò mật khẩu một tài khoản),
+        // và 30 lần/phút cho mỗi IP để quầy nhiều nhân viên dùng chung mạng không bị chặn nhầm.
+        RateLimiter::for('login', function (Request $request) {
+            $email = Str::lower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinute(5)->by('login-email:'.$email.'|'.$request->ip()),
+                Limit::perMinute(30)->by('login-ip:'.$request->ip()),
+            ];
+        });
+
         Paginator::useBootstrapFive();
 
         Gate::define('access-admin', fn (User $user) => $user->isAdminStaff());
@@ -30,7 +52,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('sell-tickets', fn (User $user) => $user->hasPermission('sell_tickets'));
         Gate::define('manage-concessions', fn (User $user) => $user->hasPermission('manage_concessions'));
         Gate::define('staff-reports', fn (User $user) => $user->hasPermission('staff_reports'));
+        Gate::define('handle-cash', fn (User $user) => $user->hasPermission('sell_tickets') || $user->hasPermission('manage_concessions'));
         Gate::define('view-schedule', fn (User $user) => $user->hasPermission('view_schedule'));
+        // Định dạng phim và bảng giá thuộc nhóm nội dung; nhật ký hoạt động thuộc quản lý người dùng.
+        Gate::define('manage-formats', fn (User $user) => $user->hasPermission('manage_content'));
+        Gate::define('manage-pricing', fn (User $user) => $user->hasPermission('manage_content'));
+        Gate::define('view-audit-logs', fn (User $user) => $user->hasPermission('manage_users'));
 
         Blade::if('admin', function () {
             return auth()->check() && auth()->user()->isAdminStaff();

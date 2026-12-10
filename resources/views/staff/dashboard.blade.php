@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.staff')
 
 @section('title', 'Khu vực nhân viên - YUNFLIMS')
 
@@ -85,6 +85,16 @@
                     <i class="bi bi-bar-chart-line fs-2 text-primary" aria-hidden="true"></i>
                     <h2 class="h5 mt-3">Báo cáo ca</h2>
                     <p class="text-secondary mb-0">Doanh thu vé và đồ ăn được tổng hợp riêng.</p>
+                </a>
+            </div>
+        @endcan
+
+        @can('handle-cash')
+            <div class="col-md-6 col-xl-4">
+                <a href="{{ route('staff.shifts.index') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">
+                    <i class="bi bi-arrow-left-right fs-2 text-warning" aria-hidden="true"></i>
+                    <h2 class="h5 mt-3">Mở ca / giao ca</h2>
+                    <p class="text-secondary mb-0">Ghi tiền đầu ca, chốt tiền mặt cuối ca và in phiếu bàn giao.</p>
                 </a>
             </div>
         @endcan

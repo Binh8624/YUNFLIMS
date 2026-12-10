@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookingSeat;
 use App\Models\ConcessionOrder;
+use App\Models\ConcessionOrderItem;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -69,7 +70,15 @@ class ReportController extends Controller
             );
 
         $ticketRevenue = (float) (clone $bookingQuery)->sum('total_amount');
+        $discountTotal = (float) (clone $bookingQuery)->sum('discount_amount');
         $foodRevenue = (float) (clone $foodQuery)->sum('total_amount');
+        // Doanh thu đồ ăn theo sản phẩm (từ dòng hàng thật của các đơn đã thu).
+        $foodByProduct = ConcessionOrderItem::query()
+            ->whereIn('concession_order_id', (clone $foodQuery)->select('id'))
+            ->selectRaw('product_name, SUM(quantity) AS quantity, SUM(line_total) AS revenue')
+            ->groupBy('product_name')
+            ->orderByDesc('revenue')
+            ->get();
         $ticketCount = BookingSeat::query()
             ->whereHas('booking', fn ($booking) => $booking
                 ->where('payment_status', 'paid')
@@ -110,7 +119,7 @@ class ReportController extends Controller
             )
             ->count();
         $sales = (clone $bookingQuery)
-            ->with(['showtime.movie', 'showtime.room.cinema', 'seller'])
+            ->with(['user', 'showtime.movie', 'showtime.room.cinema', 'seller'])
             ->latest('paid_at')
             ->limit(100)
             ->get();
@@ -164,6 +173,8 @@ class ReportController extends Controller
             'ticketCount',
             'ticketRevenue',
             'foodRevenue',
+            'discountTotal',
+            'foodByProduct',
             'cancelledBookings',
             'cancelledFoodOrders',
             'sales',

@@ -8,6 +8,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Format extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(fn () => \App\Support\CatalogCache::flush());
+        static::deleted(fn () => \App\Support\CatalogCache::flush());
+    }
+
     protected $fillable = ['name', 'slug', 'is_active'];
 
     protected function casts(): array

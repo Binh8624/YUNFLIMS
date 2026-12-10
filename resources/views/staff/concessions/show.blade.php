@@ -1,10 +1,9 @@
-@extends('layouts.app')
+@extends('layouts.staff')
 
 @section('title', 'Chi tiết đơn đồ ăn - YUNFLIMS')
 
 @section('content')
 <div class="container py-4">
-    @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
     @php
         $paymentLabels = ['pending' => 'Chờ thanh toán', 'paid' => 'Đã thanh toán', 'cancelled' => 'Đã hủy'];

@@ -8,7 +8,6 @@
         <div><h1 class="h2 fw-bold mb-1">Đơn {{ $booking->booking_code }}</h1><p class="text-secondary mb-0">Tạo lúc {{ $booking->created_at->format('d/m/Y H:i') }}</p></div>
         <a href="{{ route('admin.bookings.index', request()->only(['search', 'status', 'payment_status', 'page'])) }}" class="btn btn-outline-light">Quay lại đơn hàng</a>
     </div>
-    @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
     <div class="row g-3">
         <div class="col-lg-7"><div class="card bg-dark border-secondary h-100"><div class="card-body p-4">
@@ -24,7 +23,7 @@
             <h3 class="h6">Ghế và giá</h3>
             <div class="table-responsive"><table class="table table-dark table-sm align-middle"><thead><tr><th>Ghế</th><th>Loại</th><th>Giá</th></tr></thead><tbody>
                 @foreach ($booking->bookingSeats as $bookingSeat)<tr><td>{{ $bookingSeat->seat->seat_code }}</td><td>{{ $bookingSeat->seat->seat_type }}</td><td>{{ number_format((float) $bookingSeat->price, 0, ',', '.') }} đ</td></tr>@endforeach
-            </tbody><tfoot><tr><th colspan="2">Tổng đơn</th><th class="text-warning">{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</th></tr></tfoot></table></div>
+            </tbody><tfoot><tr><th colspan="2">Tiền vé</th><th>{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</th></tr>@if ($booking->concessionTotal() > 0)<tr><th colspan="2">Tiền đồ ăn</th><th>{{ number_format($booking->concessionTotal(), 0, ',', '.') }} đ</th></tr>@endif @if ((float) ($booking->discount_amount ?? 0) > 0)<tr><th colspan="2">Giảm giá</th><th>−{{ number_format((float) $booking->discount_amount, 0, ',', '.') }} đ</th></tr>@endif<tr><th colspan="2">Tổng thanh toán</th><th class="text-warning">{{ number_format($booking->grandTotal(), 0, ',', '.') }} đ</th></tr></tfoot></table></div>
         </div></div></div>
         <div class="col-lg-5"><div class="card bg-dark border-secondary h-100"><div class="card-body p-4">
             <h2 class="h5 mb-3">Thanh toán</h2>

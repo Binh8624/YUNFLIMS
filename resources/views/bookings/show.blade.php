@@ -4,11 +4,6 @@
 
 @section('content')
 <div class="container py-5">
-    @if (session('success'))
-        <div class="alert alert-success">
-            {{ session('success') }}
-        </div>
-    @endif
     @if ($errors->any())
         <div class="alert alert-danger">
             @foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach
@@ -109,7 +104,13 @@
                     </div>
 
                     <div class="mt-4">
-                        <h4 class="text-warning mb-0">{{ number_format($booking->total_amount) }} đ</h4>
+                        @if ($booking->concessionTotal() > 0 || (float) ($booking->discount_amount ?? 0) > 0)
+                            <div class="small text-secondary">Vé {{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ
+                                @if ($booking->concessionTotal() > 0) · Đồ ăn {{ number_format($booking->concessionTotal(), 0, ',', '.') }} đ @endif
+                                @if ((float) ($booking->discount_amount ?? 0) > 0) · Giảm {{ number_format((float) $booking->discount_amount, 0, ',', '.') }} đ @endif
+                            </div>
+                        @endif
+                        <h4 class="text-warning mb-0">{{ number_format($booking->grandTotal(), 0, ',', '.') }} đ</h4>
                     </div>
                     @if ($booking->status === 'pending' && $booking->hold_expires_at)
                         <p class="small text-secondary mt-2">Giữ ghế đến {{ $booking->hold_expires_at->format('d/m/Y H:i:s') }}</p>
@@ -132,6 +133,7 @@
                     </form>
                 @endif
                 @if ($booking->status === 'confirmed' && $booking->payment_status === 'paid')
+                    <a href="{{ route('bookings.ticket-pdf', $booking) }}" class="btn btn-warning"><i class="bi bi-file-earmark-pdf"></i> Tải vé PDF</a>
                     <form method="POST" action="{{ route('bookings.confirmation-email.resend', $booking) }}">
                         @csrf
                         <button type="submit" class="btn btn-outline-light">Gửi lại email xác nhận</button>

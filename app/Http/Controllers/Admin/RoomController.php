@@ -18,7 +18,7 @@ class RoomController extends Controller
     {
         Gate::authorize('manage-cinema');
         $rooms = Room::with(['cinema', 'format', 'formats'])->withCount('seats')
-            ->when(! $request->user()->canManageCinema(null), fn ($query) => $query->where('cinema_id', $request->user()->cinema_id))
+            ->when(! $request->user()->managesAllCinemas(), fn ($query) => $query->whereIn('cinema_id', $request->user()->assignedCinemaIds()))
             ->when($request->filled('cinema_id'), fn ($query) => $query->where('cinema_id', $request->integer('cinema_id')))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->string('search')->toString());
@@ -194,8 +194,8 @@ class RoomController extends Controller
     private function cinemasForRequest()
     {
         $query = Cinema::query()->orderBy('name');
-        if (! request()->user()->canManageCinema(null)) {
-            $query->whereKey(request()->user()->cinema_id);
+        if (! request()->user()->managesAllCinemas()) {
+            $query->whereKey(request()->user()->assignedCinemaIds());
         }
 
         return $query->get();

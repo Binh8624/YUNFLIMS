@@ -15,6 +15,7 @@ class BookingController extends Controller
         $bookings = Booking::query()
             ->whereHas('showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
             ->with(['user', 'seller', 'showtime.movie', 'showtime.room.cinema'])
+            ->withCount('bookingSeats')
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
             ->when($request->filled('payment_status'), fn ($query) => $query->where('payment_status', $request->input('payment_status')))
             ->when($request->filled('search'), function ($query) use ($request) {

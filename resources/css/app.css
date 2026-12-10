@@ -1097,9 +1097,9 @@ a {
 }
 
 .seat.held {
-    color: #1d1700;
-    background: #d6a400;
-    border-color: #f0c84b;
+    color: #fff;
+    background: #6f42c1;
+    border-color: #9a7be0;
 }
 
 .seat-checkbox {
@@ -3097,4 +3097,104 @@ h1, h2, h3, h4, h5, h6,
 .seat-screen-logo {
     font-weight: 600;
     letter-spacing: .12em;
+}
+
+
+/* Trang chọn ghế: tóm tắt suất chiếu gọn, chú thích dùng đúng mẫu ghế, thanh tổng không che nội dung. */
+.seat-showtime-summary {
+    padding: .75rem 1rem;
+}
+
+.seat-showtime-title {
+    font-size: 1.1rem;
+}
+
+.seat-legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .5rem 1rem;
+    font-size: .85rem;
+    color: var(--ys-muted);
+}
+
+.seat-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.seat-legend-item strong {
+    color: var(--ys-text);
+}
+
+.seat.seat-swatch {
+    min-width: 22px;
+    width: 22px;
+    height: 18px;
+    padding: 0;
+}
+
+.seat.seat-swatch.couple {
+    min-width: 34px;
+    width: 34px;
+}
+
+.seat.seat-swatch.selected {
+    background: #198754;
+    border-color: #43bd82;
+}
+
+form:has(> .booking-total-bar) {
+    padding-bottom: 1rem;
+}
+
+@media (max-width: 575.98px) {
+    .seat-showtime-title {
+        font-size: 1rem;
+    }
+
+    .seat-legend-bar {
+        gap: .35rem .75rem;
+        font-size: .75rem;
+    }
+
+    .seat-screen {
+        padding: .75rem .75rem .5rem;
+    }
+
+    .seat {
+        min-width: 34px;
+        height: 32px;
+    }
+}
+
+/* ---- Khu vực nhân viên (layouts/staff) ---- */
+.staff-navbar { background: #08080b; border-bottom: 2px solid var(--ys-red, #e50914); }
+.staff-navbar .brand { font-size: 22px; }
+.staff-navbar .nav-link { margin: 0 2px; padding: .5rem .7rem; border-radius: 6px; }
+.staff-navbar .nav-link.active { background: rgba(229, 9, 20, .18); color: #fff !important; }
+.staff-badge { font-size: 11px; letter-spacing: 1px; background: #ffc107; color: #111; padding: 2px 6px; border-radius: 4px; }
+.staff-main { min-height: calc(100vh - 64px); }
+.staff-seat-table td, .staff-seat-table th { white-space: nowrap; }
+.staff-seat-table .ticket-code { font-family: monospace; font-size: 12px; word-break: break-all; white-space: normal; min-width: 160px; }
+@media print {
+    .staff-navbar { display: none !important; }
+}
+
+/* Biểu đồ doanh thu xếp chồng vé + đồ ăn (admin/reports) */
+.admin-revenue-stack { display: flex; flex-direction: column; justify-content: flex-end; width: min(62%, 28px); min-height: 3px; }
+.admin-revenue-stack .seg-ticket { background: linear-gradient(180deg, #ff4d56, #b80710); }
+.admin-revenue-stack .seg-food { background: #ffc107; border-radius: .35rem .35rem 0 0; }
+.admin-revenue-stack .seg-ticket:first-child { border-radius: .35rem .35rem 0 0; }
+.admin-legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.admin-scroll-x { overflow-x: auto; }
+.admin-scroll-x .admin-revenue-chart { min-width: max(100%, calc(var(--bars, 7) * 26px)); }
+.staff-navbar .nav-link { white-space: nowrap; font-size: .92rem; }
+.staff-navbar .staff-user-info { white-space: nowrap; }
+@media (max-width: 1599.98px) { .staff-navbar .staff-cinema-info { display: none; } }
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    .staff-navbar .nav-link i { display: none; }
+    .staff-navbar .nav-link { padding: .5rem .5rem; }
+    .staff-navbar .staff-user-info { display: none; }
 }

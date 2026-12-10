@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CatalogCache;
 use App\Models\Booking;
 use App\Models\BookingSeat;
 use App\Models\Cinema;
@@ -42,24 +43,24 @@ class BookingController extends Controller
     {
         $this->expirePendingHolds();
 
-        $cities = Cinema::query()
+        $cities = CatalogCache::remember('showtime-cities', fn () => Cinema::query()
             ->where('is_active', true)
             ->whereNotNull('city')
             ->where('city', '<>', '')
             ->distinct()
             ->orderBy('city')
-            ->pluck('city');
-        $formats = Format::query()
+            ->pluck('city'));
+        $formats = CatalogCache::remember('showtime-formats', fn () => Format::query()
             ->where('is_active', true)
             ->whereIn('slug', ['2d', '3d', 'imax'])
             ->orderBy('id')
-            ->get();
-        $genres = MovieGenres::options(
+            ->get());
+        $genres = CatalogCache::remember('public-genres', fn () => MovieGenres::options(
             Movie::query()
                 ->whereIn('status', ['now_showing', 'coming_soon'])
                 ->where('age_rating', '<>', 'C')
                 ->pluck('genre')
-        );
+        ));
 
         $filters = $request->validate([
             'city' => ['nullable', 'string', Rule::in($cities->all())],
@@ -587,7 +588,17 @@ class BookingController extends Controller
             'showtime.movie',
             'showtime.room.cinema',
             'bookingSeats.seat',
+            'promotion',
         ]);
+        // Voucher cá nhân còn dùng được (đổi từ điểm thành viên).
+        $myVouchers = \App\Models\Promotion::query()
+            ->where('owner_user_id', auth()->id())
+            ->where('is_active', true)
+            ->whereColumn('usage_count', '<', 'usage_limit')
+            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+            ->latest('id')
+            ->limit(5)
+            ->get();
         $concessionOrder = $booking->concessionOrders()
             ->where('status', 'pending')
             ->with('items')
@@ -609,7 +620,8 @@ class BookingController extends Controller
             'concessionProducts',
             'mockPaymentEnabled',
             'paymentGateways',
-            'holdRemainingSeconds'
+            'holdRemainingSeconds',
+            'myVouchers'
         ));
     }
 
@@ -738,7 +750,15 @@ class BookingController extends Controller
 
     private function mockPaymentEnabled(): bool
     {
-        return app()->environment(['local', 'testing']);
+        return app()->environment(['local', 'testing']) && PaymentService::mockAllowed();
+    }
+
+    public function ticketPdf(Booking $booking, \App\Services\Ticket\TicketPdfService $pdf)
+    {
+        abort_unless($booking->user_id === auth()->id(), 403);
+        abort_unless($booking->isPaid(), 404);
+
+        return $pdf->download($booking);
     }
 
     public function show(Booking $booking)

@@ -18,6 +18,10 @@ return [
     // Sau bao nhiêu phút một giao dịch pending (cổng không trả kết quả) bị coi là hết hạn.
     'pending_timeout_minutes' => (int) env('PAYMENT_PENDING_TIMEOUT_MINUTES', 30),
 
+    // Khách bỏ dở trang cổng: sau khi hết giờ giữ ghế thêm số phút này, hệ thống hỏi lại cổng
+    // và nếu cổng chưa ghi nhận thành công thì hết hạn giao dịch và trả ghế.
+    'hold_grace_minutes' => (int) env('PAYMENT_HOLD_GRACE_MINUTES', 5),
+
     'gateways' => [
         'mock' => [
             'label' => 'Cổng mô phỏng (chỉ dùng thử)',

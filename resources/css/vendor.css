@@ -1,0 +1,3 @@
+/* Thư viện giao diện được đóng gói qua Vite thay cho CDN (giảm phụ thuộc mạng ngoài). */
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.min.css';

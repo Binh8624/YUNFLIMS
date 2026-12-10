@@ -9,10 +9,12 @@ class LoyaltyPointTransaction extends Model
 {
     public const TYPE_EARN = 'earn';
     public const TYPE_REVOKE = 'revoke';
+    public const TYPE_REDEEM = 'redeem';
 
     protected $fillable = [
         'user_id',
         'booking_id',
+        'promotion_id',
         'type',
         'points',
         'balance_after',
@@ -30,6 +32,11 @@ class LoyaltyPointTransaction extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function promotion(): BelongsTo
+    {
+        return $this->belongsTo(Promotion::class);
     }
 
     public function booking(): BelongsTo

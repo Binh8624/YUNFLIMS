@@ -5,7 +5,6 @@
 @section('content')
 <div class="container-fluid py-4 px-lg-4">
     <div class="mb-4"><h1 class="h2 fw-bold mb-1">Người dùng</h1><p class="text-secondary mb-0">Quản lý quyền truy cập và trạng thái tài khoản.</p></div>
-    @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
     @can('manage-users')
     <div class="card bg-dark border-secondary mb-4">

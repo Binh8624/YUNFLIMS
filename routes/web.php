@@ -30,6 +30,7 @@ use App\Http\Controllers\Staff\ConcessionOrderController as StaffConcessionOrder
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\PosController as StaffPosController;
 use App\Http\Controllers\Staff\ReportController as StaffReportController;
+use App\Http\Controllers\Staff\ShiftController as StaffShiftController;
 use App\Http\Controllers\Staff\ScanController as StaffScanController;
 use App\Http\Controllers\Staff\ScheduleController as StaffScheduleController;
 use App\Http\Controllers\TicketVerificationController;
@@ -45,7 +46,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::get('/movies', [HomeController::class, 'movies'])->name('movies.index');
 Route::get('/movies/suggestions', [HomeController::class, 'suggestions'])
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:60,1,movies.suggestions')
     ->name('movies.suggestions');
 Route::get('/movies/{movie}', [HomeController::class, 'show'])->name('movies.show');
 
@@ -57,11 +58,11 @@ Route::get('/services/gift-cards', [ServiceController::class, 'giftCards'])->nam
 
 Route::get('/concessions', [ConcessionOrderController::class, 'index'])->name('concessions.index');
 Route::get('/concession-orders/{orderCode}/verify', [ConcessionOrderController::class, 'verify'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:30,1,concession-orders.verify')
     ->name('concession-orders.verify');
 
 Route::get('/tickets/{bookingCode}/verify', [TicketVerificationController::class, 'show'])
-    ->middleware('throttle:30,1')
+    ->middleware('throttle:30,1,tickets.verify')
     ->name('tickets.verify');
 Route::post('/tickets/{bookingCode}/check-in', [TicketVerificationController::class, 'checkIn'])
     ->middleware(['auth', 'active', 'admin', 'can:check-tickets'])
@@ -89,10 +90,10 @@ Route::view('/careers', 'pages.careers')->name('pages.careers');
 */
 
 Route::get('/payment/return/{gateway}', [PaymentCallbackController::class, 'return'])
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:60,1,payment.return')
     ->name('payment.return');
 Route::match(['get', 'post'], '/payment/webhook/{gateway}', [PaymentCallbackController::class, 'webhook'])
-    ->middleware('throttle:120,1')
+    ->middleware('throttle:120,1,payment.webhook')
     ->name('payment.webhook');
 
 /*
@@ -104,11 +105,11 @@ Route::match(['get', 'post'], '/payment/webhook/{gateway}', [PaymentCallbackCont
 Route::middleware('guest')->group(function () {
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,register.store')
         ->name('register.store');
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:login')
         ->name('login.store');
 });
 
@@ -127,57 +128,69 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
     Route::put('/profile/password', [AuthController::class, 'updatePassword'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,profile.password')
         ->name('profile.password');
 
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
+    Route::get('/membership', [\App\Http\Controllers\MembershipController::class, 'index'])->name('membership.index');
+    Route::post('/membership/redeem', [\App\Http\Controllers\MembershipController::class, 'redeem'])
+        ->middleware('throttle:5,1,membership.redeem')
+        ->name('membership.redeem');
     Route::post('/movies/{movie}/favorite', [FavoriteController::class, 'toggle'])->name('movies.favorite');
     Route::post('/movies/{movie}/reviews', [ReviewController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,movies.reviews.store')
         ->name('movies.reviews.store');
 
     // Chọn ghế và giữ ghế
     Route::get('/showtimes/{showtime}/seats', [BookingController::class, 'selectSeats'])->name('bookings.seats');
     Route::get('/showtimes/{showtime}/seats/status', [BookingController::class, 'seatStatus'])
-        ->middleware('throttle:30,1')
+        ->middleware('throttle:30,1,bookings.seats.status')
         ->name('bookings.seats.status');
     Route::post('/showtimes/{showtime}/seats/check', [BookingController::class, 'checkSeatSelection'])
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:60,1,bookings.seats.check')
         ->name('bookings.seats.check');
     Route::post('/showtimes/{showtime}/bookings', [BookingController::class, 'store'])->name('bookings.store');
 
     // Đơn đặt vé
     Route::get('/bookings', [BookingController::class, 'history'])->name('bookings.history');
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::get('/bookings/{booking}/ticket.pdf', [BookingController::class, 'ticketPdf'])
+        ->middleware('throttle:20,1,bookings.ticket-pdf')
+        ->name('bookings.ticket-pdf');
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
     Route::get('/bookings/{booking}/payment', [BookingController::class, 'payment'])->name('bookings.payment');
+    Route::post('/bookings/{booking}/promotion', [\App\Http\Controllers\BookingPromotionController::class, 'store'])
+        ->middleware('throttle:10,1,bookings.promotion.store')
+        ->name('bookings.promotion.store');
+    Route::delete('/bookings/{booking}/promotion', [\App\Http\Controllers\BookingPromotionController::class, 'destroy'])
+        ->name('bookings.promotion.destroy');
     Route::post('/bookings/{booking}/payment', [BookingController::class, 'processPayment'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,bookings.payment.process')
         ->name('bookings.payment.process');
     Route::post('/bookings/{booking}/confirmation-email', [BookingController::class, 'resendConfirmationEmail'])
-        ->middleware('throttle:3,1')
+        ->middleware('throttle:3,1,bookings.confirmation-email.resend')
         ->name('bookings.confirmation-email.resend');
 
     // Cổng thanh toán mô phỏng
     Route::get('/payment/mock/{payment}/checkout', [PaymentCallbackController::class, 'mockCheckout'])
         ->name('payment.mock.checkout');
     Route::post('/payment/mock/{payment}/simulate', [PaymentCallbackController::class, 'mockSimulate'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,payment.mock.simulate')
         ->name('payment.mock.simulate');
 
     // Bắp nước
     Route::post('/bookings/{booking}/concessions', [ConcessionOrderController::class, 'attachToBooking'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,bookings.concessions.store')
         ->name('bookings.concessions.store');
     Route::post('/concessions/orders', [ConcessionOrderController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,concession-orders.store')
         ->name('concession-orders.store');
     Route::get('/concessions/orders', [ConcessionOrderController::class, 'myOrders'])
         ->name('concession-orders.index');
     Route::get('/concessions/orders/{concessionOrder}', [ConcessionOrderController::class, 'show'])
         ->name('concession-orders.show');
     Route::post('/concessions/orders/{concessionOrder}/payment', [ConcessionOrderController::class, 'pay'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,concession-orders.pay')
         ->name('concession-orders.pay');
 
     // Lịch sử giao dịch online của khách
@@ -199,24 +212,29 @@ Route::prefix('staff')
         Route::middleware('can:sell-tickets')->group(function () {
             Route::get('/pos', [StaffPosController::class, 'index'])->name('pos.index');
             Route::get('/showtimes/{showtime}/seats', [StaffPosController::class, 'seats'])
-                ->middleware('throttle:60,1')
+                ->middleware('throttle:60,1,pos.seats')
                 ->name('pos.seats');
             Route::post('/pos', [StaffPosController::class, 'store'])
-                ->middleware('throttle:10,1')
+                ->middleware('throttle:10,1,pos.store')
                 ->name('pos.store');
             Route::get('/bookings', [StaffBookingController::class, 'index'])->name('bookings.index');
             Route::get('/bookings/{booking}', [StaffBookingController::class, 'show'])->name('bookings.show');
             Route::post('/bookings/{booking}/cancel', [StaffBookingController::class, 'cancel'])
                 ->name('bookings.cancel');
+            Route::get('/bookings/{booking}/receipt', [StaffBookingController::class, 'receipt'])
+                ->name('bookings.receipt');
+            Route::get('/bookings/{booking}/ticket.pdf', [StaffBookingController::class, 'ticketPdf'])
+                ->middleware('throttle:30,1,staff.bookings.ticket-pdf')
+                ->name('bookings.ticket-pdf');
             Route::post('/bookings/{booking}/reprint', [StaffBookingController::class, 'reprint'])
-                ->middleware('throttle:20,1')
+                ->middleware('throttle:20,1,bookings.reprint')
                 ->name('bookings.reprint');
         });
 
         Route::middleware('can:manage-concessions')->group(function () {
             Route::get('/concessions', [StaffConcessionOrderController::class, 'index'])->name('concessions.index');
             Route::post('/concessions', [StaffConcessionOrderController::class, 'store'])
-                ->middleware('throttle:10,1')
+                ->middleware('throttle:10,1,concessions.store')
                 ->name('concessions.store');
             Route::get('/concessions/{order}', [StaffConcessionOrderController::class, 'show'])->name('concessions.show');
             Route::post('/concessions/{order}/payment', [StaffConcessionOrderController::class, 'collectPayment'])
@@ -232,20 +250,32 @@ Route::prefix('staff')
         Route::middleware('can:check-tickets')->group(function () {
             Route::get('/scanner', [StaffScanController::class, 'index'])->name('scanner');
             Route::post('/scanner', [StaffScanController::class, 'scan'])
-                ->middleware('throttle:30,1')
+                ->middleware('throttle:30,1,scanner.scan')
                 ->name('scanner.scan');
         });
 
         Route::middleware('can:view-schedule')->group(function () {
             Route::get('/schedule', [StaffScheduleController::class, 'index'])->name('schedule');
             Route::get('/schedule/{showtime}/seats', [StaffScheduleController::class, 'seats'])
-                ->middleware('throttle:60,1')
+                ->middleware('throttle:60,1,schedule.seats')
                 ->name('schedule.seats');
         });
 
         Route::get('/reports', [StaffReportController::class, 'index'])
             ->middleware('can:staff-reports')
             ->name('reports');
+
+        // Ca làm việc và bàn giao tiền mặt (nhân viên thu tiền: bán vé hoặc bán đồ ăn).
+        Route::middleware('can:handle-cash')->group(function () {
+            Route::get('/shifts', [StaffShiftController::class, 'index'])->name('shifts.index');
+            Route::post('/shifts', [StaffShiftController::class, 'store'])
+                ->middleware('throttle:10,1,staff.shifts.store')
+                ->name('shifts.store');
+            Route::get('/shifts/{shift}', [StaffShiftController::class, 'show'])->name('shifts.show');
+            Route::post('/shifts/{shift}/close', [StaffShiftController::class, 'close'])
+                ->middleware('throttle:10,1,staff.shifts.close')
+                ->name('shifts.close');
+        });
     });
 
 /*
@@ -269,7 +299,7 @@ Route::prefix('admin')
                 ->name('showtimes.auto.preview');
             Route::post('/showtimes/auto', [ScheduleGeneratorController::class, 'store'])->name('showtimes.auto.store');
             Route::get('/showtimes/available-slots', [ShowtimeController::class, 'availableSlots'])
-                ->middleware('throttle:60,1')
+                ->middleware('throttle:60,1,showtimes.available-slots')
                 ->name('showtimes.available-slots');
             Route::resource('showtimes', ShowtimeController::class)->except(['show']);
 
@@ -309,6 +339,7 @@ Route::prefix('admin')
         Route::middleware('can:manage-content')->group(function () {
             Route::resource('movies', MovieController::class)->except(['show']);
             Route::resource('concession-products', ConcessionProductController::class)->except(['show', 'destroy']);
+            Route::resource('promotions', \App\Http\Controllers\Admin\PromotionController::class)->except(['show', 'destroy']);
 
             Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
             Route::delete('/reviews/{review}', [AdminReviewController::class, 'destroy'])->name('reviews.destroy');

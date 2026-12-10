@@ -12,9 +12,6 @@
         <a href="{{ route('admin.concession-products.create') }}" class="btn btn-red">Thêm sản phẩm</a>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
     @if ($errors->any())
         <div class="alert alert-danger">
             @foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach
@@ -63,7 +60,7 @@
                         <td>
                             <div class="d-flex align-items-center gap-3">
                                 @if ($product->image_path)
-                                    <img src="{{ Storage::disk('public')->url($product->image_path) }}" alt="" width="56" height="56" class="rounded object-fit-cover">
+                                    <img loading="lazy" decoding="async" src="{{ Storage::disk('public')->url($product->image_path) }}" alt="" width="56" height="56" class="rounded object-fit-cover">
                                 @else
                                     <span class="d-inline-flex align-items-center justify-content-center rounded bg-secondary" style="width:56px;height:56px" aria-hidden="true"><i class="bi bi-cup-straw"></i></span>
                                 @endif

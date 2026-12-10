@@ -12,22 +12,13 @@
         </div>
     </div>
 
-    <div class="card bg-dark text-white border-secondary mb-4 cinema-panel">
-        <div class="card-body">
-            <h4>{{ $showtime->movie->title }}</h4>
-            <p class="mb-1">
-                Rạp: {{ $showtime->room->cinema->name ?? 'YUNFLIMS' }}
-            </p>
-            <p class="mb-1">
-                Phòng: {{ $showtime->room->name }} ({{ $showtime->room->format?->name }})
-            </p>
-            <p class="mb-0">
-                Suất chiếu: {{ $showtime->starts_at->format('d/m/Y H:i') }}
-            </p>
-            <p class="mb-1">Định dạng: {{ $showtime->format?->name ?? 'Chưa thiết lập' }}</p>
-            <p class="mb-0">
-                Giá được tính theo hạng ghế, định dạng, ngày và khung giờ.
-            </p>
+    {{-- Thông tin suất chiếu gọn để sơ đồ ghế hiện ngay trong màn hình đầu, nhất là trên điện thoại. --}}
+    <div class="seat-showtime-summary cinema-panel mb-3">
+        <div class="fw-bold seat-showtime-title">{{ $showtime->movie->title }}</div>
+        <div class="small text-secondary">
+            {{ $showtime->room->cinema->name ?? 'YUNFLIMS' }} · {{ $showtime->room->name }}
+            · <span class="text-white">{{ $showtime->starts_at->format('H:i d/m/Y') }}</span>
+            · {{ $showtime->format?->name ?? $showtime->room->format?->name ?? '2D' }}
         </div>
     </div>
 
@@ -44,6 +35,18 @@
         </div>
     @endif
 
+    <div class="seat-legend-bar mb-3" aria-label="Chú thích ghế và giá">
+        @foreach (['standard' => 'Thường', 'vip' => 'VIP', 'couple' => 'Đôi'] as $seatType => $seatLabel)
+            @if ($seat = $seats->firstWhere('seat_type', $seatType))
+                <span class="seat-legend-item"><span class="seat seat-swatch {{ $seatType }}"></span>{{ $seatLabel }} <strong>{{ number_format($priceMap[$seat->id], 0, ',', '.') }} đ</strong></span>
+            @endif
+        @endforeach
+        <span class="seat-legend-item"><span class="seat seat-swatch selected"></span>Đang chọn</span>
+        <span class="seat-legend-item"><span class="seat seat-swatch held"></span>Người khác đang giữ</span>
+        <span class="seat-legend-item"><span class="seat seat-swatch booked"></span>Đã bán</span>
+        <span class="seat-legend-item"><span class="seat seat-swatch inactive"></span>Khóa / hỏng</span>
+    </div>
+
     <div class="text-center mb-4 px-3">
         <div class="seat-screen mx-auto">
             <div class="seat-screen-logo" aria-label="YUNFLIMS">
@@ -56,23 +59,6 @@
     <form method="POST"
           action="{{ route('bookings.store', $showtime) }}">
         @csrf
-
-        <div class="d-flex flex-wrap justify-content-center gap-3 mb-4 seat-legend">
-            <span><span class="badge bg-secondary">■</span> Ghế thường</span>
-            <span><span class="badge bg-warning text-dark">■</span> Ghế VIP</span>
-            <span><span class="badge bg-info text-dark">■</span> Ghế đôi</span>
-            <span><span class="badge bg-danger">■</span> Đã đặt</span>
-            <span><span class="badge bg-warning text-dark">■</span> Đang được giữ</span>
-            <span><span class="badge bg-success">■</span> Đang chọn</span>
-            <span><span class="badge bg-dark border">■</span> Khóa / hỏng</span>
-        </div>
-        <div class="d-flex flex-wrap justify-content-center gap-3 mb-4">
-            @foreach (['standard' => 'Ghế thường', 'vip' => 'Ghế VIP', 'couple' => 'Ghế đôi'] as $seatType => $seatLabel)
-                @if ($seat = $seats->firstWhere('seat_type', $seatType))
-                    <span>{{ $seatLabel }}: <strong>{{ number_format($priceMap[$seat->id], 0, ',', '.') }} đ</strong></span>
-                @endif
-            @endforeach
-        </div>
 
         <div id="seat-map" class="seat-map-scroll" aria-label="Sơ đồ ghế, có thể cuộn ngang trên màn hình nhỏ">
             <div class="seat-map">

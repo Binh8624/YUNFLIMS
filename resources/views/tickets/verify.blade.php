@@ -6,9 +6,6 @@
 <div class="container py-5">
     <div class="card bg-dark border-success text-white mx-auto" style="max-width: 640px">
         <div class="card-body p-4 text-center">
-            @if (session('success'))
-                <div class="alert alert-success mb-3">{{ session('success') }}</div>
-            @endif
 
             @if ($ticket?->ticket_status === 'used' || (! $ticket && ($booking->ticket_status ?? 'available') === 'used'))
                 <i class="bi bi-exclamation-octagon-fill text-warning display-4"></i>

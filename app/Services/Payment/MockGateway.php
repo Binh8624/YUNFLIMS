@@ -29,6 +29,18 @@ class MockGateway implements PaymentGateway
 
     public function verifyCallback(array $payload): array
     {
+        if (! PaymentService::mockAllowed()) {
+            // Lớp bảo vệ thứ hai: callback mock luôn bị coi là sai chữ ký ở production.
+            return [
+                'signature_valid' => false,
+                'status' => Payment::STATUS_PENDING,
+                'order_ref' => isset($payload['order_ref']) ? (string) $payload['order_ref'] : null,
+                'transaction_code' => null,
+                'amount' => null,
+                'message' => 'Mock gateway bị khóa ở production',
+            ];
+        }
+
         $signature = (string) ($payload['signature'] ?? '');
         $status = match ((string) ($payload['status'] ?? '')) {
             'success' => Payment::STATUS_SUCCEEDED,
