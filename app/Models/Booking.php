@@ -23,6 +23,8 @@ class Booking extends Model
         'showtime_id',
         'booking_code',
         'customer_name',
+        'promotion_id',
+        'discount_amount',
         'customer_phone',
         'pos_request_key',
         'total_amount',
@@ -46,6 +48,7 @@ class Booking extends Model
     {
         return [
             'total_amount' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'paid_at' => 'datetime',
             'hold_expires_at' => 'datetime',
             'ticket_used_at' => 'datetime',
@@ -154,6 +157,11 @@ class Booking extends Model
     public function grandTotal(): float
     {
         return round(max(0, (float) $this->total_amount + $this->concessionTotal() - (float) ($this->discount_amount ?? 0)), 2);
+    }
+
+    public function promotion(): BelongsTo
+    {
+        return $this->belongsTo(Promotion::class);
     }
 
     public function seller(): BelongsTo

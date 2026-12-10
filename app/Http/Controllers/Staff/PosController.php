@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Staff;
 
+use App\Models\Promotion;
+use App\Services\Promotion\PromotionService;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\Booking;
@@ -112,6 +114,7 @@ class PosController extends Controller
             'items' => ['sometimes', 'array', 'max:30'],
             'items.*' => ['required', 'integer', 'min:0', 'max:20'],
             'pos_request_key' => ['required', 'uuid'],
+            'promotion_code' => ['nullable', 'string', 'max:50'],
         ], [
             'seat_ids.required' => 'Vui lòng chọn ít nhất một ghế.',
             'seat_ids.max' => 'Mỗi đơn chỉ được bán tối đa 10 ghế.',
@@ -245,6 +248,11 @@ class PosController extends Controller
                         'paid_by' => $user->id,
                     ]);
                     $concessionPricing->persistItems($order, $items);
+                }
+
+                if (filled($validated['promotion_code'] ?? null)) {
+                    // Voucher tại quầy: user_id của usage là null (khách vãng lai), áp kênh POS.
+                    app(PromotionService::class)->applyToNewOrder($booking, $validated['promotion_code'], null, Promotion::CHANNEL_POS);
                 }
 
                 AdminActivityLog::create([

@@ -587,7 +587,17 @@ class BookingController extends Controller
             'showtime.movie',
             'showtime.room.cinema',
             'bookingSeats.seat',
+            'promotion',
         ]);
+        // Voucher cá nhân còn dùng được (đổi từ điểm thành viên).
+        $myVouchers = \App\Models\Promotion::query()
+            ->where('owner_user_id', auth()->id())
+            ->where('is_active', true)
+            ->whereColumn('usage_count', '<', 'usage_limit')
+            ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+            ->latest('id')
+            ->limit(5)
+            ->get();
         $concessionOrder = $booking->concessionOrders()
             ->where('status', 'pending')
             ->with('items')
@@ -609,7 +619,8 @@ class BookingController extends Controller
             'concessionProducts',
             'mockPaymentEnabled',
             'paymentGateways',
-            'holdRemainingSeconds'
+            'holdRemainingSeconds',
+            'myVouchers'
         ));
     }
 

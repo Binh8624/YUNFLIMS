@@ -179,14 +179,14 @@ class PaymentService
         });
     }
 
-    /** Tổng phải trả = tiền vé + các đơn bắp nước đang chờ thanh toán cùng vé. */
+    /** Tổng phải trả = tiền vé + các đơn bắp nước đang chờ thanh toán cùng vé − voucher. */
     public function payableAmount(Booking $booking): float
     {
         $concessions = (float) ConcessionOrder::where('booking_id', $booking->id)
             ->where('status', 'pending')
             ->sum('total_amount');
 
-        return round((float) $booking->total_amount + $concessions, 2);
+        return round(max(0, (float) $booking->total_amount + $concessions - (float) ($booking->discount_amount ?? 0)), 2);
     }
 
     private function reuse(Payment $existing, string $gatewayName, ?string $method, float $amount): Payment

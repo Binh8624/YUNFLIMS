@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\BookingSeat;
 use App\Models\ConcessionOrder;
 use App\Models\Payment;
+use App\Services\Promotion\PromotionService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -60,6 +61,7 @@ class BookingReleaser
             ]);
             $this->releaseSeats($expiredIds);
             $this->cancelPendingConcessions($expiredIds, 'Booking đã hết thời gian giữ ghế.');
+            app(PromotionService::class)->releaseForBookings($expiredIds);
 
             return count($expiredIds);
         }, 3);
@@ -77,6 +79,10 @@ class BookingReleaser
 
         $this->releaseSeats([$locked->id]);
         $this->cancelPendingConcessions([$locked->id], $concessionReason, $actorId);
+        // Đơn chưa thanh toán bị hủy / hết hạn: trả lại lượt dùng voucher.
+        if ($locked->payment_status !== 'paid' && $locked->paid_at === null) {
+            app(PromotionService::class)->releaseForBookings([$locked->id]);
+        }
     }
 
     /** @param array<int, int> $bookingIds */

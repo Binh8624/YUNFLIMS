@@ -445,6 +445,7 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="accountMenu">
                             <li><a class="dropdown-item" href="{{ route('profile') }}"><i class="bi bi-person me-2"></i>Hồ sơ cá nhân</a></li>
+                            <li><a class="dropdown-item" href="{{ route('membership.index') }}"><i class="bi bi-gem me-2"></i>Thành viên &amp; điểm</a></li>
                             <li><a class="dropdown-item" href="{{ route('favorites.index') }}"><i class="bi bi-heart me-2"></i>Phim yêu thích</a></li>
                             <li><a class="dropdown-item" href="{{ route('bookings.history') }}"><i class="bi bi-ticket-perforated me-2"></i>Lịch sử đặt vé</a></li>
                             @if (Auth::user()->isAdminStaff())
@@ -512,6 +513,7 @@
                         <span class="admin-pro-nav-label">NỘI DUNG &amp; CẤU HÌNH</span>
                         <a class="admin-pro-link {{ request()->routeIs('admin.movies.*') ? 'active' : '' }}" href="{{ route('admin.movies.index') }}"><i class="bi bi-film" aria-hidden="true"></i><span>Phim</span></a>
                         <a class="admin-pro-link {{ request()->routeIs('admin.concession-products.*') ? 'active' : '' }}" href="{{ route('admin.concession-products.index') }}"><i class="bi bi-cup-straw" aria-hidden="true"></i><span>Bắp nước</span></a>
+                        <a class="admin-pro-link {{ request()->routeIs('admin.promotions.*') ? 'active' : '' }}" href="{{ route('admin.promotions.index') }}"><i class="bi bi-ticket-perforated" aria-hidden="true"></i><span>Mã giảm giá</span></a>
                         <a class="admin-pro-link {{ request()->routeIs('admin.formats.*') ? 'active' : '' }}" href="{{ route('admin.formats.index') }}"><i class="bi bi-badge-3d" aria-hidden="true"></i><span>Định dạng</span></a>
                         <a class="admin-pro-link {{ request()->routeIs('admin.pricing.*') ? 'active' : '' }}" href="{{ route('admin.pricing.index') }}"><i class="bi bi-tags" aria-hidden="true"></i><span>Quy tắc giá</span></a>
                         <a class="admin-pro-link {{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}" href="{{ route('admin.reviews.index') }}"><i class="bi bi-star" aria-hidden="true"></i><span>Đánh giá</span></a>
@@ -527,17 +529,15 @@
                 <div class="admin-pro-sidebar-foot"><span class="admin-pro-status-dot"></span> Hệ thống quản trị</div>
             </aside>
             <div class="admin-pro-main">
-                @if (session('success'))
-                    <div class="admin-pro-notice alert alert-success" role="status">{{ session('success') }}</div>
-                @endif
+                @include('partials.flash', ['wrapperClass' => 'admin-pro-notice'])
                 @yield('content')
                 <div class="admin-pro-footer">YUNFLIMS ADMIN PRO <span>·</span> {{ date('Y') }}</div>
             </div>
         </div>
     @else
-        @if (session('success'))
+        @if (session('success') || session('warning') || session('error'))
             <div class="container mt-3">
-                <div class="alert alert-success" role="alert">{{ session('success') }}</div>
+                @include('partials.flash')
             </div>
         @endif
         @yield('content')

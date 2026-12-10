@@ -131,6 +131,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('profile.password');
 
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
+    Route::get('/membership', [\App\Http\Controllers\MembershipController::class, 'index'])->name('membership.index');
+    Route::post('/membership/redeem', [\App\Http\Controllers\MembershipController::class, 'redeem'])
+        ->middleware('throttle:5,1,membership.redeem')
+        ->name('membership.redeem');
     Route::post('/movies/{movie}/favorite', [FavoriteController::class, 'toggle'])->name('movies.favorite');
     Route::post('/movies/{movie}/reviews', [ReviewController::class, 'store'])
         ->middleware('throttle:10,1,movies.reviews.store')
@@ -151,6 +155,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/bookings/{booking}', [BookingController::class, 'show'])->name('bookings.show');
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
     Route::get('/bookings/{booking}/payment', [BookingController::class, 'payment'])->name('bookings.payment');
+    Route::post('/bookings/{booking}/promotion', [\App\Http\Controllers\BookingPromotionController::class, 'store'])
+        ->middleware('throttle:10,1,bookings.promotion.store')
+        ->name('bookings.promotion.store');
+    Route::delete('/bookings/{booking}/promotion', [\App\Http\Controllers\BookingPromotionController::class, 'destroy'])
+        ->name('bookings.promotion.destroy');
     Route::post('/bookings/{booking}/payment', [BookingController::class, 'processPayment'])
         ->middleware('throttle:10,1,bookings.payment.process')
         ->name('bookings.payment.process');
@@ -309,6 +318,7 @@ Route::prefix('admin')
         Route::middleware('can:manage-content')->group(function () {
             Route::resource('movies', MovieController::class)->except(['show']);
             Route::resource('concession-products', ConcessionProductController::class)->except(['show', 'destroy']);
+            Route::resource('promotions', \App\Http\Controllers\Admin\PromotionController::class)->except(['show', 'destroy']);
 
             Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
             Route::delete('/reviews/{review}', [AdminReviewController::class, 'destroy'])->name('reviews.destroy');

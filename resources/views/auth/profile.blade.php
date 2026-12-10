@@ -21,6 +21,7 @@
                     <nav class="nav flex-column gap-2">
                         <a href="{{ route('profile') }}" class="btn btn-red text-start">Thông tin cá nhân</a>
                         <a href="{{ route('bookings.history') }}" class="btn btn-outline-light text-start">Lịch sử đặt vé</a>
+                        <a href="{{ route('membership.index') }}" class="btn btn-outline-light text-start">Thành viên, điểm và voucher</a>
                         <a href="{{ route('favorites.index') }}" class="btn btn-outline-light text-start">Phim yêu thích</a>
                     </nav>
                 </div>

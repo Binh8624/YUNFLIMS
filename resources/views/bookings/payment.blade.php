@@ -118,6 +118,38 @@
                         @endif
                     </section>
 
+                    <section class="cinema-panel p-3 p-md-4 mb-4" aria-labelledby="promotion-heading">
+                        <h3 id="promotion-heading" class="h5 mb-3"><i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>Mã giảm giá</h3>
+                        @if ($booking->promotion)
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <span class="badge bg-success me-2">{{ $booking->promotion->code }}</span>
+                                    {{ $booking->promotion->describeDiscount() }} ·
+                                    <strong class="text-success">−{{ number_format((float) $booking->discount_amount, 0, ',', '.') }} đ</strong>
+                                </div>
+                                <form method="POST" action="{{ route('bookings.promotion.destroy', $booking) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="btn btn-sm btn-outline-light" type="submit">Gỡ mã</button>
+                                </form>
+                            </div>
+                        @else
+                            <form method="POST" action="{{ route('bookings.promotion.store', $booking) }}" class="d-flex gap-2">
+                                @csrf
+                                <label for="promotion-code" class="visually-hidden">Mã giảm giá</label>
+                                <input id="promotion-code" name="promotion_code" class="form-control text-uppercase" maxlength="50" placeholder="Nhập mã giảm giá" value="{{ old('promotion_code') }}" autocomplete="off">
+                                <button class="btn btn-outline-warning text-nowrap" type="submit">Áp dụng</button>
+                            </form>
+                            @if ($myVouchers->isNotEmpty())
+                                <div class="small text-secondary mt-2">Voucher của bạn:
+                                    @foreach ($myVouchers as $voucher)
+                                        <button type="button" class="btn btn-sm btn-outline-secondary ms-1 mt-1" onclick="document.getElementById('promotion-code').value = {{ \Illuminate\Support\Js::from($voucher->code) }}">{{ $voucher->code }} · {{ $voucher->describeDiscount() }}</button>
+                                    @endforeach
+                                </div>
+                            @endif
+                        @endif
+                    </section>
+
                     @if ($paymentGateways !== [])
                         <section class="mb-4" aria-labelledby="payment-gateway-title">
                             <h2 id="payment-gateway-title" class="h6 text-uppercase text-secondary mb-3">Chọn phương thức thanh toán</h2>
@@ -162,8 +194,12 @@
                             <p class="mb-1">{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</p>
                             <p class="mb-1 text-secondary">Tiền đồ ăn</p>
                             <p class="mb-1">{{ number_format($concessionTotal, 0, ',', '.') }} đ</p>
-                            <p class="mb-1 text-secondary">Tổng thanh toán mô phỏng</p>
-                            <h3 class="text-warning mb-0">{{ number_format((float) $booking->total_amount + $concessionTotal, 0, ',', '.') }} đ</h3>
+                            @if ((float) $booking->discount_amount > 0)
+                                <p class="mb-1 text-secondary">Giảm giá ({{ $booking->promotion?->code }})</p>
+                                <p class="mb-1 text-success">−{{ number_format((float) $booking->discount_amount, 0, ',', '.') }} đ</p>
+                            @endif
+                            <p class="mb-1 text-secondary">Tổng thanh toán</p>
+                            <h3 class="text-warning mb-0">{{ number_format(max(0, (float) $booking->total_amount + $concessionTotal - (float) $booking->discount_amount), 0, ',', '.') }} đ</h3>
                         </div>
 
                         <form method="POST" action="{{ route('bookings.cancel', $booking) }}" onsubmit="return confirm('Hủy đơn đặt vé và giải phóng ghế đang giữ?')">
