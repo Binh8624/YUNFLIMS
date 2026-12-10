@@ -19,7 +19,14 @@ class MovieDetailTest extends TestCase
 
     public function test_active_movie_detail_renders_schedule_and_reviews(): void
     {
-        $movie = Movie::where('status', 'now_showing')->firstOrFail();
+        $movie = Movie::create([
+            'title' => 'Detail movie '.Str::random(8),
+            'genre' => 'Drama',
+            'duration' => 100,
+            'status' => 'now_showing',
+            'age_rating' => 'P',
+            'format_id' => Format::where('slug', '2d')->firstOrFail()->id,
+        ]);
 
         $this->get(route('movies.show', $movie))
             ->assertOk()
@@ -91,7 +98,7 @@ class MovieDetailTest extends TestCase
                 'genre' => $movie->genre,
                 'duration' => $movie->duration,
                 'status' => $movie->status,
-                'format_id' => $format->id,
+                'format_ids' => [$format->id],
                 'age_rating' => 'T13',
                 'age_rating_verified' => '1',
                 'is_featured' => '1',

@@ -64,7 +64,7 @@ class MovieController extends Controller
         $validated['is_featured'] = $request->boolean('is_featured');
         $validated['is_dubbed'] = $request->boolean('is_dubbed');
         $validated['format_id'] = $formatIds[0];
-        $validated['slug'] = $this->uniqueSlug($validated['slug'] ?: $validated['title']);
+        $validated['slug'] = $this->uniqueSlug(($validated['slug'] ?? null) ?: $validated['title']);
 
         unset($validated['format_ids'], $validated['gallery_urls']);
 
@@ -102,7 +102,7 @@ class MovieController extends Controller
         $validated['format_id'] = $formatIds[0];
 
         $validated['slug'] = $this->uniqueSlug(
-            $validated['slug'] ?: $validated['title'],
+            ($validated['slug'] ?? null) ?: $validated['title'],
             $movie->id
         );
 

@@ -7,6 +7,8 @@ use App\Models\Cinema;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
@@ -49,6 +51,40 @@ class UserController extends Controller
         return view('admin.users.show', compact('user', 'bookings', 'cinemas'));
     }
 
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'confirmed', Password::defaults()],
+            'role' => ['required', Rule::in(User::STAFF_ROLES)],
+            'cinema_id' => ['nullable', 'integer', 'exists:cinemas,id'],
+        ]);
+
+        $worksAtCinema = in_array($data['role'], User::BRANCH_ROLES, true);
+        if ($worksAtCinema && empty($data['cinema_id'])) {
+            throw ValidationException::withMessages([
+                'cinema_id' => 'Vai trò làm việc tại chi nhánh bắt buộc chọn rạp.',
+            ]);
+        }
+
+        DB::transaction(function () use ($data, $worksAtCinema) {
+            $user = new User;
+            $user->name = $data['name'];
+            $user->email = strtolower(trim($data['email']));
+            $user->password = $data['password'];
+            $user->role = $data['role'];
+            $user->is_active = true;
+            $user->save();
+
+            if ($worksAtCinema) {
+                $user->cinemas()->sync([(int) $data['cinema_id']]);
+            }
+        });
+
+        return back()->with('success', 'Đã tạo tài khoản nhân viên.');
+    }
+
     public function updateRole(Request $request, User $user)
     {
         $data = $request->validate([
@@ -69,17 +105,11 @@ class UserController extends Controller
             $normalizedCurrentRole = User::normalizeRole($lockedUser->role);
 
             if (
-                in_array($normalizedCurrentRole, [User::ROLE_SUPER_ADMIN, User::ROLE_BRANCH_MANAGER, User::ROLE_TICKET_SELLER, User::ROLE_TICKET_CHECKER, User::ROLE_CONTENT_STAFF], true)
+                in_array($normalizedCurrentRole, User::STAFF_ROLES, true)
                 && $lockedUser->is_active
                 && $role !== User::ROLE_SUPER_ADMIN
-                && User::whereIn('role', [
-                    User::ROLE_SUPER_ADMIN,
-                    User::ROLE_BRANCH_MANAGER,
-                    User::ROLE_TICKET_SELLER,
-                    User::ROLE_TICKET_CHECKER,
-                    User::ROLE_CONTENT_STAFF,
-                    User::ROLE_ADMIN,
-                ])->where('is_active', true)->lockForUpdate()->count() <= 1
+                && User::whereIn('role', [...User::STAFF_ROLES, User::ROLE_ADMIN])
+                    ->where('is_active', true)->lockForUpdate()->count() <= 1
             ) {
                 throw ValidationException::withMessages([
                     'role' => 'Không thể hạ quyền quản trị cuối cùng đang hoạt động.',
@@ -88,11 +118,7 @@ class UserController extends Controller
 
             $lockedUser->update(['role' => $role]);
 
-            if (! in_array($role, [
-                User::ROLE_BRANCH_MANAGER,
-                User::ROLE_TICKET_SELLER,
-                User::ROLE_TICKET_CHECKER,
-            ], true)) {
+            if (! in_array($role, User::BRANCH_ROLES, true)) {
                 $lockedUser->cinemas()->sync([]);
             }
         });
@@ -103,11 +129,7 @@ class UserController extends Controller
     public function updateCinemas(Request $request, User $user)
     {
         $role = User::normalizeRole($user->role);
-        if (! in_array($role, [
-            User::ROLE_BRANCH_MANAGER,
-            User::ROLE_TICKET_SELLER,
-            User::ROLE_TICKET_CHECKER,
-        ], true)) {
+        if (! in_array($role, User::BRANCH_ROLES, true)) {
             throw ValidationException::withMessages([
                 'cinemas' => 'Chỉ có thể phân công rạp cho quản lý chi nhánh, nhân viên bán vé hoặc nhân viên soát vé.',
             ]);
@@ -145,15 +167,8 @@ class UserController extends Controller
 
             $normalizedRole = User::normalizeRole($lockedUser->role);
 
-            if (in_array($normalizedRole, [User::ROLE_SUPER_ADMIN, User::ROLE_BRANCH_MANAGER, User::ROLE_TICKET_SELLER, User::ROLE_TICKET_CHECKER, User::ROLE_CONTENT_STAFF], true) && $lockedUser->is_active) {
-                $activeAdmins = User::whereIn('role', [
-                    User::ROLE_SUPER_ADMIN,
-                    User::ROLE_BRANCH_MANAGER,
-                    User::ROLE_TICKET_SELLER,
-                    User::ROLE_TICKET_CHECKER,
-                    User::ROLE_CONTENT_STAFF,
-                    User::ROLE_ADMIN,
-                ])
+            if (in_array($normalizedRole, User::STAFF_ROLES, true) && $lockedUser->is_active) {
+                $activeAdmins = User::whereIn('role', [...User::STAFF_ROLES, User::ROLE_ADMIN])
                     ->where('is_active', true)
                     ->lockForUpdate()
                     ->count();

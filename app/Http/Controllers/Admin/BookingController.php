@@ -4,10 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\Showtime;
+use App\Services\Booking\BookingCancellationService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
@@ -23,7 +21,12 @@ class BookingController extends Controller
                 $search = trim($request->string('search')->toString());
                 $query->where(function ($query) use ($search) {
                     $query->where('booking_code', 'like', "%{$search}%")
-                        ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"));
+                        ->orWhere('customer_name', 'like', "%{$search}%")
+                        ->orWhere('customer_phone', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($user) => $user
+                            ->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%"));
                 });
             })
             ->latest()
@@ -47,39 +50,24 @@ class BookingController extends Controller
         return view('admin.bookings.show', compact('booking'));
     }
 
-    public function cancel(Booking $booking)
+    public function cancel(Request $request, Booking $booking, BookingCancellationService $cancellation)
     {
-        DB::transaction(function () use ($booking) {
-            $candidate = Booking::query()->whereKey($booking->id)->firstOrFail();
-            $this->assertBookingScope($candidate, request()->user());
-            Showtime::whereKey($booking->showtime_id)->lockForUpdate()->firstOrFail();
-            $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+        $this->assertBookingScope($booking, $request->user());
 
-            if ($lockedBooking->status !== 'pending' || $lockedBooking->payment_status === 'paid') {
-                throw ValidationException::withMessages([
-                    'booking' => 'Chỉ có thể hủy đơn đang chờ thanh toán. Đơn đã thanh toán cần quy trình hoàn tiền riêng.',
-                ]);
-            }
+        $data = $request->validate([
+            'reason' => [$booking->isPaid() ? 'required' : 'nullable', 'string', 'max:500'],
+        ], [
+            'reason.required' => 'Vui lòng nhập lý do hủy để hoàn tiền cho đơn đã thanh toán.',
+        ]);
 
-            $lockedBooking->update([
-                'status' => 'cancelled',
-                'payment_status' => 'cancelled',
-                'ticket_status' => 'cancelled',
-            ]);
-            $booking->bookingSeats()->update(['ticket_status' => 'cancelled']);
-            \App\Models\ConcessionOrder::query()
-                ->where('booking_id', $lockedBooking->id)
-                ->where('status', 'pending')
-                ->update([
-                    'status' => 'cancelled',
-                    'fulfillment_status' => 'cancelled',
-                    'cancelled_by' => request()->user()->id,
-                    'cancelled_at' => now(),
-                    'cancellation_reason' => 'Booking bị hủy bởi quản trị viên.',
-                ]);
-        });
+        $outcome = $cancellation->cancel($booking, $request->user(), $data['reason'] ?? 'Hủy bởi quản trị viên.');
 
-        return redirect()->route('admin.bookings.show', $booking)->with('success', 'Đơn đặt vé đã được hủy.');
+        return redirect()->route('admin.bookings.show', $booking)->with(
+            'success',
+            $outcome === BookingCancellationService::OUTCOME_REFUNDED
+                ? 'Đã hủy vé và hoàn tiền cho khách.'
+                : 'Đơn đặt vé đã được hủy.'
+        );
     }
 
     private function assertBookingScope(Booking $booking, $user): void

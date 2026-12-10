@@ -19,6 +19,7 @@ class BookingSeat extends Model
         'ticket_status',
         'ticket_used_at',
         'checked_in_by',
+        'released_at',
     ];
 
     protected function casts(): array
@@ -26,7 +27,17 @@ class BookingSeat extends Model
         return [
             'price' => 'decimal:2',
             'ticket_used_at' => 'datetime',
+            'released_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Mỗi ghế đã đặt là một vé riêng, luôn cần mã vé để in QR / soát vé.
+        static::creating(function (BookingSeat $bookingSeat) {
+            $bookingSeat->ticket_code ??= self::generateTicketCode();
+            $bookingSeat->ticket_status ??= 'available';
+        });
     }
 
     public static function generateTicketCode(): string

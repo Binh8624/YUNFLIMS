@@ -43,9 +43,9 @@ class ShowtimeController extends Controller
             'room.formats',
             'format',
         ])
-            ->when(! $request->user()->canManageCinema(null), fn ($query) => $query->whereHas(
+            ->when(! $request->user()->managesAllCinemas(), fn ($query) => $query->whereHas(
                 'room',
-                fn ($room) => $room->where('cinema_id', $request->user()->cinema_id)
+                fn ($room) => $room->whereIn('cinema_id', $request->user()->assignedCinemaIds())
             ))
             ->when(! empty($filters['search']), function ($query) use ($filters) {
                 $search = trim($filters['search']);
@@ -73,16 +73,16 @@ class ShowtimeController extends Controller
 
         $cinemas = Cinema::query()
             ->when(
-                ! $request->user()->canManageCinema(null),
-                fn ($query) => $query->whereKey($request->user()->cinema_id)
+                ! $request->user()->managesAllCinemas(),
+                fn ($query) => $query->whereKey($request->user()->assignedCinemaIds())
             )
             ->orderBy('name')
             ->get(['id', 'name']);
 
         $rooms = Room::with(['cinema', 'formats'])
             ->when(
-                ! $request->user()->canManageCinema(null),
-                fn ($query) => $query->where('cinema_id', $request->user()->cinema_id)
+                ! $request->user()->managesAllCinemas(),
+                fn ($query) => $query->whereIn('cinema_id', $request->user()->assignedCinemaIds())
             )
             ->orderBy('name')
             ->get();
@@ -98,7 +98,6 @@ class ShowtimeController extends Controller
 
     public function create()
     {
-        $cinemaId = request()->user()->cinema_id;
         $movies = Movie::with(['format', 'formats'])
             ->where('status', '!=', 'inactive')
             ->orderBy('title')
@@ -107,7 +106,7 @@ class ShowtimeController extends Controller
         $rooms = Room::with(['cinema', 'format', 'formats'])
             ->where('is_active', true)
             ->whereHas('cinema', fn ($query) => $query->where('is_active', true))
-            ->when(! request()->user()->canManageCinema(null), fn ($query) => $query->where('cinema_id', $cinemaId))
+            ->when(! request()->user()->managesAllCinemas(), fn ($query) => $query->whereIn('cinema_id', request()->user()->assignedCinemaIds()))
             ->orderBy('name')
             ->get();
 
@@ -208,8 +207,8 @@ class ShowtimeController extends Controller
 
         $rooms = Room::with(['cinema', 'format', 'formats'])
             ->when(
-                ! request()->user()->canManageCinema(null),
-                fn ($query) => $query->where('cinema_id', request()->user()->cinema_id)
+                ! request()->user()->managesAllCinemas(),
+                fn ($query) => $query->whereIn('cinema_id', request()->user()->assignedCinemaIds())
             )
             ->orderBy('name')
             ->get();

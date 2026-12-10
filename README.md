@@ -60,7 +60,7 @@ Website đặt vé xem phim Laravel 12 sử dụng Blade và Bootstrap. Hệ th�
 - Dashboard admin, CRUD và tìm kiếm/phân trang cho phim, rạp, phòng, ghế, suất chiếu, định dạng, quy tắc giá, đánh giá, đơn vé, thanh toán và người dùng; lịch chiếu có thể lọc theo phim, ngày, rạp và phòng
 - Tạo lịch hàng loạt có xem trước; giữ cách chọn phòng thủ công hoặc tự động phân bổ phòng. Có thêm chế độ lấp lịch liên tiếp cho một ngày/phòng theo thời lượng phim, khoảng nghỉ và giờ hoạt động cấu hình; lịch được kiểm tra xung đột và tính lại trong transaction trước khi lưu
 - Lệnh `showtimes:generate-test` tạo lịch thử nghiệm best-effort trong 7 ngày, chỉ dùng rạp/phòng đang hoạt động có định dạng tương thích; lệnh giữ nguyên lịch cũ, tránh trùng lặp, ghi log các lần bỏ qua và từ chối chạy trên production
-- Mỗi phim và phòng có một định dạng cố định: 2D, 3D hoặc IMAX; lịch chiếu và đặt vé chỉ chấp nhận định dạng trùng khớp
+- Phim và phòng có thể hỗ trợ nhiều định dạng (2D, 3D, IMAX; bảng `movie_format`, `room_format`, cột `format_id` là định dạng chính); lịch chiếu và đặt vé chỉ chấp nhận định dạng mà cả phim và phòng cùng hỗ trợ
 - Phim nổi bật lấy từ đặt vé đã xác nhận/đánh giá thực tế; khi chưa có thống kê, quản trị viên có thể chọn phim nổi bật trong form phim. Không tự tạo chỉ số phổ biến.
 - Phân loại tuổi P/K/T13/T16/T18/C chỉ hiển thị mã sau khi quản trị viên xác nhận; dữ liệu cũ được gắn cờ cần xác minh, không tự suy đoán từ tên hoặc thể loại. C bị loại khỏi danh mục và luồng đặt vé công khai.
 - Thể loại nhiều nhãn được tách thành các thể loại ngắn từ dữ liệu hiện có để hiển thị/lọc; chuỗi thể loại gốc trong database được giữ nguyên.
@@ -98,7 +98,7 @@ Lệnh yêu cầu xác nhận, tạo lịch trong 7 ngày từ phim `now_showing
 ## Cấu hình vận hành lịch và giữ ghế
 
 - Giờ mở/đóng dùng chung được cấu hình qua `CINEMA_OPENING_TIME` và `CINEMA_CLOSING_TIME` trong `.env` (mặc định `08:00`–`23:00`, múi giờ `Asia/Ho_Chi_Minh`). Chế độ tạo lịch liên tiếp không tạo suất kết thúc sau giờ đóng cửa.
-- Thời hạn giữ ghế hiện là 5 phút. Để tự động đánh dấu booking hết hạn mỗi phút ở môi trường phát triển, chạy `php artisan schedule:work`. Production cần cài cron chạy `php artisan schedule:run` mỗi phút; các request đặt vé cũng kiểm tra và giải phóng ghế hết hạn ngay.
+- Thời hạn giữ ghế hiện là 5 phút. Scheduler chạy `payments:reconcile` mỗi phút để đối soát giao dịch đang chờ và trả ghế của booking hết hạn; ở môi trường phát triển chạy `php artisan schedule:work`. Production cần cài cron chạy `php artisan schedule:run` mỗi phút; các request đặt vé cũng kiểm tra và giải phóng ghế hết hạn ngay.
 
 ## Đồ ăn, thức uống và combo
 
@@ -111,21 +111,34 @@ Lệnh yêu cầu xác nhận, tạo lịch trong 7 ngày từ phim `now_showing
 - Email xác nhận dùng Laravel Mail/Queue. Cấu hình mail hiện có trong `.env`; nếu dùng queue bất đồng bộ, chạy worker bằng `php artisan queue:work`. Scheduler hết hạn booking cũng hủy các đơn đồ ăn còn chờ gắn với booking đó.
 - POS cần nhân viên thuộc role phù hợp và được Super Admin phân công ít nhất một rạp. Sau khi xác minh migration status/schema và có backup, áp dụng các migration còn thiếu bằng `php artisan migrate`; chưa chạy lệnh này trên database thật trong phiên làm việc hiện tại.
 
-## Kiểm thử đã chạy
+## Kiểm thử
 
-Kiểm tra cục bộ:
+Bộ test chỉ chạy trên database MySQL/MariaDB riêng tên `yunflims_test` (`tests/TestCase.php` từ chối mọi database khác và từ chối chạy nếu database test đã có dữ liệu). Test dùng `DatabaseTransactions`, nên phải migrate database test trước:
 
 ```bash
-php artisan route:list
-php artisan migrate:status
-php artisan test --compact
+mysql -u root -e "CREATE DATABASE yunflims_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+DB_DATABASE=yunflims_test php artisan migrate --force
+npm ci && npm run build   # các view dùng @vite, thiếu manifest thì test giao diện lỗi 500
+php artisan test
 ```
+
+`tests/Feature/MergeRegressionTest.php` giữ các lỗi đã gặp sau lần merge `a956e06` (ghế bị khóa sau khi hết hạn giữ, phim nhiều định dạng không đặt được, route bị mất…) để không tái diễn.
 
 `endroid/qr-code` tạo QR tiêu chuẩn ở định dạng SVG. Composer cần cài dependencies theo `composer.lock`.
 
+## Cấu trúc nghiệp vụ đặt vé
+
+- `app/Services/Booking/BookingReleaser.php`: nơi duy nhất trả ghế (đặt `booking_seats.released_at`, unique index `booking_seats_active_unique` dựa vào cột này), hủy đơn hết hạn giữ ghế và đơn bắp nước chưa trả tiền.
+- `app/Services/Booking/BookingCancellationService.php`: khách / nhân viên / quản trị hủy đơn; đơn chờ thanh toán thì trả ghế, đơn đã thanh toán thì hoàn tiền qua cổng (`RefundService`).
+- `app/Services/Booking/BookingConfirmationService.php`: xác nhận đơn đã thanh toán (mô phỏng hoặc callback cổng), chốt đơn bắp nước, cộng điểm và gửi email.
+- `app/Services/Booking/SeatOccupancy.php`: trạng thái ghế (đã bán / đang giữ) của một suất chiếu, dùng chung cho website và POS.
+- `app/Services/LoyaltyService.php`: cộng / thu hồi điểm, luôn ghi sổ `loyalty_point_transactions`.
+- `app/Services/Payment/*`: cổng thanh toán (mock, VNPay), webhook có chữ ký, đối soát (`php artisan payments:reconcile`, chạy mỗi phút qua scheduler) và hoàn tiền.
+
 ## Lưu ý triển khai production
 
-- Thanh toán hiện chỉ là mô phỏng. Trước khi nhận thanh toán thật, tích hợp cổng thanh toán, xác minh chữ ký callback/webhook, idempotency, hoàn tiền và đối soát; không dùng lựa chọn mô phỏng trong production.
+- Cổng VNPay chỉ bật khi đặt `VNPAY_ENABLED=true` cùng `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET`. Tắt cổng mô phỏng ở production bằng `PAYMENT_MOCK_ENABLED=false`; nút "Thanh toán mô phỏng" tức thì chỉ hoạt động khi `APP_ENV` là `local` hoặc `testing`.
+- Webhook `payment/webhook/*` được miễn CSRF vì cổng gọi từ máy chủ; tính hợp lệ được kiểm tra bằng chữ ký.
 - Cấu hình mail và SMTP nếu muốn gửi email xác nhận.
 - Xem xét chính sách QR xác minh công khai, HTTPS, URL ứng dụng, cookie/session bảo mật, rate limit và logging trước khi triển khai.
 - Cấu hình `APP_ENV=production`, `APP_DEBUG=false`, mail, cache, queue và URL ứng dụng; chạy `php artisan optimize` sau khi cấu hình.

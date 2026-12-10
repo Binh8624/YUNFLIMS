@@ -3,19 +3,23 @@
 namespace App\Services\Payment;
 
 use App\Models\Booking;
-use App\Models\BookingSeat;
-use App\Models\LoyaltyPointTransaction;
+use App\Models\ConcessionOrder;
 use App\Models\Payment;
 use App\Models\PaymentRefund;
 use App\Models\User;
+use App\Services\Booking\BookingReleaser;
+use App\Services\LoyaltyService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class RefundService
 {
-    public function __construct(private PaymentService $payments)
-    {
+    public function __construct(
+        private PaymentService $payments,
+        private BookingReleaser $releaser,
+        private LoyaltyService $loyalty,
+    ) {
     }
 
     public function request(Booking $booking, User $requester, ?string $reason = null): PaymentRefund
@@ -37,9 +41,21 @@ class RefundService
                 ]);
             }
 
-            if ($lockedBooking->ticket_used_at !== null || (int) $lockedBooking->checkin_count > 0) {
+            $hasUsedTicket = $lockedBooking->ticket_used_at !== null
+                || (int) $lockedBooking->checkin_count > 0
+                || $lockedBooking->bookingSeats()->where('ticket_status', 'used')->exists();
+            if ($hasUsedTicket) {
                 throw ValidationException::withMessages([
                     'booking' => 'Vé đã check-in, không thể hủy hoặc hoàn tiền.',
+                ]);
+            }
+
+            $concessionCollected = ConcessionOrder::where('booking_id', $lockedBooking->id)
+                ->where('fulfillment_status', 'completed')
+                ->exists();
+            if ($concessionCollected) {
+                throw ValidationException::withMessages([
+                    'booking' => 'Đơn bắp nước đi kèm đã được nhận, không thể hoàn tiền tự động.',
                 ]);
             }
 
@@ -99,20 +115,14 @@ class RefundService
                 'status' => Payment::STATUS_REFUNDED,
                 'refunded_at' => now(),
             ]);
-            $lockedBooking->update([
-                'status' => 'cancelled',
+            $this->releaser->releaseLocked($lockedBooking, [
                 'payment_status' => 'refunded',
-                'ticket_status' => 'cancelled',
                 'cancelled_at' => now(),
                 'cancelled_by' => $requester->id,
                 'cancel_reason' => $reason,
-            ]);
-            BookingSeat::where('booking_id', $lockedBooking->id)
-                ->whereNull('released_at')
-                ->update(['released_at' => now()]);
-
-            $this->restockConcessionOrder($lockedBooking);
-            $this->revokeLoyalty($lockedBooking);
+            ], 'Đơn vé đã được hoàn tiền.', $requester->id);
+            $this->cancelPaidConcessions($lockedBooking, $requester, $reason);
+            $this->loyalty->revokeForBooking($lockedBooking);
 
             return $refund;
         });
@@ -120,75 +130,17 @@ class RefundService
 
 
 
-    private function restockConcessionOrder(Booking $booking): void
+    /** Đơn bắp nước đã trả cùng vé được hoàn cùng giao dịch, nên hủy theo. */
+    private function cancelPaidConcessions(Booking $booking, User $requester, ?string $reason): void
     {
-        $concessionOrder = \App\Models\ConcessionOrder::where('booking_id', $booking->id)
-            ->lockForUpdate()
-            ->first();
-
-        if (! $concessionOrder || $concessionOrder->status === 'cancelled') {
-            return;
-        }
-
-        $concessionOrder->load('items');
-        $quantities = $concessionOrder->items
-            ->filter(fn ($item) => $item->concession_product_id !== null)
-            ->groupBy('concession_product_id')
-            ->map(fn ($group) => (int) $group->sum('quantity'));
-
-        if ($quantities->isNotEmpty()) {
-            $products = \App\Models\ConcessionProduct::query()
-                ->whereIn('id', $quantities->keys())
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
-
-            foreach ($quantities as $productId => $quantity) {
-                $product = $products->get($productId);
-                if ($product && $quantity > 0) {
-                    $product->increment('stock_quantity', $quantity);
-                }
-            }
-        }
-
-        $concessionOrder->update([
-            'status' => 'cancelled',
-            'payment_status' => 'refunded',
-        ]);
-    }
-    private function revokeLoyalty(Booking $booking): void
-    {
-        if (LoyaltyPointTransaction::where('booking_id', $booking->id)
-            ->where('type', LoyaltyPointTransaction::TYPE_REVOKE)
-            ->exists()) {
-            return;
-        }
-
-        $earn = LoyaltyPointTransaction::where('booking_id', $booking->id)
-            ->where('type', LoyaltyPointTransaction::TYPE_EARN)
-            ->first();
-        $points = $earn?->points ?? (int) $booking->points_earned;
-        if ($points <= 0) {
-            return;
-        }
-
-        $user = User::whereKey($booking->user_id)->lockForUpdate()->first();
-        if (! $user) {
-            return;
-        }
-
-        $user->loyalty_points = ($user->loyalty_points ?? 0) - $points;
-        $user->member_tier = User::resolveMemberTier($user->loyalty_points);
-        $user->save();
-
-        LoyaltyPointTransaction::create([
-            'user_id' => $user->id,
-            'booking_id' => $booking->id,
-            'type' => LoyaltyPointTransaction::TYPE_REVOKE,
-            'points' => $points,
-            'balance_after' => $user->loyalty_points,
-            'note' => 'Thu hồi điểm do hoàn tiền đơn ' . $booking->booking_code,
-        ]);
+        ConcessionOrder::where('booking_id', $booking->id)
+            ->where('status', 'paid')
+            ->update([
+                'status' => 'cancelled',
+                'fulfillment_status' => 'cancelled',
+                'cancelled_by' => $requester->id,
+                'cancelled_at' => now(),
+                'cancellation_reason' => $reason ?: 'Đơn vé đã được hoàn tiền.',
+            ]);
     }
 }

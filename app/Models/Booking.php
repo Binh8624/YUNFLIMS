@@ -2,15 +2,20 @@
 
 namespace App\Models;
 
+use App\Services\Booking\BookingReleaser;
+use Endroid\QrCode\Builder\Builder;
+use Endroid\QrCode\Writer\SvgWriter;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
-use Endroid\QrCode\Builder\Builder;
-use Endroid\QrCode\Writer\SvgWriter;
 
 class Booking extends Model
 {
+    /** Số đơn giữ ghế (chưa thanh toán) tối đa mà một khách được giữ cùng lúc. */
+    public const MAX_ACTIVE_HOLDS_PER_USER = 3;
+
     protected $fillable = [
         'user_id',
         'sold_by',
@@ -31,6 +36,10 @@ class Booking extends Model
         'ticket_status',
         'ticket_used_at',
         'checkin_count',
+        'cancelled_at',
+        'cancelled_by',
+        'cancel_reason',
+        'points_earned',
     ];
 
     protected function casts(): array
@@ -40,6 +49,8 @@ class Booking extends Model
             'paid_at' => 'datetime',
             'hold_expires_at' => 'datetime',
             'ticket_used_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+            'points_earned' => 'integer',
         ];
     }
 
@@ -61,6 +72,45 @@ class Booking extends Model
             ->margin(10)
             ->build()
             ->getString();
+    }
+
+    /**
+     * Hủy mọi đơn giữ ghế đã hết hạn (trừ đơn đang chờ cổng thanh toán trả kết quả).
+     */
+    public static function releaseExpiredHolds(): int
+    {
+        return app(BookingReleaser::class)->releaseExpiredHolds();
+    }
+
+    /** Đơn đang chiếm ghế: đã xác nhận, hoặc đang giữ ghế và chưa hết hạn. */
+    public function scopeOccupyingSeats(EloquentBuilder $query): EloquentBuilder
+    {
+        return $query->where(function (EloquentBuilder $query) {
+            $query->where('status', 'confirmed')
+                ->orWhere(function (EloquentBuilder $query) {
+                    $query->where('status', 'pending')
+                        ->whereNotNull('hold_expires_at')
+                        ->where('hold_expires_at', '>', now());
+                });
+        });
+    }
+
+    /** Đơn đang giữ ghế còn hạn của một khách. */
+    public function scopeActiveHolds(EloquentBuilder $query): EloquentBuilder
+    {
+        return $query->where('status', 'pending')
+            ->whereNotNull('hold_expires_at')
+            ->where('hold_expires_at', '>', now());
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->status === 'confirmed' && $this->payment_status === 'paid';
+    }
+
+    public function holdHasExpired(): bool
+    {
+        return ! $this->hold_expires_at || $this->hold_expires_at->lte(now());
     }
 
     public function user(): BelongsTo
@@ -91,5 +141,20 @@ class Booking extends Model
     public function checker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'checked_in_by');
+    }
+
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(PaymentRefund::class);
     }
 }

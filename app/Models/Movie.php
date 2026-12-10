@@ -79,6 +79,40 @@ class Movie extends Model
         return $this->belongsTo(Format::class);
     }
 
+    /**
+     * Dùng bên trong whereHas từ bảng showtimes: chỉ giữ bản ghi hỗ trợ định dạng của suất chiếu.
+     */
+    public function scopeSupportsShowtimeFormat(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->where(fn ($query) => $query
+            ->whereColumn('movies.format_id', 'showtimes.format_id')
+            ->orWhereExists(fn ($pivot) => $pivot
+                ->selectRaw('1')
+                ->from('movie_format')
+                ->whereColumn('movie_format.movie_id', 'movies.id')
+                ->whereColumn('movie_format.format_id', 'showtimes.format_id')));
+    }
+
+    /**
+     * Mọi định dạng phim hỗ trợ: danh sách nhiều định dạng (bảng pivot) cộng với
+     * định dạng chính format_id (dữ liệu cũ có thể chỉ có cột này).
+     *
+     * @return array<int, int>
+     */
+    public function supportedFormatIds(): array
+    {
+        $ids = $this->relationLoaded('formats')
+            ? $this->formats->pluck('id')
+            : $this->formats()->pluck('formats.id');
+
+        return $ids->push($this->format_id)
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);

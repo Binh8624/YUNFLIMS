@@ -7,8 +7,45 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Một nhánh cũ từng tạo các bảng bắp nước với schema khác (slug, stock_quantity,
+     * concession_product_id...). Code hiện tại dùng schema bên dưới, nên nếu gặp bảng
+     * cũ còn rỗng thì xóa đi để tạo lại; nếu bảng cũ đã có dữ liệu thì dừng lại để
+     * không làm mất dữ liệu.
+     */
+    private function dropEmptyLegacyTables(): void
+    {
+        $legacyMarkers = [
+            'concession_order_items' => 'concession_product_id',
+            'concession_orders' => 'subtotal',
+            'concession_products' => 'slug',
+        ];
+
+        foreach ($legacyMarkers as $table => $legacyColumn) {
+            if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $legacyColumn)) {
+                continue;
+            }
+
+            if (DB::table($table)->exists()) {
+                throw new RuntimeException(
+                    "Bảng {$table} đang dùng schema cũ và đã có dữ liệu. Hãy chuyển dữ liệu thủ công trước khi migrate."
+                );
+            }
+        }
+
+        Schema::disableForeignKeyConstraints();
+        foreach ($legacyMarkers as $table => $legacyColumn) {
+            if (Schema::hasTable($table) && Schema::hasColumn($table, $legacyColumn)) {
+                Schema::drop($table);
+            }
+        }
+        Schema::enableForeignKeyConstraints();
+    }
+
     public function up(): void
     {
+        $this->dropEmptyLegacyTables();
+
         Schema::create('concession_products', function (Blueprint $table) {
             $table->id();
             $table->string('name', 150);

@@ -5,11 +5,8 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\Booking;
-use App\Models\ConcessionOrder;
-use App\Models\Showtime;
+use App\Services\Booking\BookingCancellationService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
@@ -68,45 +65,21 @@ class BookingController extends Controller
         return view('staff.bookings.show', compact('booking'));
     }
 
-    public function cancel(Booking $booking, Request $request)
+    public function cancel(Booking $booking, Request $request, BookingCancellationService $cancellation)
     {
-        DB::transaction(function () use ($booking, $request) {
-            $candidate = Booking::query()->whereKey($booking->id)->firstOrFail();
-            $this->assertBookingScope($candidate, $request->user());
-            Showtime::query()->whereKey($candidate->showtime_id)->lockForUpdate()->firstOrFail();
-            $lockedBooking = Booking::query()->whereKey($candidate->id)->lockForUpdate()->firstOrFail();
+        $this->assertBookingScope($booking, $request->user());
 
-            if ($lockedBooking->status !== 'pending' || $lockedBooking->payment_status !== 'pending') {
-                throw ValidationException::withMessages([
-                    'booking' => 'Chỉ được hủy booking chưa thanh toán. Đơn đã thanh toán cần quy trình hoàn tiền được phê duyệt.',
-                ]);
-            }
+        // Nhân viên chỉ hủy đơn chưa thanh toán; hoàn tiền cần quản trị duyệt.
+        $cancellation->cancel($booking, $request->user(), 'Booking bị hủy bởi nhân viên.', allowRefund: false);
 
-            $lockedBooking->update([
-                'status' => 'cancelled',
-                'payment_status' => 'cancelled',
-                'ticket_status' => 'cancelled',
-            ]);
-            $lockedBooking->bookingSeats()->update(['ticket_status' => 'cancelled']);
-            ConcessionOrder::query()
-                ->where('booking_id', $lockedBooking->id)
-                ->where('status', 'pending')
-                ->update([
-                    'status' => 'cancelled',
-                    'fulfillment_status' => 'cancelled',
-                    'cancelled_by' => $request->user()->id,
-                    'cancelled_at' => now(),
-                    'cancellation_reason' => 'Booking bị hủy bởi nhân viên.',
-                ]);
-            AdminActivityLog::create([
-                'actor_id' => $request->user()->id,
-                'action' => 'staff.bookings.cancel',
-                'subject_type' => 'Booking',
-                'subject_id' => (string) $lockedBooking->id,
-                'http_method' => 'POST',
-                'response_status' => 200,
-            ]);
-        });
+        AdminActivityLog::create([
+            'actor_id' => $request->user()->id,
+            'action' => 'staff.bookings.cancel',
+            'subject_type' => 'Booking',
+            'subject_id' => (string) $booking->id,
+            'http_method' => 'POST',
+            'response_status' => 200,
+        ]);
 
         return redirect()->route('staff.bookings.show', [$booking, ...$request->query()])
             ->with('success', 'Đã hủy booking chưa thanh toán và giải phóng ghế đang giữ.');

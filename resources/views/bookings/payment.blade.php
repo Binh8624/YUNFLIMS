@@ -118,10 +118,30 @@
                         @endif
                     </section>
 
+                    @if ($paymentGateways !== [])
+                        <section class="mb-4" aria-labelledby="payment-gateway-title">
+                            <h2 id="payment-gateway-title" class="h6 text-uppercase text-secondary mb-3">Chọn phương thức thanh toán</h2>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach ($paymentGateways as $gateway)
+                                    @foreach ($gateway['methods'] as $methodKey => $methodLabel)
+                                        <form method="POST" action="{{ route('bookings.payment.process', $booking) }}">
+                                            @csrf
+                                            <input type="hidden" name="gateway" value="{{ $gateway['name'] }}">
+                                            <input type="hidden" name="method" value="{{ $methodKey }}">
+                                            <button type="submit" class="btn btn-outline-warning" data-hold-submit>
+                                                <i class="bi bi-credit-card me-2" aria-hidden="true"></i>{{ $gateway['label'] }} · {{ $methodLabel }}
+                                            </button>
+                                        </form>
+                                    @endforeach
+                                @endforeach
+                            </div>
+                        </section>
+                    @endif
+
                     @if ($mockPaymentEnabled)
                         <div class="alert alert-secondary" role="status">
                             <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
-                            Thanh toán mô phỏng chỉ khả dụng trong môi trường local/testing.
+                            Thanh toán mô phỏng tức thì chỉ khả dụng trong môi trường local/testing.
                         </div>
 
                         <form method="POST" action="{{ route('bookings.payment.process', $booking) }}" class="mb-4">
@@ -130,9 +150,9 @@
                                 <i class="bi bi-check-circle me-2" aria-hidden="true"></i>Thanh toán mô phỏng
                             </button>
                         </form>
-                    @else
+                    @elseif ($paymentGateways === [])
                         <div class="alert alert-warning" role="status">
-                            Thanh toán mô phỏng không khả dụng trong môi trường này.
+                            Chưa có cổng thanh toán nào được bật. Vui lòng liên hệ rạp.
                         </div>
                     @endif
 

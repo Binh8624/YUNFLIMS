@@ -18,6 +18,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => \App\Http\Middleware\ActiveAccountMiddleware::class,
         ]);
 
+        // Cổng thanh toán gọi webhook từ máy chủ của họ nên không có CSRF token;
+        // tính hợp lệ được kiểm tra bằng chữ ký trong PaymentService.
+        $middleware->validateCsrfTokens(except: [
+            'payment/webhook/*',
+        ]);
+
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

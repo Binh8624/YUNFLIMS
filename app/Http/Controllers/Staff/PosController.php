@@ -10,6 +10,7 @@ use App\Models\ConcessionOrder;
 use App\Models\ConcessionProduct;
 use App\Models\Seat;
 use App\Models\Showtime;
+use App\Services\Booking\SeatOccupancy;
 use App\Services\ConcessionOrderPricing;
 use App\Services\ShowtimeRules;
 use App\Services\SingleSeatRule;
@@ -87,7 +88,7 @@ class PosController extends Controller
     public function seats(Showtime $showtime, Request $request, TicketPriceCalculator $priceCalculator)
     {
         $this->assertShowtimeAccess($showtime, $request->user());
-        $showtime->load(['movie.format', 'room.cinema', 'room.format', 'format']);
+        $showtime->load(['movie.format', 'movie.formats', 'room.cinema', 'room.format', 'room.formats', 'format']);
         if ($message = $this->showtimeUnavailableMessage($showtime)) {
             return response()->json(['message' => $message], 409);
         }
@@ -153,7 +154,7 @@ class PosController extends Controller
                     ->whereKey($validated['showtime_id'])
                     ->lockForUpdate()
                     ->firstOrFail();
-                $showtime->load(['movie.format', 'room.cinema', 'room.format', 'format']);
+                $showtime->load(['movie.format', 'movie.formats', 'room.cinema', 'room.format', 'room.formats', 'format']);
 
                 if (
                     (int) $showtime->room->cinema_id !== (int) $validated['cinema_id']
@@ -284,24 +285,7 @@ class PosController extends Controller
             ->get();
         $activeSeats = $seats->where('is_active', true)->values();
         $prices = $priceCalculator->pricesForSeats($showtime, $activeSeats);
-        $occupied = BookingSeat::query()
-            ->where('showtime_id', $showtime->id)
-            ->whereHas('booking', fn ($query) => $query->where(function ($status) {
-                $status->where(function ($paid) {
-                    $paid->where('status', 'confirmed')->where('payment_status', 'paid');
-                })->orWhere(function ($held) {
-                    $held->where('status', 'pending')
-                        ->whereNotNull('hold_expires_at')
-                        ->where('hold_expires_at', '>', now());
-                });
-            }))
-            ->with('booking:id,status')
-            ->get(['seat_id', 'booking_id'])
-            ->mapWithKeys(fn (BookingSeat $bookingSeat) => [
-                $bookingSeat->seat_id => $bookingSeat->booking->status === 'confirmed'
-                    ? 'booked'
-                    : 'held',
-            ]);
+        $occupied = app(SeatOccupancy::class)->statuses((int) $showtime->id);
 
         return [
             'seats' => $seats->map(fn (Seat $seat) => [
@@ -325,20 +309,7 @@ class PosController extends Controller
 
     private function occupiedSeatIds(int $showtimeId): array
     {
-        return BookingSeat::query()
-            ->where('showtime_id', $showtimeId)
-            ->whereHas('booking', fn ($query) => $query->where(function ($status) {
-                $status->where(function ($paid) {
-                    $paid->where('status', 'confirmed')->where('payment_status', 'paid');
-                })->orWhere(function ($held) {
-                    $held->where('status', 'pending')
-                        ->whereNotNull('hold_expires_at')
-                        ->where('hold_expires_at', '>', now());
-                });
-            }))
-            ->pluck('seat_id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
+        return app(SeatOccupancy::class)->occupiedSeatIds($showtimeId);
     }
 
     private function assertShowtimeAccess(Showtime $showtime, $user): void
@@ -353,25 +324,6 @@ class PosController extends Controller
 
     private function showtimeUnavailableMessage(Showtime $showtime): ?string
     {
-        if ($showtime->status !== 'scheduled' || $showtime->starts_at->lte(now()) || $showtime->ends_at->lte(now())) {
-            return 'Suất chiếu đã bắt đầu hoặc ngừng bán.';
-        }
-
-        if (
-            ! $showtime->room?->is_active
-            || ! $showtime->room->cinema?->is_active
-            || ! $showtime->format?->is_active
-            || $showtime->movie->status === 'inactive'
-            || $showtime->movie->age_rating === 'C'
-            || ! ShowtimeRules::supportsFormat(
-                [(int) $showtime->movie->format_id],
-                [(int) $showtime->room->format_id],
-                (int) $showtime->format_id
-            )
-        ) {
-            return 'Suất chiếu không còn hợp lệ hoặc đã ngừng bán.';
-        }
-
-        return null;
+        return ShowtimeRules::unavailableMessage($showtime);
     }
 }

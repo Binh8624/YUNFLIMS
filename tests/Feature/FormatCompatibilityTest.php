@@ -77,11 +77,11 @@ class FormatCompatibilityTest extends TestCase
                 'cinema_id' => $room->cinema_id,
                 'room_code' => $room->room_code,
                 'name' => $room->name,
-                'format_id' => $threeD->id,
+                'format_ids' => [$threeD->id],
                 'total_seats' => $room->total_seats,
                 'is_active' => 1,
             ])
-            ->assertSessionHasErrors('format_id');
+            ->assertSessionHasErrors('format_ids');
 
         $this->assertDatabaseHas('rooms', [
             'id' => $room->id,
@@ -106,9 +106,9 @@ class FormatCompatibilityTest extends TestCase
                 'duration' => $movie->duration,
                 'age_rating' => $movie->age_rating,
                 'status' => $movie->status,
-                'format_id' => $threeD->id,
+                'format_ids' => [$threeD->id],
             ])
-            ->assertSessionHasErrors('format_id');
+            ->assertSessionHasErrors('format_ids');
 
         $this->assertDatabaseHas('movies', [
             'id' => $movie->id,

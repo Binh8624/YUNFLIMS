@@ -46,6 +46,40 @@ class Room extends Model
         return $this->belongsTo(Format::class);
     }
 
+    /**
+     * Dùng bên trong whereHas từ bảng showtimes: chỉ giữ bản ghi hỗ trợ định dạng của suất chiếu.
+     */
+    public function scopeSupportsShowtimeFormat(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->where(fn ($query) => $query
+            ->whereColumn('rooms.format_id', 'showtimes.format_id')
+            ->orWhereExists(fn ($pivot) => $pivot
+                ->selectRaw('1')
+                ->from('room_format')
+                ->whereColumn('room_format.room_id', 'rooms.id')
+                ->whereColumn('room_format.format_id', 'showtimes.format_id')));
+    }
+
+    /**
+     * Mọi định dạng phòng hỗ trợ: danh sách nhiều định dạng (bảng pivot) cộng với
+     * định dạng chính format_id (dữ liệu cũ có thể chỉ có cột này).
+     *
+     * @return array<int, int>
+     */
+    public function supportedFormatIds(): array
+    {
+        $ids = $this->relationLoaded('formats')
+            ? $this->formats->pluck('id')
+            : $this->formats()->pluck('formats.id');
+
+        return $ids->push($this->format_id)
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     public function showtimes(): HasMany
     {
         return $this->hasMany(Showtime::class);
