@@ -3190,3 +3190,11 @@ form:has(> .booking-total-bar) {
 .admin-legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 .admin-scroll-x { overflow-x: auto; }
 .admin-scroll-x .admin-revenue-chart { min-width: max(100%, calc(var(--bars, 7) * 26px)); }
+.staff-navbar .nav-link { white-space: nowrap; font-size: .92rem; }
+.staff-navbar .staff-user-info { white-space: nowrap; }
+@media (max-width: 1599.98px) { .staff-navbar .staff-cinema-info { display: none; } }
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    .staff-navbar .nav-link i { display: none; }
+    .staff-navbar .nav-link { padding: .5rem .5rem; }
+    .staff-navbar .staff-user-info { display: none; }
+}

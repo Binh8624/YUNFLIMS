@@ -46,18 +46,18 @@
                     @endif
                 @endforeach
             </ul>
-            <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-xl-0 small">
-                <span class="text-secondary" title="Rạp được phân công">
+            <div class="d-flex flex-wrap flex-xl-nowrap align-items-center gap-2 mt-2 mt-xl-0 small">
+                <span class="text-secondary staff-cinema-info" title="Rạp được phân công">
                     <i class="bi bi-building me-1" aria-hidden="true"></i>{{ $staffCinemas->isEmpty() ? 'Chưa phân công rạp' : $staffCinemas->join(', ') }}
                 </span>
-                <span class="text-light"><i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ $staffUser->name }} · {{ $staffUser->role_label }}</span>
+                <span class="text-light staff-user-info" title="{{ $staffUser->role_label }}"><i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ $staffUser->name }}</span>
                 @can('manage-reports')
                     <a class="btn btn-sm btn-outline-light" href="{{ route('admin.dashboard') }}"><i class="bi bi-speedometer2"></i> Quản trị</a>
                 @endcan
                 <a class="btn btn-sm btn-outline-secondary" href="{{ route('home') }}" title="Về trang khách"><i class="bi bi-globe"></i></a>
                 <form action="{{ route('logout') }}" method="POST" class="d-inline">
                     @csrf
-                    <button class="btn btn-sm btn-red" type="submit"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
+                    <button class="btn btn-sm btn-red" type="submit"><i class="bi bi-box-arrow-right"></i><span class="d-xl-none d-xxl-inline"> Đăng xuất</span></button>
                 </form>
             </div>
         </div>
