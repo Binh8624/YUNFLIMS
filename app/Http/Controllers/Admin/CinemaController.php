@@ -15,7 +15,7 @@ class CinemaController extends Controller
     public function index(Request $request)
     {
         $cinemas = Cinema::withCount('rooms')
-            ->when(! $request->user()->canManageCinema(null), fn ($query) => $query->whereKey($request->user()->cinema_id))
+            ->when(! $request->user()->managesAllCinemas(), fn ($query) => $query->whereKey($request->user()->assignedCinemaIds()))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->string('search')->toString());
 

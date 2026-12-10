@@ -31,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-concessions', fn (User $user) => $user->hasPermission('manage_concessions'));
         Gate::define('staff-reports', fn (User $user) => $user->hasPermission('staff_reports'));
         Gate::define('view-schedule', fn (User $user) => $user->hasPermission('view_schedule'));
+        // Định dạng phim và bảng giá thuộc nhóm nội dung; nhật ký hoạt động thuộc quản lý người dùng.
+        Gate::define('manage-formats', fn (User $user) => $user->hasPermission('manage_content'));
+        Gate::define('manage-pricing', fn (User $user) => $user->hasPermission('manage_content'));
+        Gate::define('view-audit-logs', fn (User $user) => $user->hasPermission('manage_users'));
 
         Blade::if('admin', function () {
             return auth()->check() && auth()->user()->isAdminStaff();
