@@ -16,6 +16,7 @@ class Payment extends Model
 
     protected $fillable = [
         'booking_id',
+        'concession_order_id',
         'gateway',
         'method',
         'order_ref',
@@ -44,6 +45,23 @@ class Payment extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    public function concessionOrder(): BelongsTo
+    {
+        return $this->belongsTo(ConcessionOrder::class);
+    }
+
+    public function isForConcessionOrder(): bool
+    {
+        return $this->booking_id === null && $this->concession_order_id !== null;
+    }
+
+    /** Hạn chót hiển thị cho cổng thanh toán (giờ giữ ghế với vé, 15 phút với đơn đồ ăn). */
+    public function expiresAt(): \Carbon\CarbonInterface
+    {
+        return $this->booking?->hold_expires_at
+            ?? ($this->created_at ?? now())->copy()->addMinutes(15);
     }
 
     public function refunds(): HasMany

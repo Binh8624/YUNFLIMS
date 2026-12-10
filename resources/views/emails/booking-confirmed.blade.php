@@ -36,18 +36,40 @@
                                     <td align="right" style="padding:10px 0;">{{ $booking->showtime->room->cinema->name }}</td>
                                 </tr>
                                 <tr>
+                                    <td style="padding:10px 0;color:#6b7280;">Địa chỉ rạp</td>
+                                    <td align="right" style="padding:10px 0;">{{ $booking->showtime->room->cinema->address }}</td>
+                                </tr>
+                                <tr>
                                     <td style="padding:10px 0;color:#6b7280;">Phòng</td>
                                     <td align="right" style="padding:10px 0;">{{ $booking->showtime->room->name }}</td>
                                 </tr>
                                 <tr>
                                     <td style="padding:10px 0;color:#6b7280;">Suất chiếu</td>
-                                    <td align="right" style="padding:10px 0;">{{ $booking->showtime->starts_at->format('d/m/Y H:i') }}</td>
+                                    <td align="right" style="padding:10px 0;">{{ $booking->showtime->starts_at->format('d/m/Y H:i') }} - {{ $booking->showtime->ends_at?->format('H:i') }}</td>
                                 </tr>
+                                @if ($booking->showtime->format)
+                                    <tr>
+                                        <td style="padding:10px 0;color:#6b7280;">Định dạng</td>
+                                        <td align="right" style="padding:10px 0;">{{ $booking->showtime->format->name }}</td>
+                                    </tr>
+                                @endif
                                 <tr>
                                     <td style="padding:10px 0;color:#6b7280;">Ghế</td>
                                     <td align="right" style="padding:10px 0;">
-                                        {{ $booking->bookingSeats->map(fn ($bookingSeat) => $bookingSeat->seat->seat_code)->implode(', ') }}
+                                        {{ $ticketQrCodes->pluck('seat')->implode(', ') }}
                                     </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:10px 0;color:#6b7280;">Thanh toán</td>
+                                    <td align="right" style="padding:10px 0;">{{ $paymentLabel }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:10px 0;color:#6b7280;">Mã giao dịch</td>
+                                    <td align="right" style="padding:10px 0;">{{ $booking->payment_reference ?: '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:10px 0;color:#6b7280;">Thời gian thanh toán</td>
+                                    <td align="right" style="padding:10px 0;">{{ $booking->paid_at?->format('d/m/Y H:i') }}</td>
                                 </tr>
                                 @if ($concessionOrders->isNotEmpty())
                                     <tr>
@@ -94,8 +116,28 @@
                                 </div>
                             @endif
 
+                            @if ($concessionQrCodes->isNotEmpty())
+                                <div style="margin:24px 0;text-align:center;">
+                                    <p style="margin:0 0 14px;color:#374151;font-weight:700;">Mã QR nhận đồ ăn (dùng riêng, không dùng để vào phòng chiếu)</p>
+                                    @foreach ($concessionQrCodes as $index => $food)
+                                        <div style="display:inline-block;vertical-align:top;margin:8px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;">
+                                            <img src="{{ $message->embedData($food['image'], 'food-'.($index + 1).'.png', 'image/png') }}" width="160" height="160" alt="Mã QR đơn đồ ăn {{ $food['code'] }}" style="display:block;width:160px;height:160px;margin:0 auto;">
+                                            <div style="margin-top:8px;color:#6b7280;font-size:11px;">{{ $food['code'] }}</div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            <div style="margin:18px 0 0;padding:14px 16px;background:#f9fafb;border-radius:8px;color:#374151;font-size:13px;line-height:1.6;">
+                                <strong>Hướng dẫn sử dụng</strong><br>
+                                1. Đến rạp trước giờ chiếu ít nhất 15 phút.<br>
+                                2. Đưa mã QR từng ghế cho nhân viên soát vé tại cửa phòng chiếu. Mỗi mã chỉ dùng được một lần.<br>
+                                3. Đưa mã QR đồ ăn tại quầy bắp nước để nhận hàng.<br>
+                                4. Không chia sẻ mã QR cho người khác.
+                            </div>
+
                             <p style="margin:18px 0 0;text-align:center;">
-                                <a href="{{ $verificationUrl }}" style="display:inline-block;background:#e50914;border-radius:6px;padding:12px 20px;color:#fff;text-decoration:none;font-weight:700;">Mở vé điện tử</a>
+                                <a href="{{ $verificationUrl }}" style="display:inline-block;background:#e50914;border-radius:6px;padding:12px 20px;color:#fff;text-decoration:none;font-weight:700;">Xem đơn đặt vé</a>
                             </p>
                             <p style="margin:20px 0 0;color:#6b7280;font-size:12px;line-height:1.6;">Nếu bạn không yêu cầu đặt vé này, vui lòng liên hệ bộ phận hỗ trợ của rạp. Email được gửi tự động, vui lòng không trả lời.</p>
                         </td>

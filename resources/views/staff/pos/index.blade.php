@@ -75,13 +75,13 @@
                                         · {{ $selectedShowtime->starts_at->format('d/m/Y H:i') }}
                                     </p>
                                 </div>
-                                <span class="small text-secondary" id="pos-seat-refresh">Sơ đồ ghế tự cập nhật</span>
+                                <span class="small text-secondary" id="pos-seat-refresh" role="status" aria-live="polite">Sơ đồ ghế tự cập nhật</span>
                             </div>
                             <div class="text-center text-secondary small mb-3">MÀN HÌNH</div>
                             <div class="row g-2 justify-content-center" id="pos-seat-map">
                                 @foreach ($seatData['seats'] as $seat)
                                     @php
-                                        $statusLabel = ['available' => 'Còn trống', 'booked' => 'Đã đặt', 'held' => 'Đang giữ', 'inactive' => 'Không khả dụng'][$seat['status']];
+                                        $statusLabel = ['available' => 'Còn trống', 'booked' => 'Đã đặt', 'held' => 'Đang được giữ bởi khách hoặc nhân viên khác', 'inactive' => 'Không khả dụng'][$seat['status']];
                                         $statusClass = ['available' => 'btn-outline-success', 'booked' => 'btn-secondary', 'held' => 'btn-warning', 'inactive' => 'btn-dark'][$seat['status']];
                                     @endphp
                                     <div class="col-auto">
@@ -210,14 +210,18 @@
                         return;
                     }
                     const data = await response.json();
+                    const statusClasses = { available: 'btn-outline-success', booked: 'btn-secondary', held: 'btn-warning', inactive: 'btn-dark' };
+                    const lostSeats = [];
                     data.seats.forEach((item) => {
                         const checkbox = document.querySelector('.pos-seat[value="' + item.id + '"]');
                         if (!checkbox) return;
                         const label = checkbox.closest('.pos-seat-label');
                         label.dataset.status = item.status;
+                        Object.values(statusClasses).forEach((className) => label.classList.remove(className));
+                        label.classList.add(statusClasses[item.status] || 'btn-dark');
                         checkbox.dataset.price = item.price || 0;
                         if (item.status !== 'available') {
-                            checkbox.checked = false;
+                            if (checkbox.checked) lostSeats.push(label.textContent.trim());
                             checkbox.disabled = true;
                             label.classList.add('disabled');
                         } else {
@@ -226,12 +230,15 @@
                         }
                     });
                     updateTotal();
+                    document.getElementById('pos-seat-refresh').textContent = lostSeats.length
+                        ? 'Ghế ' + lostSeats.join(', ') + ' vừa được bán hoặc đang được khách/nhân viên khác giữ. Vui lòng chọn ghế khác.'
+                        : 'Sơ đồ ghế cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN') + '.';
                 } catch (error) {
                     document.getElementById('pos-seat-refresh').textContent = 'Mất kết nối khi cập nhật ghế.';
                 }
             }
 
-            window.setInterval(refreshSeats, 15000);
+            window.setInterval(refreshSeats, 5000);
             form.addEventListener('submit', (event) => {
                 if (!seats.some((seat) => seat.checked)) {
                     event.preventDefault();

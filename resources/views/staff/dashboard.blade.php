@@ -69,6 +69,16 @@
             </div>
         @endcan
 
+        @can('view-schedule')
+            <div class="col-md-6 col-xl-4">
+                <a href="{{ route('staff.schedule') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">
+                    <i class="bi bi-calendar3 fs-2 text-light" aria-hidden="true"></i>
+                    <h2 class="h5 mt-3">Lịch chiếu và sơ đồ ghế</h2>
+                    <p class="text-secondary mb-0">Lọc theo ngày, phim, phòng; xem tình trạng ghế từng suất.</p>
+                </a>
+            </div>
+        @endcan
+
         @can('staff-reports')
             <div class="col-md-6 col-xl-4">
                 <a href="{{ route('staff.reports') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">

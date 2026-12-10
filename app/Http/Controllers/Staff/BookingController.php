@@ -38,7 +38,8 @@ class BookingController extends Controller
                         ->orWhere('customer_phone', 'like', "%{$search}%")
                         ->orWhereHas('user', fn ($user) => $user
                             ->where('name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%"));
+                            ->orWhere('email', 'like', "%{$search}%")
+                            ->orWhere('phone', 'like', "%{$search}%"));
                 });
             })
             ->latest()
@@ -60,6 +61,7 @@ class BookingController extends Controller
             'bookingSeats.seat',
             'bookingSeats.checker',
             'concessionOrders.items',
+            'canceller',
         ]);
 
         return view('staff.bookings.show', compact('booking'));
@@ -68,21 +70,49 @@ class BookingController extends Controller
     public function cancel(Booking $booking, Request $request, BookingCancellationService $cancellation)
     {
         $this->assertBookingScope($booking, $request->user());
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:500'],
+        ], [
+            'reason.required' => 'Vui lòng nhập lý do hủy đơn.',
+            'reason.min' => 'Lý do hủy quá ngắn.',
+        ]);
 
         // Nhân viên chỉ hủy đơn chưa thanh toán; hoàn tiền cần quản trị duyệt.
-        $cancellation->cancel($booking, $request->user(), 'Booking bị hủy bởi nhân viên.', allowRefund: false);
+        $cancellation->cancel($booking, $request->user(), trim($validated['reason']), allowRefund: false);
 
+        $this->log($request, 'staff.bookings.cancel', $booking);
+
+        return redirect()->route('staff.bookings.show', [$booking, ...$request->query()])
+            ->with('success', 'Đã hủy booking chưa thanh toán và giải phóng ghế đang giữ.');
+    }
+
+    /** In lại vé: chỉ cho đơn đã thanh toán, mỗi lần in đều được ghi nhật ký. */
+    public function reprint(Booking $booking, Request $request)
+    {
+        $this->assertBookingScope($booking, $request->user());
+        if (! $booking->isPaid()) {
+            return back()->withErrors(['booking' => 'Chỉ in lại vé cho đơn đã thanh toán.']);
+        }
+
+        $this->log($request, 'staff.bookings.reprint', $booking);
+
+        return redirect()->route('staff.bookings.show', [$booking, ...$request->query()])
+            ->with('print', true)
+            ->with('success', 'Đã ghi nhận in lại vé.');
+    }
+
+    private function log(Request $request, string $action, Booking $booking): void
+    {
         AdminActivityLog::create([
             'actor_id' => $request->user()->id,
-            'action' => 'staff.bookings.cancel',
+            'action' => $action,
             'subject_type' => 'Booking',
             'subject_id' => (string) $booking->id,
             'http_method' => 'POST',
             'response_status' => 200,
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
         ]);
-
-        return redirect()->route('staff.bookings.show', [$booking, ...$request->query()])
-            ->with('success', 'Đã hủy booking chưa thanh toán và giải phóng ghế đang giữ.');
     }
 
     private function assertBookingScope(Booking $booking, $user): void

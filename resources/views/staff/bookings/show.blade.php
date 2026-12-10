@@ -87,14 +87,34 @@
 
     <div class="d-flex flex-wrap gap-2 justify-content-center mt-3 no-print">
         <a href="{{ route('staff.bookings.index', request()->query()) }}" class="btn btn-outline-light">Quay lại danh sách</a>
-        <button type="button" class="btn btn-danger" onclick="window.print()">In lại vé</button>
-        @if ($booking->status === 'pending' && $booking->payment_status === 'pending')
-            <form method="POST" action="{{ route('staff.bookings.cancel', [$booking, ...request()->query()]) }}" onsubmit="return confirm('Hủy booking chưa thanh toán này?')">
+        @if ($booking->isPaid())
+            <form method="POST" action="{{ route('staff.bookings.reprint', [$booking, ...request()->query()]) }}">
                 @csrf
-                <button class="btn btn-outline-warning" type="submit">Hủy đơn chờ</button>
+                <button type="submit" class="btn btn-danger">In lại vé</button>
             </form>
         @endif
     </div>
+    @if ($booking->status === 'pending' && $booking->payment_status === 'pending')
+        <form method="POST" action="{{ route('staff.bookings.cancel', [$booking, ...request()->query()]) }}" class="card bg-dark border-secondary mx-auto mt-3 no-print" style="max-width:720px" onsubmit="return confirm('Hủy booking chưa thanh toán này và trả ghế?')">
+            @csrf
+            <div class="card-body">
+                <label for="cancel-reason" class="form-label">Lý do hủy đơn chờ thanh toán <span class="text-danger">*</span></label>
+                <textarea id="cancel-reason" name="reason" class="form-control @error('reason') is-invalid @enderror" rows="2" maxlength="500" required>{{ old('reason') }}</textarea>
+                @error('reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <button class="btn btn-outline-warning mt-2" type="submit">Hủy đơn chờ</button>
+            </div>
+        </form>
+    @endif
+    @if ($booking->status === 'cancelled')
+        <div class="alert alert-secondary mx-auto mt-3" style="max-width:720px">
+            Đơn đã hủy lúc {{ $booking->cancelled_at?->format('d/m/Y H:i') ?? '—' }}
+            bởi {{ $booking->canceller?->name ?? 'hệ thống' }}.
+            Lý do: {{ $booking->cancel_reason ?: '—' }}
+        </div>
+    @endif
+    @if (session('print'))
+        <script>window.addEventListener('load', () => window.print());</script>
+    @endif
 </div>
 
 <style>

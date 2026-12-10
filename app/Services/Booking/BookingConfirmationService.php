@@ -2,13 +2,10 @@
 
 namespace App\Services\Booking;
 
-use App\Mail\BookingConfirmedMail;
 use App\Models\Booking;
 use App\Models\ConcessionOrder;
 use App\Services\LoyaltyService;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use Throwable;
+use App\Services\Mail\ConfirmationMailer;
 
 /**
  * Xác nhận một đơn đã thanh toán: dùng chung cho thanh toán mô phỏng và
@@ -16,7 +13,10 @@ use Throwable;
  */
 class BookingConfirmationService
 {
-    public function __construct(private LoyaltyService $loyalty) {}
+    public function __construct(
+        private LoyaltyService $loyalty,
+        private ConfirmationMailer $mailer,
+    ) {}
 
     /**
      * $booking phải đã được khóa (lockForUpdate) trong transaction hiện tại.
@@ -45,29 +45,6 @@ class BookingConfirmationService
 
         $this->loyalty->awardForBooking($booking);
 
-        $bookingId = $booking->id;
-        DB::afterCommit(fn () => $this->sendConfirmationMail($bookingId));
-    }
-
-    public function sendConfirmationMail(int $bookingId): void
-    {
-        $booking = Booking::with([
-            'user',
-            'showtime.movie',
-            'showtime.room.cinema',
-            'bookingSeats.seat',
-            'concessionOrders' => fn ($query) => $query->where('status', 'paid')->with('items'),
-        ])->find($bookingId);
-
-        if (! $booking?->user?->email) {
-            return;
-        }
-
-        // Lỗi gửi mail không được làm hỏng luồng thanh toán đã ghi nhận thành công.
-        try {
-            Mail::to($booking->user->email)->queue(new BookingConfirmedMail($booking));
-        } catch (Throwable $exception) {
-            report($exception);
-        }
+        $this->mailer->queueBookingConfirmation($booking);
     }
 }

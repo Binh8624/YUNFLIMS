@@ -35,7 +35,18 @@
             </div>
             <div class="col-md-1"><button class="btn btn-danger w-100" type="submit">Lọc</button></div>
         </div>
-        <p class="small text-secondary mt-2 mb-0">Khoảng báo cáo tối đa 24 giờ. Vé và đồ ăn được tổng hợp riêng; đồ ăn kèm booking không cộng vào doanh thu vé.</p>
+        @php($day = $from->copy()->startOfDay())
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <span class="small text-secondary align-self-center">Chọn nhanh ca ngày {{ $day->format('d/m') }}:</span>
+            @foreach (['Ca sáng' => [8, 14], 'Ca chiều' => [14, 19], 'Ca tối' => [19, 24], 'Cả ngày' => [0, 24]] as $shiftLabel => [$startHour, $endHour])
+                <a class="btn btn-sm btn-outline-light" href="{{ route('staff.reports', array_filter([
+                    'from' => $day->copy()->addHours($startHour)->format('Y-m-d\TH:i'),
+                    'to' => $day->copy()->addHours($endHour)->subMinute()->format('Y-m-d\TH:i'),
+                    'cinema_id' => $cinemaId,
+                ])) }}">{{ $shiftLabel }}</a>
+            @endforeach
+        </div>
+        <p class="small text-secondary mt-2 mb-0">@cannot('manage-reports')Báo cáo chỉ gồm giao dịch do bạn thực hiện. @endcannot Khoảng báo cáo tối đa 24 giờ. Vé và đồ ăn được tổng hợp riêng; đồ ăn kèm booking không cộng vào doanh thu vé.</p>
     </form>
 
     <div class="row g-3 mb-4">

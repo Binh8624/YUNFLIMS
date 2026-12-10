@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Services\Mail;
+
+use App\Jobs\SendConfirmationEmail;
+use App\Models\Booking;
+use App\Models\ConcessionOrder;
+use App\Models\EmailLog;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+/**
+ * Ghi lịch sử và xếp hàng email xác nhận.
+ * - Email tự động chỉ tạo MỘT lần cho mỗi đơn (callback lặp không gửi trùng).
+ * - Gửi lại có giới hạn: cách nhau tối thiểu RESEND_COOLDOWN_SECONDS và tối đa RESEND_DAILY_LIMIT lần/ngày.
+ */
+class ConfirmationMailer
+{
+    public const RESEND_COOLDOWN_SECONDS = 60;
+    public const RESEND_DAILY_LIMIT = 5;
+
+    public function queueBookingConfirmation(Booking $booking, string $trigger = EmailLog::TRIGGER_AUTO, ?User $requester = null): ?EmailLog
+    {
+        $booking->loadMissing('user');
+        $recipient = $booking->user?->email;
+        if (! $recipient || ! $booking->isPaid()) {
+            return null;
+        }
+
+        return $this->queue([
+            'type' => EmailLog::TYPE_BOOKING_CONFIRMATION,
+            'booking_id' => $booking->id,
+        ], $recipient, 'Xác nhận đặt vé - ' . $booking->booking_code, $trigger, $requester);
+    }
+
+    public function queueConcessionConfirmation(ConcessionOrder $order, string $trigger = EmailLog::TRIGGER_AUTO, ?User $requester = null): ?EmailLog
+    {
+        $order->loadMissing('user');
+        $recipient = $order->user?->email;
+        if (! $recipient || $order->status !== 'paid' || $order->booking_id !== null) {
+            return null;
+        }
+
+        return $this->queue([
+            'type' => EmailLog::TYPE_CONCESSION_CONFIRMATION,
+            'concession_order_id' => $order->id,
+        ], $recipient, 'Xác nhận đơn đồ ăn - ' . $order->order_code, $trigger, $requester);
+    }
+
+    private function queue(array $owner, string $recipient, string $subject, string $trigger, ?User $requester): ?EmailLog
+    {
+        return DB::transaction(function () use ($owner, $recipient, $subject, $trigger, $requester) {
+            $history = EmailLog::query()->where($owner)->lockForUpdate();
+
+            if ($trigger === EmailLog::TRIGGER_AUTO) {
+                if ((clone $history)->where('trigger', EmailLog::TRIGGER_AUTO)->exists()) {
+                    return null;
+                }
+            } else {
+                $this->assertCanResend(clone $history);
+            }
+
+            $log = EmailLog::create($owner + [
+                'trigger' => $trigger,
+                'requested_by' => $requester?->id,
+                'recipient' => $recipient,
+                'subject' => $subject,
+                'status' => EmailLog::STATUS_QUEUED,
+            ]);
+
+            $logId = $log->id;
+            // Lỗi hàng đợi/gửi mail không được làm hỏng luồng thanh toán đã ghi nhận thành công.
+            DB::afterCommit(function () use ($logId) {
+                try {
+                    SendConfirmationEmail::dispatch($logId);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            });
+
+            return $log;
+        });
+    }
+
+    private function assertCanResend($history): void
+    {
+        $last = (clone $history)->latest('id')->first();
+        if ($last && $last->created_at->gt(now()->subSeconds(self::RESEND_COOLDOWN_SECONDS))) {
+            $wait = self::RESEND_COOLDOWN_SECONDS - (int) $last->created_at->diffInSeconds(now());
+            throw ValidationException::withMessages([
+                'email' => 'Email vừa được gửi. Vui lòng thử lại sau ' . max(1, $wait) . ' giây.',
+            ]);
+        }
+
+        $today = (clone $history)
+            ->where('trigger', EmailLog::TRIGGER_RESEND)
+            ->where('created_at', '>=', now()->subDay())
+            ->count();
+        if ($today >= self::RESEND_DAILY_LIMIT) {
+            throw ValidationException::withMessages([
+                'email' => 'Bạn đã gửi lại email quá ' . self::RESEND_DAILY_LIMIT . ' lần trong 24 giờ. Vui lòng liên hệ rạp nếu vẫn chưa nhận được.',
+            ]);
+        }
+    }
+}

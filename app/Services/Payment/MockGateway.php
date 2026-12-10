@@ -5,6 +5,7 @@ namespace App\Services\Payment;
 use App\Models\Payment;
 use App\Models\PaymentRefund;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 class MockGateway implements PaymentGateway
 {
@@ -68,6 +69,11 @@ class MockGateway implements PaymentGateway
             'message' => 'Mock gateway hoàn tiền thành công',
             'raw' => ['order_ref' => $payment->order_ref, 'refund_id' => $refund->id, 'status' => 'succeeded'],
         ];
+    }
+
+    public function webhookResponse(?string $outcome): Response
+    {
+        return response()->json(['status' => 'ok', 'outcome' => $outcome]);
     }
 
     private function secret(): string

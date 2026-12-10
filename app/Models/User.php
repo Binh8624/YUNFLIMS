@@ -163,6 +163,8 @@ class User extends Authenticatable
     {
         $role = self::normalizeRole($this->role);
 
+        // Quyền quản trị (manage_*) chỉ dành cho super admin / quản lý chi nhánh.
+        // Nhân viên bán vé / soát vé chỉ có quyền nghiệp vụ tại quầy và báo cáo ca của chính mình.
         $permissions = [
             self::ROLE_SUPER_ADMIN => [
                 'access_admin',
@@ -175,6 +177,8 @@ class User extends Authenticatable
                 'check_tickets',
                 'sell_tickets',
                 'manage_concessions',
+                'staff_reports',
+                'view_schedule',
             ],
             self::ROLE_BRANCH_MANAGER => [
                 'access_admin',
@@ -184,18 +188,22 @@ class User extends Authenticatable
                 'check_tickets',
                 'sell_tickets',
                 'manage_concessions',
+                'staff_reports',
+                'view_schedule',
             ],
             self::ROLE_TICKET_SELLER => [
                 'access_admin',
                 'check_tickets',
                 'sell_tickets',
                 'manage_concessions',
-                'manage_reports',
+                'staff_reports',
+                'view_schedule',
             ],
             self::ROLE_TICKET_CHECKER => [
                 'access_admin',
                 'check_tickets',
-                'manage_reports',
+                'staff_reports',
+                'view_schedule',
             ],
             self::ROLE_CONTENT_STAFF => [
                 'access_admin',

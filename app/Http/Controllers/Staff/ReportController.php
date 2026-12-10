@@ -34,6 +34,8 @@ class ReportController extends Controller
         $user = $request->user();
         $cinemaIds = $user->assignedCinemaIds();
         $cinemaId = isset($data['cinema_id']) ? (int) $data['cinema_id'] : null;
+        // Nhân viên chỉ thấy giao dịch do chính mình thực hiện; quản lý thấy toàn bộ rạp được phân công.
+        $ownOnly = ! $user->hasPermission('manage_reports');
         if ($cinemaId && ! $user->canAccessCinema($cinemaId)) {
             abort(403, 'Bạn không được xem báo cáo của rạp này.');
         }
@@ -43,7 +45,7 @@ class ReportController extends Controller
             ->whereHas('showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds)
                 ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)))
             ->when(
-                User::normalizeRole($user->role) === User::ROLE_TICKET_SELLER,
+                $ownOnly,
                 fn ($query) => $query->where('sold_by', $user->id)
             );
         $foodQuery = ConcessionOrder::query()
@@ -62,7 +64,7 @@ class ReportController extends Controller
                 })
             )
             ->when(
-                User::normalizeRole($user->role) === User::ROLE_TICKET_SELLER,
+                $ownOnly,
                 fn ($query) => $query->where('paid_by', $user->id)
             );
 
@@ -73,7 +75,7 @@ class ReportController extends Controller
                 ->where('payment_status', 'paid')
                 ->whereBetween('paid_at', [$from, $to])
                 ->when(
-                    User::normalizeRole($user->role) === User::ROLE_TICKET_SELLER,
+                    $ownOnly,
                     fn ($query) => $query->where('sold_by', $user->id)
                 )
                 ->whereHas('showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds)
@@ -85,7 +87,7 @@ class ReportController extends Controller
             ->whereHas('showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds)
                 ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)))
             ->when(
-                User::normalizeRole($user->role) === User::ROLE_TICKET_SELLER,
+                $ownOnly,
                 fn ($query) => $query->where('sold_by', $user->id)
             )
             ->count();
@@ -103,7 +105,7 @@ class ReportController extends Controller
                     ->orWhereHas('booking.showtime.room', fn ($room) => $room->where('cinema_id', $cinemaId));
             }))
             ->when(
-                User::normalizeRole($user->role) === User::ROLE_TICKET_SELLER,
+                $ownOnly,
                 fn ($query) => $query->where('cancelled_by', $user->id)
             )
             ->count();
@@ -123,7 +125,7 @@ class ReportController extends Controller
             ->whereHas('booking.showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds)
                 ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)))
             ->when(
-                User::normalizeRole($user->role) === User::ROLE_TICKET_CHECKER,
+                $ownOnly,
                 fn ($query) => $query->where('checked_in_by', $user->id)
             )
             ->with(['booking.showtime.movie', 'booking.showtime.room.cinema', 'checker', 'seat'])
@@ -144,7 +146,7 @@ class ReportController extends Controller
                     ->orWhereHas('booking.showtime.room', fn ($room) => $room->where('cinema_id', $cinemaId));
             }))
             ->when(
-                User::normalizeRole($user->role) === User::ROLE_TICKET_CHECKER,
+                $ownOnly,
                 fn ($query) => $query->where('fulfilled_by', $user->id)
             )
             ->with(['items', 'fulfilledBy', 'cinema'])

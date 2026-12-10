@@ -34,7 +34,7 @@ class MockPaymentSecurityTest extends TestCase
         $this->assertSame('paid', $booking->payment_status);
         $this->assertSame('mock_test', $booking->payment_method);
         $this->assertSame(10, $user->fresh()->loyalty_points);
-        Mail::assertQueued(BookingConfirmedMail::class);
+        Mail::assertSent(BookingConfirmedMail::class, 1);
     }
 
     public function test_client_cannot_choose_payment_result_or_payment_status(): void
@@ -119,7 +119,7 @@ class MockPaymentSecurityTest extends TestCase
         $this->actingAs($user)
             ->post(route('bookings.payment.process', $booking), ['payment_method' => 'mock_test'])
             ->assertRedirect(route('bookings.show', $booking));
-        Mail::assertQueued(BookingConfirmedMail::class);
+        Mail::assertSent(BookingConfirmedMail::class);
 
         $booking->refresh();
         $paymentReference = $booking->payment_reference;
@@ -130,7 +130,7 @@ class MockPaymentSecurityTest extends TestCase
         $this->assertSame('paid', $booking->fresh()->payment_status);
         $this->assertSame($paymentReference, $booking->fresh()->payment_reference);
         $this->assertSame(10, $user->fresh()->loyalty_points);
-        Mail::assertQueued(BookingConfirmedMail::class);
+        Mail::assertSent(BookingConfirmedMail::class, 1);
     }
 
     public function test_previously_paid_booking_does_not_earn_points_again(): void
@@ -177,7 +177,7 @@ class MockPaymentSecurityTest extends TestCase
         $this->actingAs($user)
             ->post(route('bookings.confirmation-email.resend', $booking))
             ->assertRedirect(route('bookings.show', $booking));
-        Mail::assertQueued(BookingConfirmedMail::class);
+        Mail::assertSent(BookingConfirmedMail::class);
     }
 
     private function bookingFixture(): array

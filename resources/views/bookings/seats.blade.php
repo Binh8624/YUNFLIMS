@@ -197,6 +197,14 @@
         feedbackElement.classList.remove('d-none');
     }
 
+    function sessionProblemMessage(response) {
+        if (response.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục chọn ghế.';
+        if (response.status === 419) return 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang để tiếp tục.';
+        if (response.status === 429) return 'Bạn thao tác quá nhanh. Vui lòng đợi vài giây rồi thử lại.';
+        if (response.status >= 500) return 'Lỗi máy chủ khi xử lý ghế. Vui lòng thử lại sau.';
+        return null;
+    }
+
     function clearFeedback() {
         feedbackElement.replaceChildren();
         feedbackElement.className = 'alert d-none';
@@ -268,6 +276,12 @@
             const response = await fetch(seatStatusUrl, {
                 headers: { 'Accept': 'application/json' },
             });
+            const sessionMessage = sessionProblemMessage(response);
+            if (sessionMessage) {
+                showFeedback(sessionMessage);
+                refreshErrorShown = true;
+                return;
+            }
             const result = await response.json();
 
             if (!response.ok || !result.valid) {
@@ -321,6 +335,8 @@
                 },
                 body: JSON.stringify({ seats: normalizedSeatIds }),
             });
+            const sessionMessage = sessionProblemMessage(response);
+            if (sessionMessage) throw new Error(sessionMessage);
             const result = await response.json();
 
             if (!response.ok) {
@@ -408,7 +424,8 @@
     if (initialSelection.length) validateSelection(initialSelection);
     else updateTotal();
 
-    window.setInterval(refreshSeatMap, 15000);
+    // Đồng bộ gần thời gian thực: 5 giây/lần khi tab đang mở.
+    window.setInterval(refreshSeatMap, 5000);
     document.addEventListener('visibilitychange', refreshSeatMap);
 </script>
 @endsection

@@ -25,7 +25,7 @@ class DashboardController extends Controller
             ->whereDate('paid_at', today())
             ->whereHas('showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
             ->when(
-                ! $user->hasPermission('manage_reports') || $user->role === \App\Models\User::ROLE_TICKET_SELLER,
+                ! $user->hasPermission('manage_reports'),
                 fn ($query) => $query->where('sold_by', $user->id)
             )
             ->count();

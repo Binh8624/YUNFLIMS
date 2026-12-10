@@ -133,7 +133,18 @@ php artisan test
 - `app/Services/Booking/BookingConfirmationService.php`: xác nhận đơn đã thanh toán (mô phỏng hoặc callback cổng), chốt đơn bắp nước, cộng điểm và gửi email.
 - `app/Services/Booking/SeatOccupancy.php`: trạng thái ghế (đã bán / đang giữ) của một suất chiếu, dùng chung cho website và POS.
 - `app/Services/LoyaltyService.php`: cộng / thu hồi điểm, luôn ghi sổ `loyalty_point_transactions`.
-- `app/Services/Payment/*`: cổng thanh toán (mock, VNPay), webhook có chữ ký, đối soát (`php artisan payments:reconcile`, chạy mỗi phút qua scheduler) và hoàn tiền.
+- `app/Services/Payment/*`: cổng thanh toán (mock, VNPay, MoMo), IPN có chữ ký, chống xử lý lặp, đối soát (`php artisan payments:reconcile`, chạy mỗi phút qua scheduler) và hoàn tiền. Thêm cổng mới (ví dụ ZaloPay): viết class cài đặt `PaymentGateway` rồi khai báo trong `config/payment.php` (`driver`, `required`, `methods`).
+- `app/Services/Mail/ConfirmationMailer.php` + `app/Jobs/SendConfirmationEmail.php`: email xác nhận vé/đồ ăn, ghi lịch sử vào bảng `email_logs`, không gửi trùng khi cổng gọi lại nhiều lần, giới hạn gửi lại (60 giây/lần, 5 lần/24 giờ).
+- `app/Http/Controllers/Staff/*`: POS, tra cứu/hủy/in lại vé, lịch chiếu và sơ đồ ghế chỉ xem, soát QR, báo cáo ca.
+
+## Thanh toán online và email
+
+1. Chạy migration bổ sung: `php artisan migrate` (thêm `email_logs`, cột `payments.concession_order_id`, `payment_events.outcome`; không xóa dữ liệu).
+2. VNPay sandbox: đăng ký tại sandbox.vnpayment.vn, điền `VNPAY_ENABLED=true`, `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`. Khai báo IPN URL trên cổng: `https://<domain>/payment/webhook/vnpay`. Return URL do hệ thống gửi kèm: `/payment/return/vnpay`.
+3. MoMo sandbox: điền `MOMO_ENABLED=true`, `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY`. IPN URL gửi kèm mỗi giao dịch: `/payment/webhook/momo`.
+4. Cổng phải gọi được IPN vào máy bạn: khi chạy local dùng tunnel (ngrok, cloudflared) và đặt `APP_URL` bằng địa chỉ tunnel.
+5. Email: cấu hình `MAIL_MAILER=smtp` cùng `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`. Email gửi qua hàng đợi nên phải chạy `php artisan queue:work` (hoặc đặt `QUEUE_CONNECTION=sync` khi thử nghiệm).
+6. Chạy scheduler (`php artisan schedule:work`) để đối soát giao dịch và trả ghế hết hạn.
 
 ## Lưu ý triển khai production
 

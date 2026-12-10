@@ -30,6 +30,7 @@ class ConcessionOrder extends Model
         'payment_method',
         'paid_at',
         'prepared_at',
+        'ready_at',
         'fulfilled_at',
         'cancelled_at',
         'cancellation_reason',
@@ -110,6 +111,16 @@ class ConcessionOrder extends Model
     public function items(): HasMany
     {
         return $this->hasMany(ConcessionOrderItem::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function emailLogs(): HasMany
+    {
+        return $this->hasMany(EmailLog::class);
     }
 
     public function cinema(): BelongsTo

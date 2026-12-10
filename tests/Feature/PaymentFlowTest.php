@@ -93,7 +93,7 @@ class PaymentFlowTest extends TestCase
         $this->assertSame('pending', $booking->refresh()->payment_status);
     }
 
-    public function test_failed_webhook_cancels_booking_and_releases_seats(): void
+    public function test_failed_webhook_keeps_hold_for_retry_then_releases_after_expiry(): void
     {
         $booking = $this->makeBooking();
         $payment = $this->initiate($booking);
@@ -101,6 +101,16 @@ class PaymentFlowTest extends TestCase
         $this->postJson(route('payment.webhook', ['gateway' => 'mock']), $this->callbackPayload($payment, 'failed'))->assertOk();
 
         $this->assertSame(Payment::STATUS_FAILED, $payment->refresh()->status);
+        $booking->refresh();
+        // Còn hạn giữ ghế: khách được thử lại bằng giao dịch mới, ghế vẫn được giữ.
+        $this->assertSame('pending', $booking->status);
+        $this->assertSame(2, BookingSeat::where('booking_id', $booking->id)->whereNull('released_at')->count());
+        $retry = app(PaymentService::class)->initiate($booking, 'mock', 'mock');
+        $this->assertNotSame($payment->id, $retry->id);
+
+        // Hết hạn giữ ghế và giao dịch mới cũng thất bại: ghế được trả.
+        $booking->update(['hold_expires_at' => now()->subMinute()]);
+        $this->postJson(route('payment.webhook', ['gateway' => 'mock']), $this->callbackPayload($retry, 'failed'))->assertOk();
         $booking->refresh();
         $this->assertSame('cancelled', $booking->status);
         $this->assertSame('failed', $booking->payment_status);
