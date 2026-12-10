@@ -61,7 +61,9 @@
                                 <tr>
                                     <td>{{ $entry->created_at?->format('d/m/Y H:i') }}</td>
                                     <td>{{ ['earn' => 'Cộng', 'revoke' => 'Thu hồi', 'redeem' => 'Đổi quà'][$entry->type] ?? $entry->type }}</td>
-                                    <td class="text-end {{ $entry->points < 0 ? 'text-danger' : 'text-success' }}">{{ $entry->points > 0 ? '+' : '' }}{{ $entry->points }}</td>
+                                    {{-- Sổ điểm lưu số dương; chiều cộng/trừ theo loại giao dịch (giống trang Thành viên của khách). --}}
+                                    @php($plus = $entry->type === \App\Models\LoyaltyPointTransaction::TYPE_EARN)
+                                    <td class="text-end {{ $plus ? 'text-success' : 'text-danger' }}">{{ $plus ? '+' : '−' }}{{ number_format(abs((int) $entry->points)) }}</td>
                                     <td>{{ $entry->booking?->booking_code ?? $entry->promotion?->code ?? '—' }}</td>
                                     <td>{{ $entry->note }}</td>
                                 </tr>

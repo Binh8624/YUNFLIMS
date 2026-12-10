@@ -80,7 +80,14 @@ class ProductionReadinessTest extends TestCase
             ->assertOk()
             ->assertSee('Thành viên')
             ->assertSee('Silver')
-            ->assertSee('Điểm thử nghiệm');
+            ->assertSee('Điểm thử nghiệm')
+            ->assertSee('+120');
+
+        \App\Models\LoyaltyPointTransaction::create(['user_id' => $customer->id, 'type' => 'redeem', 'points' => 300, 'balance_after' => 0, 'note' => 'Đổi quà thử nghiệm']);
+        $this->actingAs($admin)->get(route('admin.users.show', $customer))
+            ->assertOk()
+            ->assertSee('−300')
+            ->assertDontSee('+300');
     }
 
     public function test_admin_can_lock_and_unlock_an_account_and_locked_staff_is_blocked(): void
