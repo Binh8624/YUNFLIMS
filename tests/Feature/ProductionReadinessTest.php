@@ -1,0 +1,85 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Cinema;
+use App\Models\ConcessionProduct;
+use App\Models\Promotion;
+use App\Models\User;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class ProductionReadinessTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    public function test_error_pages_render_in_vietnamese(): void
+    {
+        $this->get('/khong-ton-tai-'.Str::random(5))->assertNotFound()->assertSee('Không tìm thấy trang');
+        $this->assertStringContainsString('Phiên làm việc đã hết hạn', view('errors.419')->render());
+        $this->assertStringContainsString('Thao tác quá nhanh', view('errors.429')->render());
+
+        // Trang 500/503 không phụ thuộc layout, Vite hay DB.
+        $html = view('errors.500')->render();
+        $this->assertStringContainsString('Lỗi hệ thống', $html);
+        $this->assertStringNotContainsString('/build/', $html);
+        $this->assertStringContainsString('Đang bảo trì', view('errors.503')->render());
+    }
+
+    public function test_demo_seeder_creates_role_accounts_without_overwriting_existing_data(): void
+    {
+        if (! Cinema::query()->exists()) {
+            Cinema::create(['name' => 'Demo cinema '.Str::random(4), 'address' => 'x', 'city' => 'Hà Nội', 'is_active' => true]);
+        }
+        $existing = User::query()->where('email', 'seller@yunflims.test')->first();
+        if (! $existing) {
+            $existing = User::factory()->create(['email' => 'seller@yunflims.test', 'role' => User::ROLE_TICKET_SELLER, 'password' => Hash::make('KeepMe@123')]);
+        }
+        $hashBefore = $existing->password;
+
+        $this->seed(DemoSeeder::class);
+        $this->seed(DemoSeeder::class); // chạy lại không tạo trùng
+
+        foreach (DemoSeeder::ACCOUNTS as $account) {
+            $this->assertSame(1, User::where('email', $account['email'])->count());
+        }
+        $this->assertSame($hashBefore, $existing->fresh()->password, 'Không ghi đè mật khẩu tài khoản có sẵn');
+        $manager = User::where('email', 'manager@yunflims.test')->first();
+        $this->assertTrue($manager->cinemas()->exists());
+        $this->assertSame(1, Promotion::where('code', 'DEMO10')->count());
+        $this->assertSame(1, ConcessionProduct::where('name', 'Combo 1 bắp + 1 nước')->count());
+
+        $this->post(route('login'), ['email' => 'customer@yunflims.test', 'password' => 'Demo@12345'])->assertRedirect();
+        $this->assertAuthenticated();
+    }
+
+    public function test_demo_seeder_refuses_production(): void
+    {
+        $this->app['env'] = 'production';
+        $this->expectException(\RuntimeException::class);
+        (new DemoSeeder)->run();
+    }
+
+    public function test_app_doctor_reports_environment(): void
+    {
+        $this->artisan('app:doctor')->expectsOutputToContain('Kết nối MySQL');
+    }
+
+    public function test_admin_sees_member_tier_and_point_history(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN]);
+        $admin->forceFill(['is_active' => true])->save();
+        $customer = User::factory()->create(['role' => User::ROLE_CUSTOMER]);
+        $customer->forceFill(['loyalty_points' => 120, 'lifetime_points' => 350])->save();
+        \App\Models\LoyaltyPointTransaction::create(['user_id' => $customer->id, 'type' => 'earn', 'points' => 120, 'balance_after' => 120, 'note' => 'Điểm thử nghiệm']);
+
+        $this->actingAs($admin)->get(route('admin.users.show', $customer))
+            ->assertOk()
+            ->assertSee('Thành viên')
+            ->assertSee('Silver')
+            ->assertSee('Điểm thử nghiệm');
+    }
+}
