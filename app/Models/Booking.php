@@ -153,6 +153,11 @@ class Booking extends Model
         return $this->hasMany(Payment::class);
     }
 
+    public function emailLogs(): HasMany
+    {
+        return $this->hasMany(EmailLog::class);
+    }
+
     public function refunds(): HasMany
     {
         return $this->hasMany(PaymentRefund::class);

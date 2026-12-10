@@ -5,6 +5,7 @@
 @section('content')
 <div class="container py-5">
     @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if ($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
     <div class="card bg-dark text-white border-secondary mx-auto cinema-panel" style="max-width:900px">
         <div class="card-body p-4">
             <div class="d-flex flex-wrap justify-content-between gap-3">
@@ -15,7 +16,7 @@
                 </div>
                 <div class="text-end">
                     <span class="badge {{ $order->status === 'paid' ? 'bg-success' : ($order->status === 'cancelled' ? 'bg-danger' : 'bg-warning text-dark') }}">
-                        {{ ['pending' => 'Chờ thanh toán tại quầy', 'paid' => 'Đã thanh toán', 'cancelled' => 'Đã hủy'][$order->status] }}
+                        {{ ['pending' => 'Chờ thanh toán', 'paid' => 'Đã thanh toán', 'cancelled' => 'Đã hủy'][$order->status] }}
                     </span>
                     <div class="small text-secondary mt-2">
                         {{ ['pending' => 'Chờ chuẩn bị', 'preparing' => 'Đang chuẩn bị', 'ready' => 'Sẵn sàng nhận', 'completed' => 'Đã nhận hàng', 'cancelled' => 'Đã hủy'][$order->fulfillment_status] }}
@@ -41,7 +42,35 @@
                         </table>
                     </div>
                     <h2 class="h4 text-warning text-end">Tổng đồ ăn: {{ number_format((float) $order->total_amount, 0, ',', '.') }} đ</h2>
-                    <p class="small text-secondary text-end mb-0">Đơn này thanh toán và nhận hàng tại quầy.</p>
+                    @if ($order->booking_id)
+                        <p class="small text-secondary text-end mb-0">Đơn này được thanh toán cùng đơn vé {{ $order->booking?->booking_code }}.</p>
+                    @elseif ($order->status === 'pending')
+                        @if ($paymentGateways !== [])
+                            <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+                                @foreach ($paymentGateways as $gateway)
+                                    @foreach ($gateway['methods'] as $methodKey => $methodLabel)
+                                        <form method="POST" action="{{ route('concession-orders.pay', $order) }}">
+                                            @csrf
+                                            <input type="hidden" name="gateway" value="{{ $gateway['name'] }}">
+                                            <input type="hidden" name="method" value="{{ $methodKey }}">
+                                            <button type="submit" class="btn btn-outline-warning btn-sm">
+                                                <i class="bi bi-credit-card me-1" aria-hidden="true"></i>{{ $gateway['label'] }} · {{ $methodLabel }}
+                                            </button>
+                                        </form>
+                                    @endforeach
+                                @endforeach
+                            </div>
+                            <p class="small text-secondary text-end mt-2 mb-0">Hoặc thanh toán tại quầy khi nhận hàng.</p>
+                        @else
+                            <p class="small text-secondary text-end mb-0">Đơn này thanh toán và nhận hàng tại quầy.</p>
+                        @endif
+                    @endif
+                    @if ($order->payments->isNotEmpty())
+                        <p class="small text-secondary text-end mt-2 mb-0">
+                            Giao dịch gần nhất: {{ $order->payments->first()->order_ref }} · {{ $order->payments->first()->status }}
+                            · <a href="{{ route('payments.history') }}">Xem lịch sử giao dịch</a>
+                        </p>
+                    @endif
                 </div>
                 <div class="col-md-4 text-center">
                     <div class="d-inline-block bg-white p-2 rounded">{!! $order->qrSvg() !!}</div>
@@ -50,6 +79,7 @@
             </div>
 
             <a href="{{ route('concessions.index') }}" class="btn btn-outline-light mt-3">Quay lại sản phẩm</a>
+            <a href="{{ route('concession-orders.index') }}" class="btn btn-outline-light mt-3 ms-2">Đơn đồ ăn của tôi</a>
         </div>
     </div>
 </div>

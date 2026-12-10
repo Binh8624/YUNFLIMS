@@ -49,5 +49,43 @@
             @endif
         </div></div></div>
     </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-lg-7">
+            <div class="card bg-dark text-white border-secondary"><div class="card-body">
+                <h2 class="h6">Giao dịch thanh toán online</h2>
+                @forelse ($booking->payments as $payment)
+                    <div class="d-flex justify-content-between border-bottom border-secondary py-2 small">
+                        <span>{{ $payment->created_at->format('d/m/Y H:i') }} · {{ $payment->gateway }} · {{ $payment->order_ref }}
+                            @if ($payment->transaction_code) · mã cổng {{ $payment->transaction_code }} @endif</span>
+                        <span>
+                            {{ number_format((float) $payment->amount, 0, ',', '.') }} đ · {{ $payment->status }}
+                            @if (($payment->gateway_response['late_success'] ?? false) && ! $booking->isPaid())
+                                <span class="badge bg-danger ms-1">Tiền về sau khi đơn hết hạn, cần hoàn tiền</span>
+                            @endif
+                        </span>
+                    </div>
+                @empty
+                    <p class="small text-secondary mb-0">Không có giao dịch online.</p>
+                @endforelse
+            </div></div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card bg-dark text-white border-secondary"><div class="card-body">
+                <h2 class="h6">Lịch sử email xác nhận</h2>
+                @forelse ($booking->emailLogs as $log)
+                    <div class="border-bottom border-secondary py-2 small">
+                        {{ $log->created_at->format('d/m/Y H:i') }} · {{ $log->trigger === 'resend' ? 'Gửi lại' : 'Tự động' }} · {{ $log->status }} · {{ $log->recipient }}
+                        @if ($log->error)<div class="text-danger">{{ \Illuminate\Support\Str::limit($log->error, 160) }}</div>@endif
+                    </div>
+                @empty
+                    <p class="small text-secondary mb-0">Chưa gửi email nào.</p>
+                @endforelse
+                @if ($booking->status === 'cancelled')
+                    <p class="small text-secondary mt-3 mb-0">Hủy lúc {{ $booking->cancelled_at?->format('d/m/Y H:i') ?? '—' }} bởi {{ $booking->canceller?->name ?? 'hệ thống' }}. Lý do: {{ $booking->cancel_reason ?: '—' }}</p>
+                @endif
+            </div></div>
+        </div>
+    </div>
 </div>
 @endsection

@@ -9,9 +9,13 @@
             <span class="hero-kicker">TÀI KHOẢN CỦA BẠN</span>
             <h1 class="section-title mt-2 mb-0">Lịch sử đặt vé</h1>
         </div>
-        <a href="{{ route('showtimes.index') }}" class="btn btn-red">
-            <i class="bi bi-ticket-perforated me-2"></i>Đặt vé mới
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('payments.history') }}" class="btn btn-outline-light">Lịch sử giao dịch</a>
+            <a href="{{ route('concession-orders.index') }}" class="btn btn-outline-light">Đơn đồ ăn</a>
+            <a href="{{ route('showtimes.index') }}" class="btn btn-red">
+                <i class="bi bi-ticket-perforated me-2"></i>Đặt vé mới
+            </a>
+        </div>
     </div>
 
     <nav class="catalog-tabs mb-4" aria-label="Lọc lịch sử đặt vé">

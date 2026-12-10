@@ -138,6 +138,20 @@
                     </form>
                 @endif
             </div>
+            @if ($booking->emailLogs->isNotEmpty())
+                <div class="mt-3 small text-secondary">
+                    <strong class="text-white">Lịch sử gửi email</strong>
+                    <ul class="mb-0 ps-3">
+                        @foreach ($booking->emailLogs as $log)
+                            <li>
+                                {{ $log->created_at->format('d/m/Y H:i') }} · {{ $log->trigger === 'resend' ? 'Gửi lại' : 'Tự động' }} ·
+                                {{ ['queued' => 'Đang chờ gửi', 'sent' => 'Đã gửi', 'failed' => 'Gửi thất bại'][$log->status] ?? $log->status }}
+                                đến {{ $log->recipient }}
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </div>
     </div>
 </div>

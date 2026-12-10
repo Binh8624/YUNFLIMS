@@ -22,6 +22,7 @@ use App\Http\Controllers\ConcessionOrderController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PaymentCallbackController;
+use App\Http\Controllers\PaymentHistoryController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\Staff\BookingController as StaffBookingController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\PosController as StaffPosController;
 use App\Http\Controllers\Staff\ReportController as StaffReportController;
 use App\Http\Controllers\Staff\ScanController as StaffScanController;
+use App\Http\Controllers\Staff\ScheduleController as StaffScheduleController;
 use App\Http\Controllers\TicketVerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -170,8 +172,16 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/concessions/orders', [ConcessionOrderController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('concession-orders.store');
+    Route::get('/concessions/orders', [ConcessionOrderController::class, 'myOrders'])
+        ->name('concession-orders.index');
     Route::get('/concessions/orders/{concessionOrder}', [ConcessionOrderController::class, 'show'])
         ->name('concession-orders.show');
+    Route::post('/concessions/orders/{concessionOrder}/payment', [ConcessionOrderController::class, 'pay'])
+        ->middleware('throttle:10,1')
+        ->name('concession-orders.pay');
+
+    // Lịch sử giao dịch online của khách
+    Route::get('/payments', [PaymentHistoryController::class, 'index'])->name('payments.history');
 });
 
 /*
@@ -198,6 +208,9 @@ Route::prefix('staff')
             Route::get('/bookings/{booking}', [StaffBookingController::class, 'show'])->name('bookings.show');
             Route::post('/bookings/{booking}/cancel', [StaffBookingController::class, 'cancel'])
                 ->name('bookings.cancel');
+            Route::post('/bookings/{booking}/reprint', [StaffBookingController::class, 'reprint'])
+                ->middleware('throttle:20,1')
+                ->name('bookings.reprint');
         });
 
         Route::middleware('can:manage-concessions')->group(function () {
@@ -221,6 +234,13 @@ Route::prefix('staff')
             Route::post('/scanner', [StaffScanController::class, 'scan'])
                 ->middleware('throttle:30,1')
                 ->name('scanner.scan');
+        });
+
+        Route::middleware('can:view-schedule')->group(function () {
+            Route::get('/schedule', [StaffScheduleController::class, 'index'])->name('schedule');
+            Route::get('/schedule/{showtime}/seats', [StaffScheduleController::class, 'seats'])
+                ->middleware('throttle:60,1')
+                ->name('schedule.seats');
         });
 
         Route::get('/reports', [StaffReportController::class, 'index'])

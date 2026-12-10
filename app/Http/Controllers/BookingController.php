@@ -27,6 +27,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Models\EmailLog;
+use App\Services\Mail\ConfirmationMailer;
 
 class BookingController extends Controller
 {
@@ -344,7 +346,7 @@ class BookingController extends Controller
                     'total_amount' => $seatPrices->sum(),
                     'status' => 'pending',
                     'payment_status' => 'pending',
-                    'hold_expires_at' => now()->addMinutes((int) config('cinema.hold_minutes', 5)),
+                    'hold_expires_at' => now()->addMinutes((int) config('cinema.hold_minutes', 10)),
                     'qr_code' => Booking::generateQrSvg($bookingCode),
                     'ticket_status' => 'available',
                 ]);
@@ -527,7 +529,7 @@ class BookingController extends Controller
                         'total_amount' => $seatPrices->sum(),
                         'status' => 'pending',
                         'payment_status' => 'pending',
-                        'hold_expires_at' => now()->addMinutes((int) config('cinema.hold_minutes', 5)),
+                        'hold_expires_at' => now()->addMinutes((int) config('cinema.hold_minutes', 10)),
                         'qr_code' => Booking::generateQrSvg($bookingCode),
                         'ticket_status' => 'available',
                     ]);
@@ -702,10 +704,18 @@ class BookingController extends Controller
 
         $payment = $payments->initiate($booking, $validated['gateway'], $method);
 
-        return redirect()->away($gateway->createPaymentUrl($payment));
+        try {
+            return redirect()->away($gateway->createPaymentUrl($payment));
+        } catch (\RuntimeException $exception) {
+            report($exception);
+
+            return redirect()->route('bookings.payment', $booking)->withErrors([
+                'payment' => 'Không kết nối được cổng '.$validated['gateway'].'. Vui lòng thử lại hoặc chọn phương thức khác.',
+            ]);
+        }
     }
 
-    public function resendConfirmationEmail(Booking $booking, BookingConfirmationService $confirmation)
+    public function resendConfirmationEmail(Booking $booking, ConfirmationMailer $mailer)
     {
         abort_unless($booking->user_id === auth()->id(), 403);
 
@@ -714,10 +724,16 @@ class BookingController extends Controller
                 ->withErrors(['email' => 'Chỉ có thể gửi lại email cho đơn đã thanh toán thành công.']);
         }
 
-        $confirmation->sendConfirmationMail($booking->id);
+        $log = $mailer->queueBookingConfirmation($booking, EmailLog::TRIGGER_RESEND, auth()->user());
+        if (! $log) {
+            return redirect()->route('bookings.show', $booking)
+                ->withErrors(['email' => 'Tài khoản chưa có email hợp lệ để gửi xác nhận.']);
+        }
 
         return redirect()->route('bookings.show', $booking)
-            ->with('success', 'Đã gửi lại email xác nhận đến địa chỉ email đăng ký.');
+            ->with('success', $log->fresh()->status === EmailLog::STATUS_FAILED
+                ? 'Chưa gửi được email. Hệ thống đã ghi nhận lỗi, vui lòng thử lại sau.'
+                : 'Đã gửi yêu cầu gửi lại email xác nhận đến '.$log->recipient.'.');
     }
 
     private function mockPaymentEnabled(): bool
@@ -739,6 +755,7 @@ class BookingController extends Controller
             'showtime.room.cinema',
             'bookingSeats.seat',
             'concessionOrders.items',
+            'emailLogs' => fn ($query) => $query->latest('id')->limit(5),
         ]);
         $holdRemainingSeconds = $booking->status === 'pending'
             ? $this->remainingHoldSeconds($booking)

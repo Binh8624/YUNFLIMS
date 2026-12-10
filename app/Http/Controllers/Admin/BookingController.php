@@ -45,6 +45,9 @@ class BookingController extends Controller
             'showtime.movie',
             'showtime.room.cinema',
             'bookingSeats.seat',
+            'canceller',
+            'payments' => fn ($query) => $query->latest('id'),
+            'emailLogs' => fn ($query) => $query->latest('id')->with('requester'),
         ]);
 
         return view('admin.bookings.show', compact('booking'));

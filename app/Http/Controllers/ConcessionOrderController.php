@@ -8,9 +8,11 @@ use App\Models\ConcessionOrder;
 use App\Models\ConcessionProduct;
 use App\Models\Payment;
 use App\Services\ConcessionOrderPricing;
+use App\Services\Payment\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ConcessionOrderController extends Controller
@@ -70,7 +72,7 @@ class ConcessionOrderController extends Controller
         });
 
         return redirect()->route('concession-orders.show', $order)
-            ->with('success', 'Đã tạo đơn đồ ăn. Vui lòng thanh toán và nhận hàng tại quầy.');
+            ->with('success', 'Đã tạo đơn đồ ăn. Bạn có thể thanh toán online ngay hoặc thanh toán tại quầy khi nhận hàng.');
     }
 
     public function attachToBooking(Request $request, Booking $booking, ConcessionOrderPricing $pricing)
@@ -153,12 +155,59 @@ class ConcessionOrderController extends Controller
                 : 'Đã bỏ đồ ăn khỏi đơn vé.');
     }
 
-    public function show(ConcessionOrder $concessionOrder)
+    public function myOrders(Request $request)
+    {
+        $orders = ConcessionOrder::query()
+            ->where('user_id', $request->user()->id)
+            ->with(['items', 'cinema', 'booking'])
+            ->latest('id')
+            ->paginate(15);
+
+        return view('concessions.orders.index', compact('orders'));
+    }
+
+    public function show(ConcessionOrder $concessionOrder, PaymentService $payments)
     {
         abort_unless($concessionOrder->user_id === auth()->id(), 403);
-        $concessionOrder->load('items');
+        $concessionOrder->load(['items', 'cinema', 'booking', 'payments' => fn ($query) => $query->latest('id')]);
+        $paymentGateways = $concessionOrder->status === 'pending' && $concessionOrder->booking_id === null
+            ? $payments->enabledGateways()
+            : [];
 
-        return view('concessions.orders.show', ['order' => $concessionOrder]);
+        return view('concessions.orders.show', [
+            'order' => $concessionOrder,
+            'paymentGateways' => $paymentGateways,
+        ]);
+    }
+
+    /** Thanh toán online cho đơn đồ ăn mua riêng. Kết quả chỉ ghi nhận qua callback có chữ ký. */
+    public function pay(Request $request, ConcessionOrder $concessionOrder, PaymentService $payments)
+    {
+        abort_unless($concessionOrder->user_id === auth()->id(), 403);
+        $validated = $request->validate([
+            'gateway' => ['required', 'string', Rule::in(array_column($payments->enabledGateways(), 'name'))],
+            'method' => ['nullable', 'string', 'max:40'],
+        ], [
+            'gateway.required' => 'Vui lòng chọn cổng thanh toán.',
+            'gateway.in' => 'Cổng thanh toán không khả dụng.',
+        ]);
+        $methods = config("payment.gateways.{$validated['gateway']}.methods", []);
+        $method = $validated['method'] ?? array_key_first($methods);
+        if ($method !== null && ! array_key_exists($method, $methods)) {
+            throw ValidationException::withMessages(['method' => 'Phương thức thanh toán không hợp lệ.']);
+        }
+
+        $payment = $payments->initiateForConcessionOrder($concessionOrder, $validated['gateway'], $method);
+
+        try {
+            return redirect()->away($payments->gateway($validated['gateway'])->createPaymentUrl($payment));
+        } catch (\RuntimeException $exception) {
+            report($exception);
+
+            return redirect()->route('concession-orders.show', $concessionOrder)->withErrors([
+                'payment' => 'Không kết nối được cổng thanh toán. Vui lòng thử lại hoặc thanh toán tại quầy.',
+            ]);
+        }
     }
 
     public function verify(string $orderCode)

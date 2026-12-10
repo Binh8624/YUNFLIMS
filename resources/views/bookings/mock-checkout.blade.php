@@ -22,8 +22,13 @@
                             <strong class="text-warning">{{ number_format((float) $payment->amount) }} đ</strong>
                         </div>
                         <div class="col-12">
-                            <p class="text-secondary mb-1">Đơn đặt vé</p>
-                            <p class="mb-0">{{ $payment->booking->booking_code }} · {{ $payment->booking->showtime->movie->title }}</p>
+                            @if ($payment->booking)
+                                <p class="text-secondary mb-1">Đơn đặt vé</p>
+                                <p class="mb-0">{{ $payment->booking->booking_code }} · {{ $payment->booking->showtime->movie->title }}</p>
+                            @else
+                                <p class="text-secondary mb-1">Đơn đồ ăn</p>
+                                <p class="mb-0">{{ $payment->concessionOrder->order_code }}</p>
+                            @endif
                         </div>
                     </div>
 

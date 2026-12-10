@@ -97,9 +97,23 @@
             showtime.required = ticketMode;
         }
 
+        const statusLabels = {
+            valid: 'HỢP LỆ',
+            used: 'ĐÃ SỬ DỤNG',
+            wrong_showtime: 'SAI SUẤT CHIẾU',
+            expired: 'HẾT HẠN',
+            cancelled: 'ĐÃ HỦY',
+            unpaid: 'CHƯA THANH TOÁN',
+            not_ready: 'CHƯA SẴN SÀNG',
+            wrong_type: 'SAI LOẠI MÃ',
+            invalid: 'KHÔNG HỢP LỆ'
+        };
+
         function showResult(data, ok) {
-            result.className = 'alert mt-3 mb-0 ' + (ok ? 'alert-success' : 'alert-danger');
-            result.textContent = data.message || 'Không thể xác thực mã.';
+            const warning = ['used', 'wrong_showtime', 'wrong_type', 'not_ready'].includes(data.status);
+            result.className = 'alert mt-3 mb-0 ' + (ok ? 'alert-success' : (warning ? 'alert-warning' : 'alert-danger'));
+            result.textContent = (statusLabels[data.status] ? statusLabels[data.status] + ': ' : '')
+                + (data.message || 'Không thể xác thực mã.');
             if (data.code) result.textContent += ' · ' + data.code;
             if (data.movie) result.textContent += ' · ' + data.movie;
             if (data.showtime) result.textContent += ' · ' + data.showtime;
@@ -132,6 +146,14 @@
                     },
                     body: JSON.stringify(payload)
                 });
+                if (response.status === 419 || response.status === 401) {
+                    showResult({ status: 'invalid', message: 'Phiên đăng nhập đã hết hạn. Vui lòng tải lại trang.' }, false);
+                    return;
+                }
+                if (response.status === 429) {
+                    showResult({ status: 'invalid', message: 'Quét quá nhanh. Vui lòng đợi vài giây.' }, false);
+                    return;
+                }
                 const data = await response.json();
                 showResult(data, response.ok && data.valid === true);
             } catch (error) {

@@ -5,17 +5,16 @@ namespace App\Mail;
 use App\Models\Booking;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\PngWriter;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
-class BookingConfirmedMail extends Mailable implements ShouldQueue
+/**
+ * Email xác nhận đặt vé. Được gửi bởi App\Jobs\SendConfirmationEmail (đã chạy trong hàng đợi),
+ * nên bản thân Mailable không cần ShouldQueue.
+ */
+class BookingConfirmedMail extends Mailable
 {
-    use Queueable, SerializesModels;
-
     public function __construct(public Booking $booking) {}
 
     public function envelope(): Envelope
@@ -27,38 +26,69 @@ class BookingConfirmedMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        $verificationUrl = route('tickets.verify', $this->booking->booking_code);
-        $this->booking->loadMissing(['bookingSeats.seat', 'showtime.movie', 'showtime.room.cinema']);
+        $this->booking->loadMissing([
+            'user',
+            'bookingSeats.seat',
+            'showtime.movie',
+            'showtime.format',
+            'showtime.room.cinema',
+            'concessionOrders.items',
+        ]);
         $concessionOrders = $this->booking->concessionOrders
             ->where('status', 'paid')
             ->values();
         $concessionTotal = $concessionOrders->sum(fn ($order) => (float) $order->total_amount);
-        $ticketQrCodes = $this->booking->bookingSeats->map(function ($bookingSeat) {
-            $verificationUrl = route('tickets.verify', $bookingSeat->ticket_code);
-
-            return [
-                'seat' => $bookingSeat->seat->seat_code
-                    ?: $bookingSeat->seat->row_number.$bookingSeat->seat->seat_number,
-                'code' => $bookingSeat->ticket_code,
-                'price' => $bookingSeat->price,
-                'image' => Builder::create()
-                    ->writer(new PngWriter)
-                    ->data($verificationUrl)
-                    ->size(200)
-                    ->margin(8)
-                    ->build()
-                    ->getString(),
-            ];
-        });
+        $ticketQrCodes = $this->booking->bookingSeats->map(fn ($bookingSeat) => [
+            'seat' => $bookingSeat->seat->seat_code
+                ?: chr(64 + (int) $bookingSeat->seat->row_number).$bookingSeat->seat->seat_number,
+            'code' => $bookingSeat->ticket_code,
+            'price' => $bookingSeat->price,
+            'image' => self::qrPng(route('tickets.verify', $bookingSeat->ticket_code)),
+        ]);
+        $concessionQrCodes = $concessionOrders->map(fn ($order) => [
+            'code' => $order->order_code,
+            'image' => self::qrPng(route('concession-orders.verify', $order->order_code)),
+        ]);
 
         return new Content(
             view: 'emails.booking-confirmed',
             with: [
-                'verificationUrl' => $verificationUrl,
+                'verificationUrl' => route('bookings.show', $this->booking),
                 'ticketQrCodes' => $ticketQrCodes,
                 'concessionOrders' => $concessionOrders,
+                'concessionQrCodes' => $concessionQrCodes,
                 'concessionTotal' => $concessionTotal,
+                'paymentLabel' => self::paymentLabel($this->booking->payment_method),
             ],
         );
+    }
+
+    public static function qrPng(string $data): string
+    {
+        return Builder::create()
+            ->writer(new PngWriter)
+            ->data($data)
+            ->size(200)
+            ->margin(8)
+            ->build()
+            ->getString();
+    }
+
+    public static function paymentLabel(?string $method): string
+    {
+        foreach (config('payment.gateways', []) as $gateway) {
+            if (isset($gateway['methods'][$method])) {
+                return ($gateway['label'] ?? '').' - '.$gateway['methods'][$method];
+            }
+        }
+
+        return match ($method) {
+            'cash' => 'Tiền mặt tại quầy',
+            'card' => 'Thẻ tại quầy',
+            'transfer' => 'Chuyển khoản tại quầy',
+            'mock', 'mock_test' => 'Thanh toán thử nghiệm',
+            null, '' => 'Không xác định',
+            default => $method,
+        };
     }
 }

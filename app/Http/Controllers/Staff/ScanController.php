@@ -37,9 +37,11 @@ class ScanController extends Controller
         $token = $this->extractToken($data['code']);
         $user = $request->user();
 
-        $result = $data['scan_type'] === 'concession'
+        $result = $token === null
+            ? ['valid' => false, 'status' => 'invalid', 'type' => 'unknown', 'message' => 'Mã QR không hợp lệ hoặc không phải vé YUNFLIMS.']
+            : ($data['scan_type'] === 'concession'
             ? $this->scanConcession($token, $user, $request)
-            : $this->scanTicket($token, (int) $data['showtime_id'], $user, $request);
+            : $this->scanTicket($token, (int) $data['showtime_id'], $user, $request));
 
         if ($request->expectsJson()) {
             return response()->json($result, $result['valid'] ? 200 : 422);
@@ -65,6 +67,7 @@ class ScanController extends Controller
 
                 return [
                     'valid' => false,
+                    'status' => $isTicket ? 'wrong_type' : 'invalid',
                     'type' => $isTicket ? 'ticket' : 'unknown',
                     'message' => $isTicket
                         ? 'Mã QR này là vé xem phim, không phải đơn đồ ăn.'
@@ -75,21 +78,23 @@ class ScanController extends Controller
             $this->assertOrderAccess($order, $user);
 
             if ($order->status === 'cancelled' || $order->fulfillment_status === 'cancelled') {
-                return ['valid' => false, 'type' => 'concession', 'message' => 'Đơn đồ ăn này đã bị hủy.'];
+                return ['valid' => false, 'status' => 'cancelled', 'type' => 'concession', 'message' => 'Đơn đồ ăn này đã bị hủy.'];
             }
             if ($order->status !== 'paid') {
-                return ['valid' => false, 'type' => 'concession', 'message' => 'Đơn đồ ăn chưa được thanh toán.'];
+                return ['valid' => false, 'status' => 'unpaid', 'type' => 'concession', 'message' => 'Đơn đồ ăn chưa được thanh toán.'];
             }
             if ($order->fulfillment_status === 'completed') {
                 return [
                     'valid' => false,
+                    'status' => 'used',
                     'type' => 'concession',
-                    'message' => 'Đơn đồ ăn này đã được nhận trước đó.',
+                    'message' => 'Đơn đồ ăn này đã được nhận lúc '.$order->fulfilled_at?->format('H:i d/m/Y').'.',
                 ];
             }
             if ($order->fulfillment_status !== 'ready') {
                 return [
                     'valid' => false,
+                    'status' => 'not_ready',
                     'type' => 'concession',
                     'message' => 'Đơn chưa sẵn sàng nhận. Vui lòng kiểm tra trạng thái chuẩn bị.',
                 ];
@@ -104,6 +109,7 @@ class ScanController extends Controller
 
             return [
                 'valid' => true,
+                'status' => 'valid',
                 'type' => 'concession',
                 'message' => 'Đã xác nhận giao đơn đồ ăn.',
                 'code' => $order->order_code,
@@ -135,10 +141,18 @@ class ScanController extends Controller
                     return $details;
                 }
                 if ($seatTicket->ticket_status === 'cancelled') {
-                    return ['valid' => false, 'type' => 'ticket', 'message' => 'Vé này thuộc đơn đã hủy.'];
+                    return ['valid' => false, 'status' => 'cancelled', 'type' => 'ticket', 'message' => 'Vé này thuộc đơn đã hủy.'];
                 }
                 if ($seatTicket->ticket_status === 'used') {
-                    return ['valid' => false, 'type' => 'ticket', 'message' => 'Vé này đã được quét trước đó.'];
+                    $seatTicket->loadMissing('checker');
+
+                    return [
+                        'valid' => false,
+                        'status' => 'used',
+                        'type' => 'ticket',
+                        'message' => 'Vé này đã được quét lúc '.$seatTicket->ticket_used_at?->format('H:i d/m/Y')
+                            .($seatTicket->checker ? ' bởi '.$seatTicket->checker->name : '').'.',
+                    ];
                 }
 
                 $seatTicket->update([
@@ -158,6 +172,7 @@ class ScanController extends Controller
 
                 return [
                     'valid' => true,
+                    'status' => 'valid',
                     'type' => 'ticket',
                     'message' => 'Vé hợp lệ. Đã xác nhận khách vào rạp.',
                     'code' => $seatTicket->ticket_code,
@@ -179,6 +194,7 @@ class ScanController extends Controller
 
                 return [
                     'valid' => false,
+                    'status' => $isConcession ? 'wrong_type' : 'invalid',
                     'type' => $isConcession ? 'concession' : 'unknown',
                     'message' => $isConcession
                         ? 'Mã QR này là đơn đồ ăn, không phải vé xem phim.'
@@ -196,15 +212,16 @@ class ScanController extends Controller
                 ->with('seat')
                 ->get();
             if ($bookingSeats->isEmpty()) {
-                return ['valid' => false, 'type' => 'ticket', 'message' => 'Đơn không có vé ghế hợp lệ.'];
+                return ['valid' => false, 'status' => 'invalid', 'type' => 'ticket', 'message' => 'Đơn không có vé ghế hợp lệ.'];
             }
             $usedTicketCount = $bookingSeats->where('ticket_status', 'used')->count();
             if ($usedTicketCount === $bookingSeats->count()) {
-                return ['valid' => false, 'type' => 'ticket', 'message' => 'Tất cả vé trong đơn này đã được quét.'];
+                return ['valid' => false, 'status' => 'used', 'type' => 'ticket', 'message' => 'Tất cả vé trong đơn này đã được quét.'];
             }
             if ($usedTicketCount > 0) {
                 return [
                     'valid' => false,
+                    'status' => 'used',
                     'type' => 'ticket',
                     'message' => 'Một phần vé của đơn đã được quét. Vui lòng quét mã QR riêng của từng ghế còn lại.',
                 ];
@@ -228,6 +245,7 @@ class ScanController extends Controller
 
             return [
                 'valid' => true,
+                'status' => 'valid',
                 'type' => 'ticket',
                 'message' => 'Mã đơn cũ hợp lệ. Đã xác nhận tất cả vé chưa soát trong đơn.',
                 'code' => $booking->booking_code,
@@ -253,19 +271,19 @@ class ScanController extends Controller
             'Suất chiếu không thuộc rạp được phân công.'
         );
         if ((int) $booking->showtime_id !== $expectedShowtimeId) {
-            return ['valid' => false, 'type' => 'ticket', 'message' => 'Sai suất chiếu. Vé này thuộc suất chiếu khác.', 'error' => true];
+            return ['valid' => false, 'status' => 'wrong_showtime', 'type' => 'ticket', 'message' => 'Sai suất chiếu. Vé thuộc suất '.$booking->showtime->starts_at->format('H:i d/m/Y').' - '.$booking->showtime->room->name.'.', 'error' => true];
         }
         if ($booking->status === 'cancelled' || $booking->ticket_status === 'cancelled') {
-            return ['valid' => false, 'type' => 'ticket', 'message' => 'Đơn đặt vé này đã bị hủy.', 'error' => true];
+            return ['valid' => false, 'status' => 'cancelled', 'type' => 'ticket', 'message' => 'Đơn đặt vé này đã bị hủy.', 'error' => true];
         }
         if ($booking->status !== 'confirmed' || $booking->payment_status !== 'paid') {
-            return ['valid' => false, 'type' => 'ticket', 'message' => 'Vé chưa được thanh toán hoặc xác nhận.', 'error' => true];
+            return ['valid' => false, 'status' => 'unpaid', 'type' => 'ticket', 'message' => 'Vé chưa được thanh toán hoặc xác nhận.', 'error' => true];
         }
         if ($booking->showtime->ends_at->lte(now())) {
-            return ['valid' => false, 'type' => 'ticket', 'message' => 'Vé đã hết hạn vì suất chiếu đã kết thúc.', 'error' => true];
+            return ['valid' => false, 'status' => 'expired', 'type' => 'ticket', 'message' => 'Vé đã hết hạn vì suất chiếu đã kết thúc.', 'error' => true];
         }
         if ($booking->showtime->status !== 'scheduled') {
-            return ['valid' => false, 'type' => 'ticket', 'message' => 'Suất chiếu đã bị hủy hoặc ngừng hoạt động.', 'error' => true];
+            return ['valid' => false, 'status' => 'cancelled', 'type' => 'ticket', 'message' => 'Suất chiếu đã bị hủy hoặc ngừng hoạt động.', 'error' => true];
         }
 
         return [
@@ -275,7 +293,7 @@ class ScanController extends Controller
         ];
     }
 
-    private function extractToken(string $value): string
+    private function extractToken(string $value): ?string
     {
         $value = trim($value);
         if (filter_var($value, FILTER_VALIDATE_URL)) {
@@ -284,11 +302,11 @@ class ScanController extends Controller
                 return strtoupper($matches[1]);
             }
 
-            abort(422, 'Mã QR không thuộc loại vé YUNFLIMS được hỗ trợ.');
+            return null;
         }
 
         if (preg_match('/^[A-Z0-9-]{8,40}$/i', $value) !== 1) {
-            abort(422, 'Mã QR không hợp lệ.');
+            return null;
         }
 
         return strtoupper($value);
