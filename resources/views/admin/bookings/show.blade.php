@@ -6,7 +6,7 @@
 <div class="container-fluid py-4 px-lg-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div><h1 class="h2 fw-bold mb-1">Đơn {{ $booking->booking_code }}</h1><p class="text-secondary mb-0">Tạo lúc {{ $booking->created_at->format('d/m/Y H:i') }}</p></div>
-        <a href="{{ route('admin.bookings.index') }}" class="btn btn-outline-light">Quay lại đơn hàng</a>
+        <a href="{{ route('admin.bookings.index', request()->only(['search', 'status', 'payment_status', 'page'])) }}" class="btn btn-outline-light">Quay lại đơn hàng</a>
     </div>
     @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
@@ -14,7 +14,7 @@
         <div class="col-lg-7"><div class="card bg-dark border-secondary h-100"><div class="card-body p-4">
             <h2 class="h5 mb-3">Thông tin vé</h2>
             <div class="row g-3">
-                <div class="col-sm-6"><span class="text-secondary">Khách hàng</span><div>{{ $booking->customer_name ?? $booking->user?->name ?? 'Khách tại quầy' }} ({{ $booking->customer_phone ?? $booking->user?->email ?? '—' }})</div></div>
+                <div class="col-sm-6"><span class="text-secondary">Khách hàng</span><div>{{ $booking->customer_name ?? $booking->user?->name ?? 'Khách tại quầy' }} ({{ $booking->customer_phone ?? $booking->user?->phone ?? '—' }} · {{ $booking->user?->email ?? '—' }})</div></div>
                 <div class="col-sm-6"><span class="text-secondary">Nhân viên bán</span><div>{{ $booking->seller?->name ?? 'Đặt trực tuyến' }}</div></div>
                 <div class="col-sm-6"><span class="text-secondary">Phim</span><div>{{ $booking->showtime->movie->title }}</div></div>
                 <div class="col-sm-6"><span class="text-secondary">Rạp / phòng</span><div>{{ $booking->showtime->room->cinema->name }} / {{ $booking->showtime->room->name }}</div></div>
@@ -37,6 +37,15 @@
             </dl>
             @if ($booking->status === 'pending' && $booking->payment_status !== 'paid')
                 <form method="POST" action="{{ route('admin.bookings.cancel', $booking) }}" onsubmit="return confirm('Hủy đơn đặt vé đang chờ này?')">@csrf @method('PATCH')<button class="btn btn-danger">Hủy đơn chờ thanh toán</button></form>
+            @elseif ($booking->isPaid())
+                <form method="POST" action="{{ route('admin.bookings.cancel', $booking) }}" class="vstack gap-2" onsubmit="return confirm('Hủy vé và hoàn tiền cho khách?')">
+                    @csrf @method('PATCH')
+                    <label for="cancel-reason" class="form-label small text-secondary mb-0">Lý do hủy và hoàn tiền</label>
+                    <textarea id="cancel-reason" name="reason" rows="2" maxlength="500" class="form-control" required>{{ old('reason') }}</textarea>
+                    @error('reason')<div class="text-danger small">{{ $message }}</div>@enderror
+                    @error('booking')<div class="text-danger small">{{ $message }}</div>@enderror
+                    <button class="btn btn-outline-danger">Hủy vé và hoàn tiền</button>
+                </form>
             @endif
         </div></div></div>
     </div>

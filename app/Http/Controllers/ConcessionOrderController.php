@@ -3,14 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Models\Cinema;
 use App\Models\ConcessionOrder;
 use App\Models\ConcessionProduct;
-use App\Models\Cinema;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Collection;
-use Illuminate\Validation\ValidationException;
+use App\Models\Payment;
 use App\Services\ConcessionOrderPricing;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ConcessionOrderController extends Controller
 {
@@ -92,6 +93,13 @@ class ConcessionOrderController extends Controller
             ) {
                 throw ValidationException::withMessages([
                     'items' => 'Đơn vé không còn chờ thanh toán hoặc thời gian giữ ghế đã hết.',
+                ]);
+            }
+
+            // Số tiền đã gửi sang cổng thanh toán không được thay đổi giữa chừng.
+            if ($lockedBooking->payments()->where('status', Payment::STATUS_PENDING)->exists()) {
+                throw ValidationException::withMessages([
+                    'items' => 'Đơn đang chờ cổng thanh toán xử lý, không thể thay đổi đồ ăn lúc này.',
                 ]);
             }
 

@@ -3,11 +3,11 @@
 namespace App\Services\Payment;
 
 use App\Models\Booking;
-use App\Models\BookingSeat;
-use App\Models\LoyaltyPointTransaction;
+use App\Models\ConcessionOrder;
 use App\Models\Payment;
 use App\Models\PaymentEvent;
-use App\Models\User;
+use App\Services\Booking\BookingConfirmationService;
+use App\Services\Booking\BookingReleaser;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +15,12 @@ use InvalidArgumentException;
 
 class PaymentService
 {
+    public function __construct(
+        private BookingConfirmationService $confirmation,
+        private BookingReleaser $releaser,
+    ) {
+    }
+
     public function gateway(string $name): PaymentGateway
     {
         if (! in_array($name, array_column($this->enabledGateways(), 'name'), true)) {
@@ -67,12 +73,19 @@ class PaymentService
                 ]);
             }
 
+            $amount = $this->payableAmount($lockedBooking);
+
             $existing = Payment::where('booking_id', $lockedBooking->id)
-                ->where('gateway', $gatewayName)
                 ->where('status', Payment::STATUS_PENDING)
                 ->lockForUpdate()
                 ->first();
             if ($existing) {
+                if ($existing->gateway !== $gatewayName || abs((float) $existing->amount - $amount) > 0.009) {
+                    throw ValidationException::withMessages([
+                        'payment' => 'Đơn đang có một giao dịch khác chờ cổng thanh toán xử lý. Vui lòng hoàn tất giao dịch đó.',
+                    ]);
+                }
+
                 return $existing;
             }
 
@@ -81,7 +94,7 @@ class PaymentService
                 'gateway' => $gatewayName,
                 'method' => $method,
                 'order_ref' => 'YF' . $lockedBooking->id . '-' . strtoupper(Str::random(10)),
-                'amount' => $lockedBooking->total_amount,
+                'amount' => $amount,
                 'currency' => 'VND',
                 'status' => Payment::STATUS_PENDING,
                 'idempotency_key' => (string) Str::uuid(),
@@ -171,6 +184,16 @@ class PaymentService
         });
     }
 
+    /** Tổng phải trả = tiền vé + các đơn bắp nước đang chờ thanh toán cùng vé. */
+    public function payableAmount(Booking $booking): float
+    {
+        $concessions = (float) ConcessionOrder::where('booking_id', $booking->id)
+            ->where('status', 'pending')
+            ->sum('total_amount');
+
+        return round((float) $booking->total_amount + $concessions, 2);
+    }
+
     private function markSucceeded(Payment $payment, Booking $booking, array $result, array $payload): void
     {
         $payment->update([
@@ -180,17 +203,11 @@ class PaymentService
             'gateway_response' => $payload,
         ]);
 
-        $booking->update([
-            'payment_status' => 'paid',
-            'payment_method' => $payment->method ?? $payment->gateway,
-            'payment_reference' => $payment->order_ref,
-            'paid_at' => now(),
-            'status' => 'confirmed',
-            'ticket_status' => 'available',
-        ]);
+        if ($booking->isPaid()) {
+            return;
+        }
 
-        $this->confirmConcessionOrder($booking, $payment);
-        $this->awardLoyalty($booking);
+        $this->confirmation->confirmPaid($booking, $payment->method ?? $payment->gateway, $payment->order_ref);
     }
 
     private function markFailed(Payment $payment, Booking $booking, string $status, array $payload): void
@@ -200,102 +217,13 @@ class PaymentService
             'gateway_response' => $payload,
         ]);
 
-        $booking->update([
-            'payment_status' => $status,
-            'status' => 'cancelled',
-            'ticket_status' => 'cancelled',
-        ]);
-
-        BookingSeat::where('booking_id', $booking->id)
-            ->whereNull('released_at')
-            ->update(['released_at' => now()]);
-
-        $concessionOrder = \App\Models\ConcessionOrder::where('booking_id', $booking->id)->lockForUpdate()->first();
-        if ($concessionOrder && in_array($concessionOrder->payment_status, ['pending', 'unpaid'], true)) {
-            $concessionOrder->update([
-                'status' => 'cancelled',
-                'payment_status' => 'cancelled',
-            ]);
+        if ($booking->status !== 'pending') {
+            return;
         }
+
+        $this->releaser->releaseLocked($booking, ['payment_status' => $status], 'Thanh toán không thành công.');
     }
 
-    private function awardLoyalty(Booking $booking): void
-    {
-        if (LoyaltyPointTransaction::where('booking_id', $booking->id)
-            ->where('type', LoyaltyPointTransaction::TYPE_EARN)
-            ->exists()) {
-            return;
-        }
-
-        $user = User::whereKey($booking->user_id)->lockForUpdate()->first();
-        if (! $user) {
-            return;
-        }
-
-        $points = max(10, (int) round((float) $booking->total_amount / 10000));
-        $user->loyalty_points = ($user->loyalty_points ?? 0) + $points;
-        $user->member_tier = User::resolveMemberTier($user->loyalty_points);
-        $user->save();
-
-        LoyaltyPointTransaction::create([
-            'user_id' => $user->id,
-            'booking_id' => $booking->id,
-            'type' => LoyaltyPointTransaction::TYPE_EARN,
-            'points' => $points,
-            'balance_after' => $user->loyalty_points,
-            'note' => 'Tích điểm thanh toán đơn ' . $booking->booking_code,
-        ]);
-
-        $booking->update(['points_earned' => $points]);
-    }
-
-
-
-    private function confirmConcessionOrder(Booking $booking, Payment $payment): void
-    {
-        $concessionOrder = \App\Models\ConcessionOrder::where('booking_id', $booking->id)
-            ->lockForUpdate()
-            ->first();
-
-        if (! $concessionOrder) {
-            return;
-        }
-
-        if (in_array($concessionOrder->status, ['confirmed', 'completed', 'preparing'], true)
-            && $concessionOrder->payment_status === 'paid') {
-            return;
-        }
-
-        $concessionOrder->load('items');
-        $quantities = $concessionOrder->items
-            ->filter(fn ($item) => $item->concession_product_id !== null)
-            ->groupBy('concession_product_id')
-            ->map(fn ($group) => (int) $group->sum('quantity'));
-
-        if ($quantities->isNotEmpty()) {
-            $products = \App\Models\ConcessionProduct::query()
-                ->whereIn('id', $quantities->keys())
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
-
-            foreach ($quantities as $productId => $quantity) {
-                $product = $products->get($productId);
-                if ($product && $product->is_active && $product->stock_quantity >= $quantity) {
-                    $product->decrement('stock_quantity', $quantity);
-                }
-            }
-        }
-
-        $concessionOrder->update([
-            'status' => 'confirmed',
-            'payment_method' => $payment->method ?? $payment->gateway,
-            'payment_status' => 'paid',
-            'payment_reference' => $payment->order_ref,
-            'paid_at' => now(),
-        ]);
-    }
     private function canonical(array $payload): array
     {
         ksort($payload);

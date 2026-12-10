@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Services\Booking;
+
+use App\Models\Booking;
+use App\Models\BookingSeat;
+use App\Models\ConcessionOrder;
+use App\Models\Payment;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Nơi duy nhất trả ghế về trạng thái trống. Ghế chỉ thực sự được trả khi
+ * booking_seats.released_at được đặt (unique index booking_seats_active_unique dựa
+ * vào cột này), nên mọi luồng hủy / hết hạn / hoàn tiền phải đi qua đây.
+ */
+class BookingReleaser
+{
+    /**
+     * Hết hạn giữ ghế cho một đơn đã khóa. Trả về false nếu đơn còn giao dịch
+     * cổng thanh toán đang chờ (khi đó để lệnh đối soát xử lý).
+     */
+    public function expireLockedHold(Booking $locked): bool
+    {
+        if ($locked->status !== 'pending' || ! $locked->holdHasExpired()) {
+            return false;
+        }
+
+        if ($this->hasPendingGatewayPayment($locked)) {
+            return false;
+        }
+
+        $this->releaseLocked($locked, ['payment_status' => 'timeout'], 'Booking đã hết thời gian giữ ghế.');
+
+        return true;
+    }
+
+    /** Hủy hàng loạt các đơn giữ ghế đã hết hạn. */
+    public function releaseExpiredHolds(): int
+    {
+        return DB::transaction(function () {
+            $expiredIds = Booking::query()
+                ->where('status', 'pending')
+                ->where(function ($query) {
+                    $query->whereNull('hold_expires_at')->orWhere('hold_expires_at', '<=', now());
+                })
+                ->whereDoesntHave('payments', fn ($query) => $query->where('status', Payment::STATUS_PENDING))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id')
+                ->all();
+
+            if ($expiredIds === []) {
+                return 0;
+            }
+
+            Booking::whereIn('id', $expiredIds)->update([
+                'status' => 'cancelled',
+                'payment_status' => 'timeout',
+                'ticket_status' => 'cancelled',
+            ]);
+            $this->releaseSeats($expiredIds);
+            $this->cancelPendingConcessions($expiredIds, 'Booking đã hết thời gian giữ ghế.');
+
+            return count($expiredIds);
+        }, 3);
+    }
+
+    /**
+     * Chuyển một đơn đã khóa sang "cancelled", trả ghế và hủy đơn bắp nước chưa thanh toán.
+     */
+    public function releaseLocked(Booking $locked, array $attributes, string $concessionReason, ?int $actorId = null): void
+    {
+        $locked->update(array_merge([
+            'status' => 'cancelled',
+            'ticket_status' => 'cancelled',
+        ], $attributes));
+
+        $this->releaseSeats([$locked->id]);
+        $this->cancelPendingConcessions([$locked->id], $concessionReason, $actorId);
+    }
+
+    /** @param array<int, int> $bookingIds */
+    public function releaseSeats(array $bookingIds): void
+    {
+        BookingSeat::whereIn('booking_id', $bookingIds)
+            ->whereNull('released_at')
+            ->update([
+                'ticket_status' => 'cancelled',
+                'released_at' => now(),
+            ]);
+    }
+
+    /** @param array<int, int> $bookingIds */
+    public function cancelPendingConcessions(array $bookingIds, string $reason, ?int $actorId = null): void
+    {
+        ConcessionOrder::whereIn('booking_id', $bookingIds)
+            ->where('status', 'pending')
+            ->update([
+                'status' => 'cancelled',
+                'fulfillment_status' => 'cancelled',
+                'cancelled_by' => $actorId,
+                'cancelled_at' => now(),
+                'cancellation_reason' => $reason,
+            ]);
+    }
+
+    public function hasPendingGatewayPayment(Booking $booking): bool
+    {
+        return Payment::where('booking_id', $booking->id)
+            ->where('status', Payment::STATUS_PENDING)
+            ->exists();
+    }
+}

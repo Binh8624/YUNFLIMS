@@ -29,9 +29,26 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
+    /** Các vai trò làm việc theo rạp được phân công (bảng cinema_user). */
+    public const BRANCH_ROLES = [
+        self::ROLE_BRANCH_MANAGER,
+        self::ROLE_TICKET_SELLER,
+        self::ROLE_TICKET_CHECKER,
+    ];
+
+    /** Mọi vai trò nhân viên (được vào khu quản trị / nhân viên). */
+    public const STAFF_ROLES = [
+        self::ROLE_SUPER_ADMIN,
+        self::ROLE_BRANCH_MANAGER,
+        self::ROLE_TICKET_SELLER,
+        self::ROLE_TICKET_CHECKER,
+        self::ROLE_CONTENT_STAFF,
+    ];
+
     protected $fillable = [
         'name',
         'email',
+        'phone',
         'password',
         'role',
         'member_tier',
@@ -134,13 +151,12 @@ class User extends Authenticatable
 
     public function isAdminStaff(): bool
     {
-        return in_array(self::normalizeRole($this->role), [
-            self::ROLE_SUPER_ADMIN,
-            self::ROLE_BRANCH_MANAGER,
-            self::ROLE_TICKET_SELLER,
-            self::ROLE_TICKET_CHECKER,
-            self::ROLE_CONTENT_STAFF,
-        ], true);
+        return in_array(self::normalizeRole($this->role), self::STAFF_ROLES, true);
+    }
+
+    public function worksAtAssignedCinemas(): bool
+    {
+        return in_array(self::normalizeRole($this->role), self::BRANCH_ROLES, true);
     }
 
     public function hasPermission(string $permission): bool
@@ -203,25 +219,36 @@ class User extends Authenticatable
         return $this->belongsToMany(Cinema::class)->withTimestamps();
     }
 
+    /** Super Admin quản lý mọi rạp; các vai trò khác chỉ quản lý rạp được phân công. */
+    public function managesAllCinemas(): bool
+    {
+        return self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN;
+    }
+
     public function canAccessCinema(int $cinemaId): bool
     {
-        if (self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN) {
+        if ($this->managesAllCinemas()) {
             return true;
         }
 
         return $this->cinemas()->whereKey($cinemaId)->exists();
     }
 
+    public function canManageCinema(int $cinemaId): bool
+    {
+        return $this->canAccessCinema($cinemaId);
+    }
+
     public function assignedCinemas()
     {
-        return self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN
+        return $this->managesAllCinemas()
             ? Cinema::query()->where('is_active', true)
             : $this->cinemas()->where('is_active', true);
     }
 
     public function assignedCinemaIds(): Collection
     {
-        return self::normalizeRole($this->role) === self::ROLE_SUPER_ADMIN
+        return $this->managesAllCinemas()
             ? Cinema::query()->pluck('id')
             : $this->cinemas()->pluck('cinemas.id');
     }

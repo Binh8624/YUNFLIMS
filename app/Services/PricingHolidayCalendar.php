@@ -33,7 +33,8 @@ class PricingHolidayCalendar
             ->whereYear('holiday_date', $year)
             ->orderBy('holiday_date')
             ->pluck('holiday_date')
-            ->map(fn ($date) => (string) $date)
+            // Cột được cast sang Carbon; (string) sẽ ra "Y-m-d H:i:s" và không khớp ngày.
+            ->map(fn ($date) => CarbonImmutable::parse($date)->toDateString())
             ->all();
 
         return array_values(array_unique([...$apiDates, ...$manualDates]));

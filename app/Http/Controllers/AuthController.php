@@ -21,12 +21,16 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+().\s-]+$/'],
             'password' => 'required|string|min:8|confirmed',
+        ], [
+            'phone.regex' => 'Số điện thoại chỉ gồm chữ số và các ký tự + ( ) . -',
         ]);
 
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
             'password' => Hash::make($validated['password']),
             'role' => 'customer',
             'member_tier' => 'new',
@@ -72,11 +76,7 @@ class AuthController extends Controller
                 ]);
 
                 $role = User::normalizeRole(Auth::user()->role);
-                $landingRoute = in_array($role, [
-                    User::ROLE_BRANCH_MANAGER,
-                    User::ROLE_TICKET_SELLER,
-                    User::ROLE_TICKET_CHECKER,
-                ], true)
+                $landingRoute = in_array($role, User::BRANCH_ROLES, true)
                     ? 'staff.dashboard'
                     : ($role === User::ROLE_CONTENT_STAFF ? 'admin.movies.index' : 'admin.dashboard');
 
@@ -108,6 +108,9 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
+            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+().\s-]+$/'],
+        ], [
+            'phone.regex' => 'Số điện thoại chỉ gồm chữ số và các ký tự + ( ) . -',
         ]);
 
         $user->update($validated);
