@@ -99,4 +99,20 @@ class ProductionReadinessTest extends TestCase
         $this->actingAs($admin)->patch(route('admin.users.active', $checker))->assertSessionHas('success', 'Đã mở khóa tài khoản.');
         $this->assertTrue($checker->fresh()->is_active);
     }
+
+    public function test_db_restore_never_writes_into_a_database_that_has_tables(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'yf').'.sql';
+        file_put_contents($file, "create table should_not_exist (id int);\n");
+
+        // Database đang chạy (yunflims_test) có bảng nên phải bị từ chối, không chạy mysql.
+        $this->artisan('db:restore', ['file' => $file, '--target' => config('database.connections.mysql.database'), '--force' => true])
+            ->expectsOutputToContain('không ghi đè dữ liệu')
+            ->assertFailed();
+        $this->artisan('db:restore', ['file' => $file, '--target' => 'x;drop', '--force' => true])->assertFailed();
+        $this->artisan('db:restore', ['file' => $file.'.missing', '--force' => true])->assertFailed();
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('should_not_exist'));
+
+        @unlink($file);
+    }
 }

@@ -77,6 +77,18 @@ class AppDoctor extends Command
         }
         $this->check('mysqldump (sao lưu)', $ok, $detail, 'warn');
 
+        $client = (string) config('backup.mysql', 'mysql');
+        try {
+            $process = new Process([$client, '--version']);
+            $process->setTimeout(10)->run();
+            $ok = $process->isSuccessful();
+            $detail = $ok ? trim($process->getOutput()) : 'Không chạy được "'.$client.'". Đặt BACKUP_MYSQL tới mysql.exe (Laragon: C:\\laragon\\bin\\mysql\\mysql-8.x\\bin\\mysql.exe)';
+        } catch (\Throwable $e) {
+            $ok = false;
+            $detail = 'Không chạy được "'.$client.'": '.$e->getMessage();
+        }
+        $this->check('mysql client (khôi phục)', $ok, $detail, 'warn');
+
         $queue = (string) config('queue.default');
         $this->check('Queue', in_array($queue, ['database', 'sync', 'redis'], true), 'QUEUE_CONNECTION='.$queue.($queue === 'database' ? ' (cần chạy: php artisan queue:work)' : ''), 'warn');
         $mailer = (string) config('mail.default');
