@@ -3168,3 +3168,16 @@ form:has(> .booking-total-bar) {
         height: 32px;
     }
 }
+
+/* ---- Khu vực nhân viên (layouts/staff) ---- */
+.staff-navbar { background: #08080b; border-bottom: 2px solid var(--ys-red, #e50914); }
+.staff-navbar .brand { font-size: 22px; }
+.staff-navbar .nav-link { margin: 0 2px; padding: .5rem .7rem; border-radius: 6px; }
+.staff-navbar .nav-link.active { background: rgba(229, 9, 20, .18); color: #fff !important; }
+.staff-badge { font-size: 11px; letter-spacing: 1px; background: #ffc107; color: #111; padding: 2px 6px; border-radius: 4px; }
+.staff-main { min-height: calc(100vh - 64px); }
+.staff-seat-table td, .staff-seat-table th { white-space: nowrap; }
+.staff-seat-table .ticket-code { font-family: monospace; font-size: 12px; word-break: break-all; white-space: normal; min-width: 160px; }
+@media print {
+    .staff-navbar { display: none !important; }
+}

@@ -30,6 +30,7 @@ use App\Http\Controllers\Staff\ConcessionOrderController as StaffConcessionOrder
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\PosController as StaffPosController;
 use App\Http\Controllers\Staff\ReportController as StaffReportController;
+use App\Http\Controllers\Staff\ShiftController as StaffShiftController;
 use App\Http\Controllers\Staff\ScanController as StaffScanController;
 use App\Http\Controllers\Staff\ScheduleController as StaffScheduleController;
 use App\Http\Controllers\TicketVerificationController;
@@ -220,6 +221,8 @@ Route::prefix('staff')
             Route::get('/bookings/{booking}', [StaffBookingController::class, 'show'])->name('bookings.show');
             Route::post('/bookings/{booking}/cancel', [StaffBookingController::class, 'cancel'])
                 ->name('bookings.cancel');
+            Route::get('/bookings/{booking}/receipt', [StaffBookingController::class, 'receipt'])
+                ->name('bookings.receipt');
             Route::get('/bookings/{booking}/ticket.pdf', [StaffBookingController::class, 'ticketPdf'])
                 ->middleware('throttle:30,1,staff.bookings.ticket-pdf')
                 ->name('bookings.ticket-pdf');
@@ -261,6 +264,18 @@ Route::prefix('staff')
         Route::get('/reports', [StaffReportController::class, 'index'])
             ->middleware('can:staff-reports')
             ->name('reports');
+
+        // Ca làm việc và bàn giao tiền mặt (nhân viên thu tiền: bán vé hoặc bán đồ ăn).
+        Route::middleware('can:handle-cash')->group(function () {
+            Route::get('/shifts', [StaffShiftController::class, 'index'])->name('shifts.index');
+            Route::post('/shifts', [StaffShiftController::class, 'store'])
+                ->middleware('throttle:10,1,staff.shifts.store')
+                ->name('shifts.store');
+            Route::get('/shifts/{shift}', [StaffShiftController::class, 'show'])->name('shifts.show');
+            Route::post('/shifts/{shift}/close', [StaffShiftController::class, 'close'])
+                ->middleware('throttle:10,1,staff.shifts.close')
+                ->name('shifts.close');
+        });
     });
 
 /*

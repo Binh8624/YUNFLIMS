@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.staff')
 
 @section('title', 'Sơ đồ ghế - Khu vực nhân viên')
 

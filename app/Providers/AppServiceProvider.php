@@ -45,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('sell-tickets', fn (User $user) => $user->hasPermission('sell_tickets'));
         Gate::define('manage-concessions', fn (User $user) => $user->hasPermission('manage_concessions'));
         Gate::define('staff-reports', fn (User $user) => $user->hasPermission('staff_reports'));
+        Gate::define('handle-cash', fn (User $user) => $user->hasPermission('sell_tickets') || $user->hasPermission('manage_concessions'));
         Gate::define('view-schedule', fn (User $user) => $user->hasPermission('view_schedule'));
         // Định dạng phim và bảng giá thuộc nhóm nội dung; nhật ký hoạt động thuộc quản lý người dùng.
         Gate::define('manage-formats', fn (User $user) => $user->hasPermission('manage_content'));

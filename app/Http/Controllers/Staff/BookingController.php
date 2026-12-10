@@ -87,6 +87,15 @@ class BookingController extends Controller
     }
 
     /** In lại vé: chỉ cho đơn đã thanh toán, mỗi lần in đều được ghi nhật ký. */
+    public function receipt(Booking $booking, Request $request)
+    {
+        $this->assertBookingScope($booking, $request->user());
+        abort_unless($booking->isPaid(), 404);
+        $booking->load(['seller', 'promotion', 'showtime.movie', 'showtime.room.cinema', 'bookingSeats.seat', 'concessionOrders.items']);
+
+        return view('staff.bookings.receipt', compact('booking'));
+    }
+
     public function ticketPdf(Booking $booking, Request $request, \App\Services\Ticket\TicketPdfService $pdf)
     {
         $this->assertBookingScope($booking, $request->user());

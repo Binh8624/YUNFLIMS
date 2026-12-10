@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.staff')
 
 @section('title', 'Bán vé tại quầy - YUNFLIMS')
 
@@ -25,8 +25,8 @@
             <div class="row g-3 align-items-end">
                 <div class="col-md-4">
                     <label class="form-label" for="pos-cinema">Rạp</label>
-                    <select class="form-select" name="cinema_id" id="pos-cinema" required>
-                        <option value="">Chọn rạp</option>
+                    <select class="form-select" name="cinema_id" id="pos-cinema" required onchange="this.form.requestSubmit()">
+                        @if ($cinemas->count() > 1)<option value="">Chọn rạp</option>@endif
                         @foreach ($cinemas as $cinema)
                             <option value="{{ $cinema->id }}" @selected($cinemaId === $cinema->id)>{{ $cinema->name }} · {{ $cinema->city }}</option>
                         @endforeach
@@ -34,11 +34,11 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="pos-date">Ngày chiếu</label>
-                    <input type="date" class="form-control" name="date" id="pos-date" value="{{ $date }}" min="{{ now()->toDateString() }}" required>
+                    <input type="date" class="form-control" name="date" id="pos-date" value="{{ $date }}" min="{{ now()->toDateString() }}" required onchange="this.form.requestSubmit()">
                 </div>
                 <div class="col-md-5">
                     <label class="form-label" for="pos-showtime">Suất chiếu đang mở bán</label>
-                    <select class="form-select" name="showtime_id" id="pos-showtime">
+                    <select class="form-select" name="showtime_id" id="pos-showtime" onchange="if (this.value) this.form.requestSubmit()">
                         <option value="">Chọn suất chiếu để tải sơ đồ ghế</option>
                         @foreach ($showtimes as $showtime)
                             <option value="{{ $showtime->id }}" @selected($selectedShowtime?->id === $showtime->id)>

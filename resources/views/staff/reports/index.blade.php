@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.staff')
 
 @section('title', 'Báo cáo ca - YUNFLIMS')
 
@@ -54,11 +54,12 @@
             ['Số vé bán', number_format($ticketCount), 'bi-ticket-perforated'],
             ['Doanh thu vé', number_format($ticketRevenue, 0, ',', '.').' đ', 'bi-cash-stack'],
             ['Doanh thu đồ ăn', number_format($foodRevenue, 0, ',', '.').' đ', 'bi-cup-straw'],
-            ['Tổng doanh thu', number_format($ticketRevenue + $foodRevenue, 0, ',', '.').' đ', 'bi-graph-up-arrow'],
+            ['Giảm giá voucher', '-'.number_format($discountTotal, 0, ',', '.').' đ', 'bi-percent'],
+            ['Thực thu', number_format($ticketRevenue + $foodRevenue - $discountTotal, 0, ',', '.').' đ', 'bi-graph-up-arrow'],
             ['Booking hủy', number_format($cancelledBookings), 'bi-x-circle'],
             ['Đơn đồ ăn hủy', number_format($cancelledFoodOrders), 'bi-bag-x'],
         ] as [$label, $value, $icon])
-            <div class="col-6 col-xl-2">
+            <div class="col-6 col-lg-4 col-xxl">
                 <div class="cinema-panel p-3 h-100">
                     <i class="bi {{ $icon }} text-danger fs-4" aria-hidden="true"></i>
                     <span class="d-block small text-secondary mt-2">{{ $label }}</span>
@@ -67,6 +68,27 @@
             </div>
         @endforeach
     </div>
+
+    <section class="cinema-panel p-3 mb-4">
+        <h2 class="h5">Doanh thu đồ ăn theo sản phẩm</h2>
+        <div class="table-responsive">
+            <table class="table table-dark table-sm align-middle mb-0">
+                <thead><tr><th>Sản phẩm</th><th class="text-end">Số lượng</th><th class="text-end">Doanh thu</th><th class="text-end">Tỷ trọng</th></tr></thead>
+                <tbody>
+                    @forelse ($foodByProduct as $row)
+                        <tr>
+                            <td>{{ $row->product_name }}</td>
+                            <td class="text-end">{{ number_format((int) $row->quantity) }}</td>
+                            <td class="text-end">{{ number_format((float) $row->revenue, 0, ',', '.') }} đ</td>
+                            <td class="text-end">{{ $foodRevenue > 0 ? number_format((float) $row->revenue * 100 / $foodRevenue, 1, ',', '.') : 0 }}%</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="text-center text-secondary">Chưa bán đồ ăn trong khoảng này.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
 
     <div class="row g-4">
         <div class="col-xl-6">

@@ -40,6 +40,10 @@ class PosController extends Controller
         if ($cinemaId && ! $user->canAccessCinema($cinemaId)) {
             abort(403, 'Bạn không được phân công tại rạp này.');
         }
+        // Nhân viên chỉ thuộc một rạp: chọn sẵn rạp đó.
+        if (! $cinemaId && $cinemas->count() === 1) {
+            $cinemaId = (int) $cinemas->first()->id;
+        }
 
         $date = $filters['date'] ?? now()->toDateString();
         $showtimes = Showtime::query()
