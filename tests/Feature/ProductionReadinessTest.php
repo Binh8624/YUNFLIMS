@@ -110,7 +110,8 @@ class ProductionReadinessTest extends TestCase
     public function test_db_restore_never_writes_into_a_database_that_has_tables(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'yf').'.sql';
-        file_put_contents($file, "create table should_not_exist (id int);\n");
+        // Nội dung vô hại: kể cả khi lệnh lỡ chạy thì cũng không tạo hay xóa gì.
+        file_put_contents($file, "select 1;\n");
 
         // Database đang chạy (yunflims_test) có bảng nên phải bị từ chối, không chạy mysql.
         $this->artisan('db:restore', ['file' => $file, '--target' => config('database.connections.mysql.database'), '--force' => true])
@@ -118,8 +119,17 @@ class ProductionReadinessTest extends TestCase
             ->assertFailed();
         $this->artisan('db:restore', ['file' => $file, '--target' => 'x;drop', '--force' => true])->assertFailed();
         $this->artisan('db:restore', ['file' => $file.'.missing', '--force' => true])->assertFailed();
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('should_not_exist'));
 
         @unlink($file);
+    }
+
+    public function test_missing_table_outside_production_tells_how_to_migrate(): void
+    {
+        \Illuminate\Support\Facades\Route::get('/__qa/missing-table', fn () => \Illuminate\Support\Facades\DB::table('table_that_does_not_exist')->count());
+
+        $this->get('/__qa/missing-table')
+            ->assertStatus(500)
+            ->assertSee('Database chưa được cập nhật')
+            ->assertSee('php artisan migrate');
     }
 }

@@ -28,6 +28,10 @@ abstract class TestCase extends BaseTestCase
                 throw new RuntimeException('Tests may only use the yunflims_test database.');
             }
 
+            if (! Schema::hasTable('migrations') || ! Schema::hasTable('users')) {
+                throw new RuntimeException('Database yunflims_test chưa được migrate. Chạy: DB_DATABASE=yunflims_test php artisan migrate (Windows: cmd /C "set DB_DATABASE=yunflims_test&& php artisan migrate").');
+            }
+
             foreach (['users', 'bookings', 'booking_seats'] as $table) {
                 if (Schema::hasTable($table) && DB::table($table)->exists()) {
                     throw new RuntimeException("Refusing to run tests: the yunflims_test database already contains rows in {$table}.");

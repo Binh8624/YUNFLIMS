@@ -30,5 +30,18 @@ return Application::configure(basePath: dirname(__DIR__))
 
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Thiếu bảng/cột (42S02, 42S22) gần như luôn do chưa chạy migration sau khi cập nhật mã nguồn.
+        // Ngoài production hiện hướng dẫn rõ thay cho trang 500 chung chung; production giữ trang 500.
+        $exceptions->render(function (\Illuminate\Database\QueryException $e) {
+            if (app()->isProduction() || ! in_array($e->errorInfo[0] ?? $e->getCode(), ['42S02', '42S22'], true)) {
+                return null;
+            }
+
+            return response()->view('errors.minimal', [
+                'code' => 500,
+                'title' => 'Database chưa được cập nhật',
+                'message' => 'Mã nguồn mới cần bảng/cột chưa có trong database. Sao lưu rồi chạy: php artisan db:backup && php artisan migrate (kiểm tra bằng php artisan app:doctor). Chi tiết: '.\Illuminate\Support\Str::limit($e->getPrevious()?->getMessage() ?? $e->getMessage(), 160),
+                'color' => '#f59e0b',
+            ], 500);
+        });
     })->create();

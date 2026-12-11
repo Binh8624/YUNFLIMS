@@ -57,7 +57,9 @@ class AppDoctor extends Command
         }
 
         $link = public_path('storage');
-        $this->check('Storage link', is_link($link) || is_dir($link), is_link($link) || is_dir($link) ? 'public/storage đã có' : 'Chạy: php artisan storage:link (thiếu thì ảnh đồ ăn lỗi 403/404)');
+        // Windows tạo junction khi không có quyền Administrator: is_link()/is_dir() có thể trả false, nên kiểm bằng realpath().
+        $linked = is_link($link) || file_exists($link) || realpath($link) !== false;
+        $this->check('Storage link', $linked, $linked ? 'public/storage đã có' : 'Chạy: php artisan storage:link (thiếu thì ảnh đồ ăn lỗi 403/404)');
         foreach (['storage/logs', 'storage/framework/cache', 'storage/framework/sessions', 'storage/framework/views', 'storage/app/public', 'bootstrap/cache'] as $dir) {
             $this->check("Ghi được $dir", is_writable(base_path($dir)), is_writable(base_path($dir)) ? 'OK' : 'Thư mục không ghi được');
         }
