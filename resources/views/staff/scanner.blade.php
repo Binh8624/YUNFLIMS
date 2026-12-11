@@ -29,7 +29,7 @@
                         </div>
                         <div class="col-md-7" id="scan-showtime-wrap">
                             <label for="scan-showtime" class="form-label">Suất chiếu đang kiểm tra</label>
-                            <select class="form-select" name="showtime_id" id="scan-showtime" required>
+                            <select class="form-select" name="showtime_id" id="scan-showtime">
                                 <option value="">Chọn suất chiếu</option>
                                 @foreach ($showtimes as $showtime)
                                     <option value="{{ $showtime->id }}">
@@ -51,10 +51,11 @@
                     <hr class="border-secondary">
                     <label class="form-label" for="scan-code">Mã hoặc nội dung QR</label>
                     <div class="input-group">
-                        <input id="scan-code" name="code" class="form-control" autocomplete="off" maxlength="500" required placeholder="Quét QR hoặc nhập mã vé">
+                        <input id="scan-code" name="code" class="form-control" autocomplete="off" maxlength="3000" required placeholder="Quét QR hoặc nhập mã vé">
                         <button class="btn btn-danger" type="submit">Xác thực và ghi nhận</button>
                     </div>
                     <div id="scan-result" class="alert mt-3 mb-0 d-none" role="status" aria-live="polite"></div>
+                    <div id="combined-result" class="row g-3 mt-1 d-none"></div>
                 </form>
             </section>
         </div>
@@ -63,6 +64,7 @@
                 <h2 class="h5">Quy tắc xác thực</h2>
                 <ul class="text-secondary mb-0">
                     <li>Vé xem phim và QR đồ ăn được xác thực theo hai loại dữ liệu riêng.</li>
+                    <li>QR tổng hợp của đơn (in ở chi tiết đơn) được tự nhận diện và tách thành vé xem phim và vé đồ ăn; bấm nút của từng vé để ghi nhận.</li>
                     <li>Vé phim phải thanh toán, chưa bị hủy, đúng suất chiếu và chưa được soát.</li>
                     <li>Đơn đồ ăn phải thanh toán, ở trạng thái sẵn sàng nhận và chưa giao.</li>
                     <li>Ghi nhận được khóa trong transaction; quét đồng thời không thể sử dụng lại mã.</li>
@@ -92,7 +94,7 @@
         function syncType() {
             const ticketMode = type.value === 'ticket';
             showtimeWrap.classList.toggle('d-none', !ticketMode);
-            showtime.required = ticketMode;
+            showtime.required = false; // QR tổng hợp không cần chọn suất trước; máy chủ vẫn bắt buộc suất khi soát vé riêng.
         }
 
         const statusLabels = {
@@ -104,10 +106,57 @@
             unpaid: 'CHƯA THANH TOÁN',
             not_ready: 'CHƯA SẴN SÀNG',
             wrong_type: 'SAI LOẠI MÃ',
-            invalid: 'KHÔNG HỢP LỆ'
+            invalid: 'KHÔNG HỢP LỆ',
+            combined: 'QR TỔNG HỢP'
         };
 
+        const combined = document.getElementById('combined-result');
+        const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        // QR tổng hợp: hiện 2 khối riêng (vé xem phim / vé đồ ăn), mỗi khối có nút ghi nhận riêng.
+        function showCombined(data) {
+            const label = (status) => statusLabels[status] || status;
+            const tone = (status) => status === 'valid' ? 'success' : (['used', 'not_ready'].includes(status) ? 'warning' : 'danger');
+            const t = data.ticket;
+            let html = '<div class="col-md-6"><div class="border border-' + tone(t.status) + ' rounded p-3 h-100">'
+                + '<div class="small text-secondary">VÉ XEM PHIM</div><div class="fw-bold text-' + tone(t.status) + '">' + esc(label(t.status)) + '</div>'
+                + '<div>' + esc(t.movie) + '</div><div class="small text-secondary">' + esc(t.showtime) + ' · ' + esc(t.room) + '</div>'
+                + '<div class="small mt-1">Ghế: ' + esc((t.seats || []).join(', ')) + '</div>'
+                + (t.status === 'valid' ? '<button type="button" class="btn btn-sm btn-success mt-2" data-combined-ticket>Soát vé xem phim</button>' : '')
+                + '</div></div>';
+            html += '<div class="col-md-6"><div class="border border-secondary rounded p-3 h-100"><div class="small text-secondary">VÉ ĐỒ ĂN</div>';
+            if (!data.food || !data.food.length) {
+                html += '<div class="text-secondary">Đơn không có đồ ăn.</div>';
+            } else {
+                data.food.forEach((order) => {
+                    html += '<div class="mt-2 text-break"><span class="fw-bold text-' + tone(order.status) + '">' + esc(label(order.status)) + '</span> · ' + esc(order.code)
+                        + '<div class="small text-secondary">' + esc(order.fulfillment) + '</div>'
+                        + '<div class="small">' + order.items.map((item) => esc(item.product_name) + ' × ' + esc(item.quantity)).join(', ') + '</div>'
+                        + (order.status === 'valid' ? '<button type="button" class="btn btn-sm btn-warning mt-1" data-combined-food="' + esc(order.code) + '">Giao đồ ăn</button>' : '')
+                        + '</div>';
+                });
+            }
+            html += '</div></div>';
+            combined.innerHTML = html;
+            combined.classList.remove('d-none');
+            combined.querySelector('[data-combined-ticket]')?.addEventListener('click', () => {
+                type.value = 'ticket';
+                syncType();
+                showtime.value = String(t.showtime_id);
+                sendCode(t.code, { scan_type: 'ticket', showtime_id: t.showtime_id });
+            });
+            combined.querySelectorAll('[data-combined-food]').forEach((button) => button.addEventListener('click', () => {
+                sendCode(button.dataset.combinedFood, { scan_type: 'concession', showtime_id: null });
+            }));
+        }
+
         function showResult(data, ok) {
+            if (data.type === 'combined' && data.ticket) {
+                result.className = 'alert mt-3 mb-0 alert-info';
+                result.textContent = 'QR TỔNG HỢP: ' + (data.message || '');
+                showCombined(data);
+                return;
+            }
             const warning = ['used', 'wrong_showtime', 'wrong_type', 'not_ready'].includes(data.status);
             result.className = 'alert mt-3 mb-0 ' + (ok ? 'alert-success' : (warning ? 'alert-warning' : 'alert-danger'));
             result.textContent = (statusLabels[data.status] ? statusLabels[data.status] + ': ' : '')
@@ -124,12 +173,13 @@
             }
         }
 
-        async function sendCode(code) {
+        async function sendCode(code, override = null) {
             if (busy) return;
             busy = true;
             document.getElementById('scan-code').value = code;
+            if (!override) combined.classList.add('d-none');
             try {
-                const payload = {
+                const payload = override ? { code, ...override } : {
                     code,
                     scan_type: type.value,
                     showtime_id: type.value === 'ticket' ? showtime.value : null

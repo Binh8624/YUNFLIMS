@@ -7,7 +7,6 @@ use App\Http\Controllers\Admin\ConcessionProductController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FormatController;
 use App\Http\Controllers\Admin\MovieController;
-use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PricingRuleController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
@@ -326,9 +325,7 @@ Route::prefix('admin')
             Route::patch('/bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
         });
 
-        Route::get('/payments', [PaymentController::class, 'index'])
-            ->middleware('can:manage-payments')
-            ->name('payments.index');
+        // Trang "Thanh toán" riêng của admin đã bỏ: giao dịch của từng đơn xem trong chi tiết đơn đặt vé.
 
         Route::middleware('can:manage-reports')->group(function () {
             Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');

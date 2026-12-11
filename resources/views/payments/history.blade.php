@@ -60,7 +60,7 @@
                             <td>
                                 <span class="badge {{ $statusClasses[$payment->status] ?? 'bg-secondary' }}">{{ $statusLabels[$payment->status] ?? $payment->status }}</span>
                                 @foreach ($payment->refunds as $refund)
-                                    <div class="small text-secondary">Hoàn {{ number_format((float) $refund->amount, 0, ',', '.') }} đ · {{ $refund->status }}</div>
+                                    <div class="small text-secondary">Hoàn {{ number_format((float) $refund->amount, 0, ',', '.') }} đ · {{ \App\Support\Labels::transactionStatus($refund->status) }}</div>
                                 @endforeach
                             </td>
                         </tr>

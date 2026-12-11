@@ -35,6 +35,13 @@ return [
         ],
     ],
 
+    // Dịch vụ thời gian bên thứ ba để xác định cuối tuần (phụ thu cuối tuần trong quy tắc giá).
+    'time_api' => [
+        'enabled' => env('TIME_API_ENABLED', true),
+        'base_url' => env('TIME_API_BASE_URL', 'https://timeapi.io/api'),
+        'timeout_seconds' => env('TIME_API_TIMEOUT', 3),
+    ],
+
     'holidays' => [
         'base_url' => env('HOLIDAYS_API_BASE_URL', 'https://date.nager.at/api/v3/PublicHolidays'),
         'country' => env('HOLIDAYS_COUNTRY', 'VN'),

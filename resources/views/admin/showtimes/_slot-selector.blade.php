@@ -51,6 +51,7 @@
             room_id: room.value,
             format_id: format.value,
             date: date.value,
+            is_special: document.querySelector('#is_special')?.checked ? 1 : 0,
         });
         if (root.dataset.ignoreShowtimeId) {
             query.set('ignore_showtime_id', root.dataset.ignoreShowtimeId);
@@ -70,8 +71,10 @@
             }
 
             time.replaceChildren(new Option('Chọn giờ còn trống', ''));
+            const vnd = (value) => Number(value).toLocaleString('vi-VN') + 'đ';
             result.slots.forEach(slot => {
-                time.add(new Option(`${slot.time} – ${slot.end_time}`, slot.time));
+                const price = slot.prices ? ` · Thường ${vnd(slot.prices.standard)} / VIP ${vnd(slot.prices.vip)} / Đôi ${vnd(slot.prices.couple)}` : '';
+                time.add(new Option(`${slot.time} – ${slot.end_time}${price}`, slot.time));
             });
 
             if (result.slots.some(slot => slot.time === selectedTime)) {
@@ -79,9 +82,12 @@
             }
 
             time.disabled = result.slots.length === 0;
-            status.textContent = result.slots.length
+            const dayText = result.day
+                ? `${result.day.label}: ${result.day.type_label} (nguồn: ${result.day.source}). Giá vé tính tự động theo mục Quy tắc giá. `
+                : '';
+            status.textContent = dayText + (result.slots.length
                 ? `Có ${result.slots.length} khung giờ còn trống. Suất chiếu bao gồm 15 phút vệ sinh sau phim.`
-                : 'Ngày này không còn khung giờ phù hợp trong phòng đã chọn.';
+                : 'Ngày này không còn khung giờ phù hợp trong phòng đã chọn.');
             time.dispatchEvent(new Event('change'));
         } catch (error) {
             if (currentRequestId !== requestId) {
@@ -98,6 +104,10 @@
         input.addEventListener('change', () => setTimeout(refreshSlots, 0));
     });
 
-    document.addEventListener('DOMContentLoaded', () => setTimeout(refreshSlots, 0), { once: true });
+    document.addEventListener('DOMContentLoaded', () => {
+        // Ô "Suất chiếu đặc biệt" nằm sau ô giờ nên chỉ gắn sự kiện khi trang đã tải xong; giá dự kiến đổi theo ô này.
+        document.querySelector('#is_special')?.addEventListener('change', () => setTimeout(refreshSlots, 0));
+        setTimeout(refreshSlots, 0);
+    }, { once: true });
 })();
 </script>

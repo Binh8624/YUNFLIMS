@@ -80,6 +80,21 @@ class Room extends Model
             ->all();
     }
 
+    /**
+     * Phòng có suất chiếu (chưa hủy) diễn ra trong ngày hôm nay theo giờ rạp. Khi đó không được khóa/thêm/xóa ghế,
+     * tạm ngưng phòng hay đổi sức chứa, để sơ đồ khách đang đặt không bị thay đổi giữa chừng.
+     */
+    public function hasShowtimeToday(): bool
+    {
+        $today = now(config('app.timezone'));
+
+        return $this->showtimes()
+            ->where('status', 'scheduled')
+            ->where('starts_at', '<=', $today->copy()->endOfDay())
+            ->where('ends_at', '>=', $today->copy()->startOfDay())
+            ->exists();
+    }
+
     public function showtimes(): HasMany
     {
         return $this->hasMany(Showtime::class);

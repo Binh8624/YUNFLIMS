@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Models\Seat;
-use App\Models\Showtime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,8 +17,13 @@ class SeatController extends Controller
         $room->load('cinema');
         $seats = $room->seats()->orderBy('row_number')->orderBy('seat_number')->get();
         $rows = $seats->groupBy('row_number');
+        $lockedToday = $room->hasShowtimeToday();
+        $todayShowtimes = $lockedToday
+            ? $room->showtimes()->with('movie')->where('status', 'scheduled')
+                ->whereDate('starts_at', now(config('app.timezone'))->toDateString())->orderBy('starts_at')->get()
+            : collect();
 
-        return view('admin.seats.index', compact('room', 'rows'));
+        return view('admin.seats.index', compact('room', 'rows', 'lockedToday', 'todayShowtimes'));
     }
 
     public function store(Request $request, Room $room)
@@ -257,15 +261,7 @@ class SeatController extends Controller
 
     private function ensureNoShowtimeToday(Room $room): void
     {
-        $today = now();
-        $hasShowtime = Showtime::query()
-            ->where('room_id', $room->id)
-            ->where('status', 'scheduled')
-            ->where('starts_at', '<=', $today->copy()->endOfDay())
-            ->where('ends_at', '>=', $today->copy()->startOfDay())
-            ->exists();
-
-        if ($hasShowtime) {
+        if ($room->hasShowtimeToday()) {
             throw ValidationException::withMessages([
                 'room' => 'Không thể thay đổi sơ đồ ghế trong ngày có lịch chiếu tại phòng này.',
             ]);

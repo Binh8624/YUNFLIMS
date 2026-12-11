@@ -82,7 +82,7 @@
         <section class="admin-panel mb-3 border border-warning">
             <div class="admin-panel-heading">
                 <h2><i class="bi bi-exclamation-triangle text-warning me-1"></i> Giao dịch cần chú ý</h2>
-                @can('manage-payments')<a href="{{ route('admin.payments.index') }}" class="btn btn-sm btn-outline-light">Mở trang thanh toán</a>@endcan
+                @can('manage-bookings')<a href="{{ route('admin.bookings.index', ['payment_status' => 'pending']) }}" class="btn btn-sm btn-outline-light">Xem đơn đang chờ thanh toán</a>@endcan
             </div>
             <div class="admin-panel-body">
                 <p class="mb-2">

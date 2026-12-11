@@ -120,7 +120,7 @@
                             <td>{{ $booking->showtime?->room?->cinema?->name ?? '—' }}</td>
                             <td>{{ $booking->created_at->format('d/m/Y H:i') }}</td>
                             <td>{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</td>
-                            <td><span class="badge text-bg-secondary">{{ $booking->status }}</span> <span class="badge {{ $booking->payment_status === 'paid' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $booking->payment_status }}</span></td>
+                            <td><span class="badge text-bg-secondary">{{ \App\Support\Labels::bookingStatus($booking->status) }}</span> <span class="badge {{ $booking->payment_status === 'paid' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ \App\Support\Labels::paymentStatus($booking->payment_status) }}</span></td>
                             <td><a href="{{ route('admin.bookings.show', $booking) }}" class="btn btn-sm btn-outline-light">Chi tiết</a></td>
                         </tr>
                     @empty
