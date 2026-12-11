@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\BookingSeat;
 use App\Models\ConcessionOrder;
 use App\Models\Showtime;
+use App\Services\Ticket\CombinedTicketQr;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -29,6 +30,17 @@ class ScanController extends Controller
 
     public function scan(Request $request)
     {
+        // QR tổng hợp (vé phim + đồ ăn trong một mã) được nhận diện trước, với mọi loại đang chọn.
+        $combinedCode = CombinedTicketQr::bookingCodeFrom((string) $request->input('code', ''));
+        if ($combinedCode !== null) {
+            $request->validate(['code' => ['required', 'string', 'max:3000']]);
+            $result = $this->lookupCombined($combinedCode, $request->user());
+
+            return $request->expectsJson()
+                ? response()->json($result, $result['valid'] ? 200 : 422)
+                : back()->with($result['valid'] ? 'success' : 'error', $result['message'])->with('scan_result', $result);
+        }
+
         $data = $request->validate([
             'code' => ['required', 'string', 'max:500'],
             'scan_type' => ['required', 'in:ticket,concession'],
@@ -51,6 +63,63 @@ class ScanController extends Controller
             $result['valid'] ? 'success' : 'error',
             $result['message']
         )->with('scan_result', $result);
+    }
+
+    /**
+     * Đọc QR tổng hợp và tách thành 2 vé: vé xem phim (ghế) và vé đồ ăn (từng đơn bắp nước).
+     * Chỉ đọc, không ghi nhận gì: nhân viên bấm "Soát vé phim" / "Giao đồ ăn" để ghi nhận như mã riêng.
+     */
+    private function lookupCombined(string $bookingCode, $user): array
+    {
+        $booking = Booking::query()
+            ->where('booking_code', $bookingCode)
+            ->with(['showtime.movie', 'showtime.room.cinema', 'bookingSeats.seat', 'concessionOrders.items'])
+            ->first();
+
+        if (! $booking) {
+            return ['valid' => false, 'status' => 'invalid', 'type' => 'combined', 'message' => 'Không tìm thấy đơn của mã QR tổng hợp.'];
+        }
+        abort_unless($user->canAccessCinema((int) $booking->showtime->room->cinema_id), 403, 'Vé không thuộc rạp được phân công.');
+
+        $seats = $booking->bookingSeats;
+        $ticketStatus = match (true) {
+            $booking->status === 'cancelled' => 'cancelled',
+            ! $booking->isPaid() => 'unpaid',
+            $booking->showtime->ends_at->lte(now()) => 'expired',
+            $seats->isNotEmpty() && $seats->every(fn ($seat) => $seat->ticket_status === 'used') => 'used',
+            default => 'valid',
+        };
+        $food = $booking->concessionOrders
+            ->map(fn (ConcessionOrder $order) => [
+                'code' => $order->order_code,
+                'status' => match (true) {
+                    $order->status === 'cancelled' || $order->fulfillment_status === 'cancelled' => 'cancelled',
+                    $order->status !== 'paid' => 'unpaid',
+                    $order->fulfillment_status === 'completed' => 'used',
+                    $order->fulfillment_status !== 'ready' => 'not_ready',
+                    default => 'valid',
+                },
+                'fulfillment' => \App\Support\Labels::fulfillmentStatus($order->fulfillment_status),
+                'items' => $order->items->map(fn ($item) => ['product_name' => $item->product_name, 'quantity' => $item->quantity])->values(),
+            ])->values();
+
+        return [
+            'valid' => true,
+            'status' => 'combined',
+            'type' => 'combined',
+            'message' => 'Mã QR tổng hợp của đơn '.$booking->booking_code.': gồm vé xem phim'.($food->isEmpty() ? '' : ' và vé đồ ăn').'.',
+            'code' => $booking->booking_code,
+            'ticket' => [
+                'code' => $booking->booking_code,
+                'status' => $ticketStatus,
+                'showtime_id' => $booking->showtime_id,
+                'movie' => $booking->showtime->movie->title,
+                'showtime' => $booking->showtime->starts_at->format('d/m/Y H:i'),
+                'room' => $booking->showtime->room->cinema->name.' - '.$booking->showtime->room->name,
+                'seats' => $seats->map(fn (BookingSeat $seat) => $seat->seat->seat_code.' ('.\App\Support\Labels::ticketStatus($seat->ticket_status).')')->values(),
+            ],
+            'food' => $food,
+        ];
     }
 
     private function scanConcession(string $token, $user, Request $request): array

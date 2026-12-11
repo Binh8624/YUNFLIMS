@@ -11,13 +11,22 @@ class BookingController extends Controller
 {
     public function index(Request $request)
     {
+        // Tự hủy các đơn giữ ghế đã quá hạn ngay khi mở danh sách, để vẫn đúng khi máy chưa chạy
+        // "php artisan schedule:work" (lệnh payments:reconcile chạy mỗi phút làm việc này định kỳ).
+        Booking::releaseExpiredHolds();
+
         $cinemaIds = $request->user()->assignedCinemaIds();
+        // Mặc định ẩn đơn thất bại / quá hạn đã tự hủy (chưa thu tiền). Không xóa khỏi database để giữ lịch sử.
+        $showAutoCancelled = $request->boolean('show_cancelled') || $request->input('status') === 'cancelled';
         $bookings = Booking::query()
             ->whereHas('showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
             ->with(['user', 'seller', 'showtime.movie', 'showtime.room.cinema'])
             ->withCount('bookingSeats')
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
             ->when($request->filled('payment_status'), fn ($query) => $query->where('payment_status', $request->input('payment_status')))
+            ->when(! $showAutoCancelled, fn ($query) => $query->where(fn ($query) => $query
+                ->where('status', '!=', 'cancelled')
+                ->orWhereNotIn('payment_status', ['pending', 'failed', 'timeout', 'cancelled'])))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->string('search')->toString());
                 $query->where(function ($query) use ($search) {
@@ -34,7 +43,13 @@ class BookingController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.bookings.index', compact('bookings'));
+        $hiddenCount = $showAutoCancelled ? 0 : Booking::query()
+            ->whereHas('showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
+            ->where('status', 'cancelled')
+            ->whereIn('payment_status', ['pending', 'failed', 'timeout', 'cancelled'])
+            ->count();
+
+        return view('admin.bookings.index', compact('bookings', 'showAutoCancelled', 'hiddenCount'));
     }
 
     public function show(Booking $booking)
@@ -49,9 +64,14 @@ class BookingController extends Controller
             'canceller',
             'payments' => fn ($query) => $query->latest('id'),
             'emailLogs' => fn ($query) => $query->latest('id')->with('requester'),
+            'concessionOrders.items',
+            'showtime.format',
         ]);
+        $qr = app(\App\Services\Ticket\CombinedTicketQr::class);
+        $combinedQrSvg = $qr->svg($booking);
+        $combinedQrText = $qr->payload($booking);
 
-        return view('admin.bookings.show', compact('booking'));
+        return view('admin.bookings.show', compact('booking', 'combinedQrSvg', 'combinedQrText'));
     }
 
     public function cancel(Request $request, Booking $booking, BookingCancellationService $cancellation)

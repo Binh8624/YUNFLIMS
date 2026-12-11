@@ -132,6 +132,7 @@ class ShowtimeController extends Controller
             'format_id' => ['required', 'integer', 'exists:formats,id'],
             'date' => ['required', 'date_format:Y-m-d'],
             'ignore_showtime_id' => ['nullable', 'integer', 'exists:showtimes,id'],
+            'is_special' => ['nullable', 'boolean'],
         ]);
 
         $movie = Movie::with('formats')->findOrFail($data['movie_id']);
@@ -141,15 +142,46 @@ class ShowtimeController extends Controller
         abort_unless($request->user()->canManageCinema((int) $room->cinema_id), 403);
         $this->assertFormatSupported($movie, $room, $format);
 
+        $slots = $availability->availableSlots(
+            $movie,
+            $room,
+            $data['date'],
+            isset($data['ignore_showtime_id'])
+                ? (int) $data['ignore_showtime_id']
+                : null
+        );
+
+        // Loại ngày (ngày thường / cuối tuần theo dịch vụ thời gian bên thứ ba / ngày lễ) và giá vé dự kiến
+        // của từng khung giờ theo bảng giá + quy tắc giá hiện hành, để admin thấy phụ thu được áp tự động.
+        $calculator = app(TicketPriceCalculator::class);
+        $basePrices = $calculator->basePrices();
+        $day = Carbon::parse($data['date'], config('app.timezone'))->startOfDay();
+        $calendar = app(\App\Services\CalendarDayService::class)->describe($day);
+        $isHoliday = app(\App\Services\PricingHolidayCalendar::class)->isHoliday($day);
+        $seats = collect(['standard', 'vip', 'couple'])->values()
+            ->map(fn ($type, $index) => (new \App\Models\Seat)->forceFill(['id' => $index + 1, 'seat_type' => $type]));
+        $slots = collect($slots)->map(function (array $slot) use ($calculator, $basePrices, $data, $format, $seats) {
+            $draft = (new Showtime)->forceFill([
+                ...$basePrices,
+                'format_id' => $format->id,
+                'is_special' => (bool) ($data['is_special'] ?? false),
+            ]);
+            $draft->starts_at = Carbon::parse($data['date'].' '.$slot['time'], config('app.timezone'));
+            $prices = $calculator->pricesForSeats($draft, $seats)->values();
+
+            return $slot + ['prices' => ['standard' => $prices[0], 'vip' => $prices[1], 'couple' => $prices[2]]];
+        })->values();
+        $weekdayNames = ['monday' => 'Thứ Hai', 'tuesday' => 'Thứ Ba', 'wednesday' => 'Thứ Tư', 'thursday' => 'Thứ Năm', 'friday' => 'Thứ Sáu', 'saturday' => 'Thứ Bảy', 'sunday' => 'Chủ Nhật'];
+
         return response()->json([
-            'slots' => $availability->availableSlots(
-                $movie,
-                $room,
-                $data['date'],
-                isset($data['ignore_showtime_id'])
-                    ? (int) $data['ignore_showtime_id']
-                    : null
-            ),
+            'slots' => $slots,
+            'day' => [
+                'label' => ($weekdayNames[$calendar['day']] ?? $calendar['day']).' '.$day->format('d/m/Y'),
+                'type' => $isHoliday ? 'holiday' : ($calendar['weekend'] ? 'weekend' : 'weekday'),
+                'type_label' => $isHoliday ? 'Ngày lễ' : ($calendar['weekend'] ? 'Cuối tuần' : 'Ngày thường'),
+                'source' => $calendar['source'] === 'local' ? 'lịch máy chủ (dịch vụ thời gian không phản hồi)' : $calendar['source'],
+            ],
+            'base_prices' => $basePrices,
         ]);
     }
 

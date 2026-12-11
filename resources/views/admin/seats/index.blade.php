@@ -12,6 +12,14 @@
         <a href="{{ route('admin.rooms.index') }}" class="btn btn-outline-light">Quay lại phòng chiếu</a>
     </div>
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
+    @if ($lockedToday)
+        <div class="alert alert-warning">
+            <strong>Sơ đồ đang bị khóa:</strong> phòng có {{ $todayShowtimes->count() }} suất chiếu hôm nay
+            ({{ $todayShowtimes->map(fn ($s) => $s->starts_at->format('H:i').' '.$s->movie->title)->join(', ') }}).
+            Không thể thêm, xóa hay khóa ghế cho tới khi hết ngày chiếu.
+        </div>
+    @endif
+    <fieldset @disabled($lockedToday) class="{{ $lockedToday ? 'opacity-50' : '' }}">
 
     <div class="card bg-dark border-secondary mb-4">
         <div class="card-body">
@@ -102,5 +110,6 @@
             </div>
         </div>
     </div>
+    </fieldset>
 </div>
 @endsection

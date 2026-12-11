@@ -98,6 +98,16 @@ class RoomController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // Trong ngày phòng có lịch chiếu: không tạm ngưng phòng, không đổi sức chứa.
+            if (
+                $lockedRoom->hasShowtimeToday()
+                && (($lockedRoom->is_active && ! $data['is_active']) || (int) $data['total_seats'] !== (int) $lockedRoom->total_seats)
+            ) {
+                throw ValidationException::withMessages([
+                    'room' => 'Phòng đang có lịch chiếu hôm nay: không thể tạm ngưng phòng hoặc thay đổi sức chứa. Hãy thực hiện sau khi hết suất chiếu trong ngày.',
+                ]);
+            }
+
             // Không cho tắt phòng nếu còn suất tương lai đã bán vé.
             if ($lockedRoom->is_active && ! $data['is_active']) {
                 $hasPaidFutureBookings = $lockedRoom->showtimes()

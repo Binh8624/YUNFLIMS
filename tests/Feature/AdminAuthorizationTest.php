@@ -62,8 +62,11 @@ class AdminAuthorizationTest extends TestCase
         $this->assertFalse(Route::has('admin.cinemas.destroy'));
     }
 
-    public function test_ticket_seller_cannot_open_admin_payment_management(): void
+    public function test_admin_payment_page_was_removed_for_every_role(): void
     {
+        // Trang /admin/payments đã bỏ theo yêu cầu; không vai trò nào (kể cả bán vé) mở được.
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.payments.index'));
+
         $seller = new User([
             'name' => 'Ticket Seller',
             'email' => 'seller@example.test',
@@ -71,9 +74,7 @@ class AdminAuthorizationTest extends TestCase
         ]);
         $seller->forceFill(['is_active' => true, 'cinema_id' => 1]);
 
-        $this->actingAs($seller)
-            ->get(route('admin.payments.index'))
-            ->assertForbidden();
+        $this->actingAs($seller)->get('/admin/payments')->assertNotFound();
     }
 
     public function test_ticket_checker_cannot_access_the_point_of_sale(): void

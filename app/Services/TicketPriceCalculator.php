@@ -42,7 +42,7 @@ class TicketPriceCalculator
 
         $dayType = $isHoliday
             ? 'holiday'
-            : ($date->isWeekend() ? 'weekend' : 'weekday');
+            : (app(CalendarDayService::class)->isWeekend($date) ? 'weekend' : 'weekday');
 
         $time = $date->format('H:i:s');
 

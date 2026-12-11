@@ -146,9 +146,6 @@
                     @can('manage-bookings')
                         <a class="admin-pro-link {{ request()->routeIs('admin.bookings.*') ? 'active' : '' }}" href="{{ route('admin.bookings.index') }}"><i class="bi bi-ticket-perforated" aria-hidden="true"></i><span>Đơn đặt vé</span></a>
                     @endcan
-                    @can('manage-payments')
-                        <a class="admin-pro-link {{ request()->routeIs('admin.payments.*') ? 'active' : '' }}" href="{{ route('admin.payments.index') }}"><i class="bi bi-credit-card" aria-hidden="true"></i><span>Thanh toán</span></a>
-                    @endcan
                     @can('manage-reports')
                         <a class="admin-pro-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" href="{{ route('admin.reports.index') }}"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Báo cáo doanh thu</span></a>
                     @endcan
