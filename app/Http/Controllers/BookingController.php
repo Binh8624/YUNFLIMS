@@ -781,7 +781,15 @@ class BookingController extends Controller
             ? $this->remainingHoldSeconds($booking)
             : 0;
 
-        return view('bookings.show', compact('booking', 'holdRemainingSeconds'));
+        $pendingOnlinePayment = $booking->status === 'pending'
+            ? $booking->payments()
+                ->where('status', \App\Models\Payment::STATUS_PENDING)
+                ->where('gateway', '!=', 'mock')
+                ->latest('id')
+                ->first()
+            : null;
+
+        return view('bookings.show', compact('booking', 'holdRemainingSeconds', 'pendingOnlinePayment'));
     }
 
     private function expirePendingHolds(): void
