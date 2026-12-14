@@ -31,5 +31,9 @@
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="TELESCOPE_ENABLED" value="false" force="true"/>
         <env name="TIME_API_ENABLED" value="false" force="true"/>
+        <env name="PAYMENT_GATEWAY" value="mock" force="true"/>
+        <env name="PAYMENT_MOCK_ENABLED" value="true" force="true"/>
+        <env name="VNPAY_ENABLED" value="false" force="true"/>
+        <env name="MOMO_ENABLED" value="false" force="true"/>
     </php>
 </phpunit>

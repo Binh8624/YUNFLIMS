@@ -21,6 +21,8 @@ VNPay và MoMo phải gọi được IPN vào `APP_URL`. URL `localhost` hoặc 
    - MoMo tự lấy `ipnUrl` từ request.
 4. Chạy `php artisan queue:work` (gửi email) và `php artisan schedule:work` (đối soát giao dịch).
 
+Thử trên máy local không có URL public: xem `docs/PAYMENT_LOCAL_TEST.md`.
+
 ## 3. Kịch bản phải chạy (ghi lại mã giao dịch và ảnh chụp)
 
 | # | Kịch bản | Kết quả mong đợi |

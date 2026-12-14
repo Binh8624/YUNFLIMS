@@ -166,6 +166,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/bookings/{booking}/payment', [BookingController::class, 'processPayment'])
         ->middleware('throttle:10,1,bookings.payment.process')
         ->name('bookings.payment.process');
+    Route::post('/bookings/{booking}/payment/check', \App\Http\Controllers\BookingPaymentCheckController::class)
+        ->middleware('throttle:6,1,bookings.payment.check')
+        ->name('bookings.payment.check');
     Route::post('/bookings/{booking}/confirmation-email', [BookingController::class, 'resendConfirmationEmail'])
         ->middleware('throttle:3,1,bookings.confirmation-email.resend')
         ->name('bookings.confirmation-email.resend');

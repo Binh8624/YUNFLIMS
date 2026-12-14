@@ -39,6 +39,19 @@
                 ])
             @endif
 
+            @if ($pendingOnlinePayment ?? null)
+                <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
+                    <div>
+                        Giao dịch <strong>{{ $pendingOnlinePayment->order_ref }}</strong> ({{ strtoupper($pendingOnlinePayment->gateway) }}) đang chờ cổng xác nhận.
+                        Nếu bạn đã thanh toán xong, bấm kiểm tra để cập nhật ngay.
+                    </div>
+                    <form method="POST" action="{{ route('bookings.payment.check', $booking) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-outline-dark">Kiểm tra lại thanh toán</button>
+                    </form>
+                </div>
+            @endif
+
             <div class="row g-4">
                 <div class="col-lg-8">
                     <div class="mb-3">
