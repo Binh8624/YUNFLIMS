@@ -36,7 +36,7 @@
 <div>{{ $booking->showtime->room->name }} · {{ $booking->showtime->starts_at->format('H:i d/m/Y') }}</div>
 <table>
     @foreach ($booking->bookingSeats as $bookingSeat)
-        <tr><td>Ghế {{ $bookingSeat->seat->seat_code ?: chr(64 + (int) $bookingSeat->seat->row_number).$bookingSeat->seat->seat_number }}</td><td class="r">{{ $money($bookingSeat->price) }}</td></tr>
+        <tr><td>Ghế {{ $bookingSeat->seat->seat_code ?: chr(64 + (int) $bookingSeat->seat->row_number).$bookingSeat->seat->seat_number }}@if (($bookingSeat->ticket_type ?? 'adult') !== 'adult') ({{ \App\Services\TicketTypePricing::label($bookingSeat->ticket_type) }})@endif</td><td class="r">{{ $money($bookingSeat->price) }}</td></tr>
     @endforeach
     @foreach ($booking->concessionOrders->where('status', 'paid') as $order)
         @foreach ($order->items as $item)

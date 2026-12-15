@@ -47,7 +47,7 @@
                             <tbody>
                                 @foreach ($booking->bookingSeats as $bookingSeat)
                                     <tr>
-                                        <td>{{ $bookingSeat->seat->seat_code ?: $bookingSeat->seat->row_number.$bookingSeat->seat->seat_number }}</td>
+                                        <td>{{ $bookingSeat->seat->seat_code ?: $bookingSeat->seat->row_number.$bookingSeat->seat->seat_number }}@if (($bookingSeat->ticket_type ?? 'adult') !== 'adult')<div class="small text-warning">Vé {{ \App\Services\TicketTypePricing::label($bookingSeat->ticket_type) }}</div>@endif</td>
                                         <td class="ticket-code">{{ $bookingSeat->ticket_code ?? '—' }}</td>
                                         <td class="text-end">{{ number_format((float) $bookingSeat->price, 0, ',', '.') }} đ</td>
                                         <td>{{ ['available' => 'Chưa soát', 'used' => 'Đã soát', 'cancelled' => 'Đã hủy'][$bookingSeat->ticket_status] ?? $bookingSeat->ticket_status }}</td>

@@ -88,12 +88,14 @@
                                         <label class="btn {{ $statusClass }} pos-seat-label {{ $seat['status'] !== 'available' ? 'disabled' : '' }}"
                                                data-seat-id="{{ $seat['id'] }}"
                                                data-status="{{ $seat['status'] }}"
-                                               title="{{ $statusLabel }} · {{ $seat['type'] }}">
+                                               title="{{ $statusLabel }} · {{ \App\Support\Labels::seatType($seat['type']) }}">
                                             <input type="checkbox"
                                                    name="seat_ids[]"
                                                    value="{{ $seat['id'] }}"
                                                    class="visually-hidden pos-seat"
                                                    data-price="{{ $seat['price'] ?? 0 }}"
+                                                   data-seat-type="{{ $seat['type'] }}"
+                                                   data-choices='@json($seat['choices'] ?? new \stdClass)'
                                                    @disabled($seat['status'] !== 'available')
                                                    @checked(in_array((string) $seat['id'], old('seat_ids', []), true))>
                                             {{ $seat['code'] }}
@@ -153,6 +155,18 @@
                             <div class="d-flex justify-content-between"><span>Số ghế</span><strong id="pos-seat-count">0</strong></div>
                             <div class="d-flex justify-content-between mt-2"><span>Tiền vé</span><strong id="pos-ticket-total">0 đ</strong></div>
                             <div class="d-flex justify-content-between mt-2"><span>Tiền đồ ăn</span><strong id="pos-food-total">0 đ</strong></div>
+                            @if (! empty($seatData['ticketOffers']))
+                                <div class="mt-3 border-top border-secondary pt-3">
+                                    <p class="small text-secondary mb-2">Vé ưu đãi theo đối tượng (kiểm tra giấy tờ của khách trước khi bán):</p>
+                                    @foreach ($seatData['ticketOffers'] as $type => $label)
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                            <label for="pos-ticket-count-{{ $type }}" class="small mb-0">Số vé {{ $label }}</label>
+                                            <input id="pos-ticket-count-{{ $type }}" type="number" min="0" max="10" name="ticket_counts[{{ $type }}]" value="{{ old('ticket_counts.'.$type, 0) }}" class="form-control form-control-sm pos-ticket-count" data-type="{{ $type }}" style="width:5rem">
+                                        </div>
+                                    @endforeach
+                                    <div class="form-text">Các vé còn lại tính giá người lớn.</div>
+                                </div>
+                            @endif
                             <div class="mt-3">
                                 <label for="pos-promotion-code" class="form-label small text-secondary mb-1">Mã giảm giá (nếu có)</label>
                                 <input id="pos-promotion-code" name="promotion_code" class="form-control form-control-sm text-uppercase" maxlength="50" value="{{ old('promotion_code') }}" autocomplete="off" placeholder="VD: YUNFLIMS10">
@@ -181,16 +195,35 @@
             const products = Array.from(document.querySelectorAll('.pos-product-quantity'));
             const numberFormat = (value) => Math.round(value).toLocaleString('vi-VN') + ' đ';
 
+            const ticketCounts = Array.from(document.querySelectorAll('.pos-ticket-count'));
+
+            // Tạm tính giống máy chủ: vé ưu đãi gán vào ghế thường trước, rồi tới ghế VIP.
+            function ticketPrices(selected) {
+                const prices = new Map(selected.map((seat) => [seat, Number(seat.dataset.price) || 0]));
+                const ordered = selected.slice().sort((a, b) => (a.dataset.seatType === 'standard' ? 0 : 1) - (b.dataset.seatType === 'standard' ? 0 : 1) || Number(a.value) - Number(b.value));
+                const used = new Set();
+                ticketCounts.forEach((input) => {
+                    let count = Math.max(0, Number(input.value) || 0);
+                    ordered.forEach((seat) => {
+                        if (count === 0 || used.has(seat)) return;
+                        let choices = {};
+                        try { choices = JSON.parse(seat.dataset.choices || '{}'); } catch (error) { choices = {}; }
+                        if (choices[input.dataset.type] !== undefined) {
+                            prices.set(seat, Number(choices[input.dataset.type]) || 0);
+                            used.add(seat);
+                            count--;
+                        }
+                    });
+                });
+                return prices;
+            }
+
             function updateTotal() {
                 let ticketTotal = 0;
                 let foodTotal = 0;
-                let seatCount = 0;
-                seats.forEach((seat) => {
-                    if (seat.checked) {
-                        ticketTotal += Number(seat.dataset.price) || 0;
-                        seatCount++;
-                    }
-                });
+                const selected = seats.filter((seat) => seat.checked);
+                const seatCount = selected.length;
+                ticketPrices(selected).forEach((price) => { ticketTotal += price; });
                 products.forEach((product) => {
                     foodTotal += (Number(product.dataset.price) || 0) * Math.max(0, Number(product.value) || 0);
                 });
@@ -202,6 +235,7 @@
 
             seats.forEach((seat) => seat.addEventListener('change', updateTotal));
             products.forEach((product) => product.addEventListener('input', updateTotal));
+            ticketCounts.forEach((input) => input.addEventListener('input', updateTotal));
             updateTotal();
 
             async function refreshSeats() {
@@ -225,6 +259,7 @@
                         Object.values(statusClasses).forEach((className) => label.classList.remove(className));
                         label.classList.add(statusClasses[item.status] || 'btn-dark');
                         checkbox.dataset.price = item.price || 0;
+                        checkbox.dataset.choices = JSON.stringify(item.choices || {});
                         if (item.status !== 'available') {
                             if (checkbox.checked) lostSeats.push(label.textContent.trim());
                             checkbox.disabled = true;

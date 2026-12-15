@@ -28,12 +28,14 @@ class PricingRuleController extends Controller
 
         $holidays = PricingHoliday::orderBy('holiday_date')->get();
         $basePrices = PricingBasePrice::query()->get()->keyBy('seat_type');
+        $ticketTypePrices = \App\Models\TicketTypePrice::query()->get()->keyBy('ticket_type');
 
         return view('admin.pricing.index', compact(
             'rules',
             'formats',
             'holidays',
-            'basePrices'
+            'basePrices',
+            'ticketTypePrices'
         ));
     }
 
@@ -91,6 +93,47 @@ class PricingRuleController extends Controller
         });
 
         return back()->with('success', 'Đã cập nhật giá cơ bản cho từng hạng ghế.');
+    }
+
+    /** Giá vé theo đối tượng: HSSV/U22 và trẻ em. */
+    public function updateTicketTypes(Request $request)
+    {
+        Gate::authorize('manage-pricing');
+
+        $types = [\App\Services\TicketTypePricing::STUDENT, \App\Services\TicketTypePricing::CHILD];
+        $rules = [];
+        foreach ($types as $type) {
+            $rules["types.$type.is_active"] = ['nullable', 'boolean'];
+            $rules["types.$type.adjustment_type"] = ['required', 'in:fixed_price,decrease_fixed,decrease_percent'];
+            $rules["types.$type.amount"] = ['required', 'numeric', 'min:0', 'max:99999999'];
+            $rules["types.$type.day_type"] = ['required', 'in:any,weekday'];
+            $rules["types.$type.seat_types"] = ['required', 'array', 'min:1'];
+            $rules["types.$type.seat_types.*"] = ['in:standard,vip,couple'];
+        }
+        $data = $request->validate($rules, [
+            'types.*.seat_types.required' => 'Chọn ít nhất một loại ghế được bán vé ưu đãi.',
+            'types.*.amount.required' => 'Vui lòng nhập mức giá hoặc mức giảm.',
+        ])['types'];
+
+        foreach ($types as $type) {
+            if ($data[$type]['adjustment_type'] === 'decrease_percent' && (float) $data[$type]['amount'] > 100) {
+                return back()->withInput()->withErrors(['types' => 'Mức giảm phần trăm phải từ 0 đến 100.']);
+            }
+        }
+
+        DB::transaction(function () use ($types, $data) {
+            foreach ($types as $type) {
+                \App\Models\TicketTypePrice::query()->updateOrCreate(['ticket_type' => $type], [
+                    'is_active' => (bool) ($data[$type]['is_active'] ?? false),
+                    'adjustment_type' => $data[$type]['adjustment_type'],
+                    'amount' => $data[$type]['amount'],
+                    'day_type' => $data[$type]['day_type'],
+                    'seat_types' => array_values(array_unique($data[$type]['seat_types'])),
+                ]);
+            }
+        });
+
+        return back()->with('success', 'Đã lưu giá vé theo đối tượng. Áp dụng cho các đơn đặt từ bây giờ.');
     }
 
     public function storeHoliday(Request $request)

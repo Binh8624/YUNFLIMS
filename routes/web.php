@@ -179,6 +179,9 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('bookings.calendar');
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
     Route::get('/bookings/{booking}/payment', [BookingController::class, 'payment'])->name('bookings.payment');
+    Route::post('/bookings/{booking}/ticket-types', [\App\Http\Controllers\BookingTicketTypeController::class, 'update'])
+        ->middleware('throttle:20,1,bookings.ticket-types')
+        ->name('bookings.ticket-types');
     Route::post('/bookings/{booking}/promotion', [\App\Http\Controllers\BookingPromotionController::class, 'store'])
         ->middleware('throttle:10,1,bookings.promotion.store')
         ->name('bookings.promotion.store');
@@ -374,6 +377,8 @@ Route::prefix('admin')
             Route::post('/pricing', [PricingRuleController::class, 'store'])->name('pricing.store');
             Route::post('/pricing/base-prices', [PricingRuleController::class, 'updateBasePrices'])
                 ->name('pricing.base-prices');
+            Route::post('/pricing/ticket-types', [PricingRuleController::class, 'updateTicketTypes'])
+                ->name('pricing.ticket-types');
             Route::post('/pricing/holidays', [PricingRuleController::class, 'storeHoliday'])
                 ->name('pricing.holidays.store');
             Route::delete('/pricing/holidays/{pricingHoliday}', [PricingRuleController::class, 'destroyHoliday'])

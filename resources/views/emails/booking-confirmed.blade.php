@@ -113,6 +113,7 @@
                                         <div style="display:inline-block;vertical-align:top;margin:8px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;">
                                             <img src="{{ $message->embedData($ticket['image'], 'ticket-'.($index + 1).'.png', 'image/png') }}" width="160" height="160" alt="Mã QR vé ghế {{ $ticket['seat'] }}" style="display:block;width:160px;height:160px;margin:0 auto;">
                                             <div style="margin-top:8px;font-size:13px;font-weight:700;">Ghế {{ $ticket['seat'] }}</div>
+                                            @if (! empty($ticket['ticketType']))<div style="margin-top:2px;color:#b45309;font-size:12px;">Vé {{ $ticket['ticketType'] }} · mang giấy tờ để kiểm tra</div>@endif
                                             <div style="margin-top:4px;color:#6b7280;font-size:11px;">{{ $ticket['code'] }}</div>
                                         </div>
                                     @endforeach

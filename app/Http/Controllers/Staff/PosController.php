@@ -119,6 +119,9 @@ class PosController extends Controller
             'items.*' => ['required', 'integer', 'min:0', 'max:20'],
             'pos_request_key' => ['required', 'uuid'],
             'promotion_code' => ['nullable', 'string', 'max:50'],
+            'ticket_counts' => ['sometimes', 'array'],
+            'ticket_counts.student' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'ticket_counts.child' => ['nullable', 'integer', 'min:0', 'max:10'],
         ], [
             'seat_ids.required' => 'Vui lòng chọn ít nhất một ghế.',
             'seat_ids.max' => 'Mỗi đơn chỉ được bán tối đa 10 ghế.',
@@ -207,6 +210,16 @@ class PosController extends Controller
                 }
 
                 $prices = $priceCalculator->pricesForSeats($showtime, $seats);
+                // Vé HSSV/U22, trẻ em: nhân viên nhập số lượng, hệ thống gán vào ghế phù hợp và tính giá.
+                $ticketTypePricing = app(\App\Services\TicketTypePricing::class);
+                $ticketCounts = array_filter(array_map('intval', $validated['ticket_counts'] ?? []));
+                if (array_sum($ticketCounts) > $seats->count()) {
+                    throw ValidationException::withMessages(['ticket_types' => 'Số vé ưu đãi nhiều hơn số ghế đã chọn.']);
+                }
+                $seatTicketTypes = $ticketCounts === [] ? [] : $ticketTypePricing->assignByCount($showtime, $seats, $ticketCounts);
+                foreach ($seatTicketTypes as $seatId => $type) {
+                    $prices[$seatId] = $ticketTypePricing->priceFor($showtime, $seats->firstWhere('id', $seatId)->seat_type, (float) $prices[$seatId], $type);
+                }
                 $bookingCode = Booking::generateBookingCode();
                 $booking = Booking::create([
                     'user_id' => null,
@@ -232,6 +245,7 @@ class PosController extends Controller
                         'showtime_id' => $showtime->id,
                         'seat_id' => $seat->id,
                         'price' => $prices[$seat->id],
+                        'ticket_type' => $seatTicketTypes[$seat->id] ?? \App\Services\TicketTypePricing::ADULT,
                         'ticket_code' => BookingSeat::generateTicketCode(),
                     ]);
                 }
@@ -298,6 +312,9 @@ class PosController extends Controller
         $activeSeats = $seats->where('is_active', true)->values();
         $prices = $priceCalculator->pricesForSeats($showtime, $activeSeats);
         $occupied = app(SeatOccupancy::class)->statuses((int) $showtime->id);
+        $ticketTypes = app(\App\Services\TicketTypePricing::class);
+        $offers = $ticketTypes->offersFor($showtime);
+        $choices = $offers === [] ? [] : $ticketTypes->choicesForSeats($showtime, $activeSeats);
 
         return [
             'seats' => $seats->map(fn (Seat $seat) => [
@@ -309,7 +326,11 @@ class PosController extends Controller
                 'active' => $seat->is_active,
                 'status' => ! $seat->is_active ? 'inactive' : ($occupied[$seat->id] ?? 'available'),
                 'price' => $prices[$seat->id] ?? null,
+                'choices' => $choices[$seat->id] ?? null,
             ])->all(),
+            'ticketOffers' => collect($offers)->keys()
+                ->mapWithKeys(fn (string $type) => [$type => \App\Services\TicketTypePricing::label($type)])
+                ->all(),
             'showtime' => [
                 'id' => $showtime->id,
                 'movie' => $showtime->movie->title,

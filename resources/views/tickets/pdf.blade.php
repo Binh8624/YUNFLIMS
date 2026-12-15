@@ -69,7 +69,8 @@
         <td>
             <div class="muted">Ghế</div>
             <div class="seat">{{ $ticket['seat'] }}</div>
-            <div>{{ $seatTypes[$ticket['type']] ?? ucfirst((string) $ticket['type']) }} · {{ $money($ticket['price']) }}</div>
+            <div>{{ $seatTypes[$ticket['type']] ?? \App\Support\Labels::seatType((string) $ticket['type']) }} · {{ $money($ticket['price']) }}</div>
+            @if (! empty($ticket['ticketType']))<div><strong>Vé {{ $ticket['ticketType'] }}</strong> (xuất trình giấy tờ khi vào phòng)</div>@endif
             <div style="margin-top:6px" class="muted">Mã vé</div>
             <div class="code">{{ $ticket['code'] }}</div>
             @if ($ticket['used'])

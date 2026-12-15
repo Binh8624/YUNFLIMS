@@ -15,6 +15,7 @@ class BookingSeat extends Model
         'showtime_id',
         'seat_id',
         'price',
+        'ticket_type',
         'ticket_code',
         'ticket_status',
         'ticket_used_at',

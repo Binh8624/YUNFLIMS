@@ -89,10 +89,13 @@
                         <div class="d-flex flex-wrap gap-2">
                             @foreach ($booking->bookingSeats as $bookingSeat)
                                 <span class="badge bg-success px-3 py-2">
-                                    {{ $bookingSeat->seat->seat_code ?? ($bookingSeat->seat->row_number . $bookingSeat->seat->seat_number) }}
+                                    {{ $bookingSeat->seat->seat_code ?? ($bookingSeat->seat->row_number . $bookingSeat->seat->seat_number) }}@if (($bookingSeat->ticket_type ?? 'adult') !== 'adult') · {{ \App\Services\TicketTypePricing::label($bookingSeat->ticket_type) }}@endif
                                 </span>
                             @endforeach
                         </div>
+                        @if ($booking->bookingSeats->contains(fn ($bookingSeat) => ($bookingSeat->ticket_type ?? 'adult') !== 'adult'))
+                            <p class="small text-warning mt-2 mb-0"><i class="bi bi-person-vcard me-1"></i>Đơn có vé ưu đãi: mang theo thẻ học sinh, sinh viên, căn cước hoặc giấy tờ chứng minh tuổi để xuất trình khi vào phòng chiếu.</p>
+                        @endif
                     </div>
                 </div>
 
