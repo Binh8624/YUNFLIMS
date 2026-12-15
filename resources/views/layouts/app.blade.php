@@ -130,7 +130,7 @@
                 <nav class="admin-pro-nav">
                     <span class="admin-pro-nav-label">TỔNG QUAN</span>
                     @can('manage-reports')
-                        <a class="admin-pro-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span></a>
+                        <a class="admin-pro-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Bảng điều khiển</span></a>
                     @endcan
                     @if (auth()->user()->hasPermission('sell_tickets') || auth()->user()->hasPermission('check_tickets'))
                         <a class="admin-pro-link {{ request()->routeIs('staff.*') ? 'active' : '' }}" href="{{ route('staff.dashboard') }}"><i class="bi bi-person-workspace" aria-hidden="true"></i><span>Khu vực nhân viên</span></a>

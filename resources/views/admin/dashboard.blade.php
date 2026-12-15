@@ -88,7 +88,7 @@
         <section class="admin-panel mb-3 {{ $problems->contains('status', 'fail') ? 'border border-danger' : '' }}">
             <div class="admin-panel-heading">
                 <h2><i class="bi bi-heart-pulse me-1" aria-hidden="true"></i> Tình trạng hệ thống</h2>
-                <span class="small text-secondary">{{ $problems->isEmpty() ? 'Tất cả ổn' : $problems->count().' mục cần xử lý' }} · lệnh <code>php artisan system:health</code></span>
+                <span class="small text-secondary">{{ $problems->isEmpty() ? 'Tất cả ổn' : $problems->count().' mục cần xử lý' }} · xem chi tiết bằng lệnh <code>php artisan system:health</code></span>
             </div>
             <div class="admin-panel-body">
                 <ul class="list-unstyled mb-0 small">
