@@ -169,7 +169,7 @@
                     <ul class="mb-0 ps-3">
                         @foreach ($booking->emailLogs as $log)
                             <li>
-                                {{ $log->created_at->format('d/m/Y H:i') }} · {{ $log->trigger === 'resend' ? 'Gửi lại' : 'Tự động' }} ·
+                                {{ $log->created_at->format('d/m/Y H:i') }} · {{ $log->kindLabel() }} ·
                                 {{ ['queued' => 'Đang chờ gửi', 'sent' => 'Đã gửi', 'failed' => 'Gửi thất bại'][$log->status] ?? $log->status }}
                                 đến {{ $log->recipient }}
                             </li>

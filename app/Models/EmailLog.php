@@ -9,6 +9,7 @@ class EmailLog extends Model
 {
     public const TYPE_BOOKING_CONFIRMATION = 'booking_confirmation';
     public const TYPE_CONCESSION_CONFIRMATION = 'concession_confirmation';
+    public const TYPE_SHOWTIME_REMINDER = 'showtime_reminder';
 
     public const TRIGGER_AUTO = 'auto';
     public const TRIGGER_RESEND = 'resend';
@@ -52,5 +53,15 @@ class EmailLog extends Model
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');
+    }
+
+    /** Nhãn hiển thị trong lịch sử email của đơn. */
+    public function kindLabel(): string
+    {
+        return match (true) {
+            $this->type === self::TYPE_SHOWTIME_REMINDER => 'Nhắc giờ chiếu',
+            $this->trigger === self::TRIGGER_RESEND => 'Gửi lại',
+            default => 'Tự động',
+        };
     }
 }

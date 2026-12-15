@@ -174,6 +174,27 @@ class BusinessReport
             ->get();
     }
 
+    /**
+     * Số vé đã bán theo giờ bắt đầu suất chiếu (giờ đông khách), đủ các giờ mở cửa.
+     *
+     * @return Collection<int, array{hour: int, tickets: int}>
+     */
+    public function ticketsByHour(): Collection
+    {
+        $counts = (clone $this->paidBookings())
+            ->join('booking_seats', 'booking_seats.booking_id', '=', 'bookings.id')
+            ->selectRaw('HOUR(showtimes.starts_at) AS hour, COUNT(booking_seats.id) AS tickets')
+            ->groupByRaw('HOUR(showtimes.starts_at)')
+            ->pluck('tickets', 'hour')
+            ->map(fn ($tickets) => (int) $tickets);
+
+        $open = (int) substr((string) config('cinema.opening_time', '08:00'), 0, 2);
+        $close = (int) substr((string) config('cinema.closing_time', '23:00'), 0, 2);
+        $hours = range(min($open, $counts->keys()->min() ?? $open), max($close, $counts->keys()->max() ?? $close));
+
+        return collect($hours)->map(fn (int $hour) => ['hour' => $hour, 'tickets' => $counts[$hour] ?? 0]);
+    }
+
     public function foodByProduct(int $limit = 15): Collection
     {
         return DB::table('concession_order_items')

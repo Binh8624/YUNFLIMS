@@ -160,6 +160,11 @@ class DashboardController extends Controller
             ->count();
         $cinemas = $user->assignedCinemas()->orderBy('name')->get();
 
+        // Biểu đồ phân tích trong kỳ đang chọn.
+        $hourlyTickets = $periodReport->ticketsByHour();
+        $topMovies = $periodReport->topMovies(5);
+        $roomOccupancy = $periodReport->occupancyByRoom()->sortByDesc('occupancy')->take(6)->values();
+
         return view('admin.dashboard', compact(
             'stats',
             'recentBookings',
@@ -171,7 +176,10 @@ class DashboardController extends Controller
             'period',
             'rangeStart',
             'rangeEnd',
-            'cinemaId'
+            'cinemaId',
+            'hourlyTickets',
+            'topMovies',
+            'roomOccupancy'
         ) + [
             // Chỉ super admin (quản lý người dùng/hệ thống) thấy tình trạng vận hành.
             'health' => $user->hasPermission('manage_users') ? app(SystemHealth::class)->checks() : null,

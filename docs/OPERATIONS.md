@@ -68,6 +68,8 @@ concession_orders/migrations khớp 100%.
 | `VNPAY_*`, `MOMO_*` | cổng thật | chỉ bật sau khi đối chiếu sandbox |
 | `PAYMENT_HOLD_GRACE_MINUTES` | thời gian thêm cho khách đang ở cổng thanh toán | 5 |
 | `PAYMENT_REFUND_CUTOFF_HOURS` | khách tự hủy vé online tối thiểu bao nhiêu giờ trước suất chiếu (quầy/quản trị không bị giới hạn, chỉ cần vé chưa soát) | mặc định 2 |
+| `CINEMA_REMINDER_HOURS` | gửi email nhắc giờ chiếu trước suất bao nhiêu giờ (0 = tắt). Có scheduler thì chạy mỗi 5 phút (`bookings:send-reminders`); không có scheduler thì web tự chạy tối đa 5 phút/lần khi có người truy cập. Email đi qua hàng đợi nên cần `php artisan queue:work` (hoặc `QUEUE_CONNECTION=sync`) | mặc định 2 |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | đăng nhập bằng Google, xem [GOOGLE_LOGIN.md](GOOGLE_LOGIN.md). Để trống thì nút Google tự ẩn | trống |
 | `CINEMA_CHECKIN_OPEN_MINUTES` | soát vé mở trước giờ chiếu bao nhiêu phút (0 = không giới hạn) | mặc định 60 |
 | `MAIL_*` | gửi email xác nhận vé và **link đặt lại mật khẩu** (trang Quên mật khẩu) | cần SMTP thật để khách nhận được email; `MAIL_MAILER=log` chỉ ghi vào storage/logs |
 | `MAIL_*` | SMTP | SMTP thật, `MAIL_FROM_ADDRESS` thuộc domain của rạp |

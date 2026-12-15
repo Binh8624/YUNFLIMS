@@ -21,6 +21,19 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Máy không chạy scheduler (Laragon): sau khi trả trang, tối đa 5 phút một lần tự gửi email nhắc giờ chiếu.
+        if (! $this->app->runningInConsole()) {
+            $this->app->terminating(function () {
+                try {
+                    if (\Illuminate\Support\Facades\Cache::add('periodic:showtime-reminders', true, now()->addMinutes(5))) {
+                        \App\Console\Commands\SendShowtimeReminders::queueDue(app(\App\Services\Mail\ConfirmationMailer::class));
+                    }
+                } catch (\Throwable $exception) {
+                    report($exception);
+                }
+            });
+        }
+
         // Email đặt lại mật khẩu bằng tiếng Việt.
         \Illuminate\Auth\Notifications\ResetPassword::toMailUsing(function ($user, string $token) {
             $url = route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]);

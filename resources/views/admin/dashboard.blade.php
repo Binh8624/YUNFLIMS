@@ -119,13 +119,14 @@
                 <div class="admin-panel-body">
                     @if ($revenueTrend->sum('amount') > 0)
                         <div class="admin-revenue-chart" role="img" aria-label="Biểu đồ doanh thu theo ngày">
+                            @php($labelEvery = max(1, (int) ceil($revenueTrend->count() / 12)))
                             @foreach ($revenueTrend as $day)
                                 @php($height = max(3, (int) round($day['amount'] / $maxDailyRevenue * 100)))
                                 <div class="admin-revenue-day" title="{{ $day['date']->format('d/m/Y') }}: {{ number_format($day['amount'], 0, ',', '.') }} đ">
                                     <div class="admin-revenue-bar-area">
                                         <span class="admin-revenue-bar" style="height: {{ $height }}%"></span>
                                     </div>
-                                    <span class="admin-revenue-label">{{ $day['date']->format('d/m') }}</span>
+                                    <span class="admin-revenue-label">{!! ($loop->index % $labelEvery === 0 || $loop->last) ? e($day['date']->format('d/m')) : '&nbsp;' !!}</span>
                                 </div>
                             @endforeach
                         </div>
@@ -161,6 +162,8 @@
             </section>
         </div>
     </div>
+
+    @include('admin.partials.dashboard-analytics')
 
     <div class="row g-3 mb-3">
         <div class="col-xl-6">
