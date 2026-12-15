@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'YUNFLIMS Cinema')</title>
+    <title>@yield('title', 'YUNFLIMS - Rạp chiếu phim')</title>
 
     {{-- Bootstrap và Bootstrap Icons được đóng gói qua Vite (không phụ thuộc CDN). Phải nạp trước CSS riêng. --}}
     @vite('resources/css/vendor.css')
@@ -21,7 +21,7 @@
             <i class="bi bi-list" aria-hidden="true"></i>
         </button>
         <a class="admin-pro-brand" href="{{ route('admin.dashboard') }}">
-            <span>YUNFLIMS</span><small>ADMIN PRO</small>
+            <span>YUNFLIMS</span><small>QUẢN TRỊ</small>
         </a>
         <form class="admin-pro-search" method="GET" action="{{ route('admin.movies.index') }}" role="search">
             <i class="bi bi-search" aria-hidden="true"></i>
@@ -130,7 +130,7 @@
                 <nav class="admin-pro-nav">
                     <span class="admin-pro-nav-label">TỔNG QUAN</span>
                     @can('manage-reports')
-                        <a class="admin-pro-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span></a>
+                        <a class="admin-pro-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Bảng điều khiển</span></a>
                     @endcan
                     @if (auth()->user()->hasPermission('sell_tickets') || auth()->user()->hasPermission('check_tickets'))
                         <a class="admin-pro-link {{ request()->routeIs('staff.*') ? 'active' : '' }}" href="{{ route('staff.dashboard') }}"><i class="bi bi-person-workspace" aria-hidden="true"></i><span>Khu vực nhân viên</span></a>
@@ -172,7 +172,7 @@
             <div class="admin-pro-main">
                 @include('partials.flash', ['wrapperClass' => 'admin-pro-notice'])
                 @yield('content')
-                <div class="admin-pro-footer">YUNFLIMS ADMIN PRO <span>·</span> {{ date('Y') }}</div>
+                <div class="admin-pro-footer">YUNFLIMS QUẢN TRỊ <span>·</span> {{ date('Y') }}</div>
             </div>
         </div>
     @else
@@ -215,7 +215,7 @@
         <hr class="border-secondary">
 
         <p class="small text-center mb-0">
-            &copy; {{ date('Y') }} YUNFLIMS Cinema. All rights reserved.
+            &copy; {{ date('Y') }} Rạp chiếu phim YUNFLIMS. Bảo lưu mọi quyền.
         </p>
     </div>
 </footer>

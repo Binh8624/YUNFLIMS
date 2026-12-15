@@ -35,6 +35,21 @@ class ConfirmationMailer
         ], $recipient, 'Xác nhận đặt vé - ' . $booking->booking_code, $trigger, $requester);
     }
 
+    /** Email nhắc giờ chiếu: mỗi đơn chỉ một lần, chỉ cho đơn đã thanh toán và suất chưa chiếu. */
+    public function queueShowtimeReminder(Booking $booking): ?EmailLog
+    {
+        $booking->loadMissing(['user', 'showtime.movie']);
+        $recipient = $booking->user?->email;
+        if (! $recipient || ! $booking->isPaid() || ! $booking->showtime?->starts_at?->isFuture()) {
+            return null;
+        }
+
+        return $this->queue([
+            'type' => EmailLog::TYPE_SHOWTIME_REMINDER,
+            'booking_id' => $booking->id,
+        ], $recipient, 'Nhắc lịch xem phim: '.$booking->showtime->movie->title.' lúc '.$booking->showtime->starts_at->format('H:i d/m'), EmailLog::TRIGGER_AUTO, null);
+    }
+
     public function queueConcessionConfirmation(ConcessionOrder $order, string $trigger = EmailLog::TRIGGER_AUTO, ?User $requester = null): ?EmailLog
     {
         $order->loadMissing('user');

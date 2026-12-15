@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Mail\BookingConfirmedMail;
 use App\Mail\ConcessionOrderPaidMail;
+use App\Mail\ShowtimeReminderMail;
 use App\Models\Booking;
 use App\Models\ConcessionOrder;
 use App\Models\EmailLog;
@@ -41,6 +42,9 @@ class SendConfirmationEmail implements ShouldQueue
         try {
             $mailable = match ($log->type) {
                 EmailLog::TYPE_BOOKING_CONFIRMATION => new BookingConfirmedMail(
+                    Booking::findOrFail($log->booking_id)
+                ),
+                EmailLog::TYPE_SHOWTIME_REMINDER => new ShowtimeReminderMail(
                     Booking::findOrFail($log->booking_id)
                 ),
                 EmailLog::TYPE_CONCESSION_CONFIRMATION => new ConcessionOrderPaidMail(

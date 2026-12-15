@@ -98,7 +98,7 @@ class CinemaDiscoveryTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('data-home-carousel', false)
-            ->assertSee('Phim hot')
+            ->assertSee('Phim đang được quan tâm')
             ->assertSee($movie->title)
             ->assertSee(route('showtimes.index', ['movie_id' => $movie->id]));
 

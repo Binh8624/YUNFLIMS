@@ -28,7 +28,7 @@
         </div>
 
         <div class="mb-3">
-            <label class="form-label">Slug SEO</label>
+            <label class="form-label">Đường dẫn trang phim (tự tạo nếu để trống)</label>
             <input type="text" name="slug" class="form-control"
                    value="{{ old('slug') }}"
                    placeholder="Để trống sẽ tự tạo từ tên phim">
@@ -65,14 +65,14 @@
         </div>
 
         <div class="mb-3">
-            <label class="form-label">URL poster</label>
+            <label class="form-label">Đường dẫn ảnh bìa phim</label>
             <input type="url" name="poster" class="form-control"
                    value="{{ old('poster') }}"
                    placeholder="https://example.com/poster.jpg">
         </div>
 
         <div class="mb-3">
-            <label class="form-label">Thư viện ảnh (mỗi URL một dòng)</label>
+            <label class="form-label">Thư viện ảnh (mỗi đường dẫn ảnh một dòng)</label>
             <textarea name="gallery_urls" class="form-control" rows="4"
                       placeholder="https://example.com/image-1.jpg&#10;https://example.com/image-2.jpg">{{ old('gallery_urls') }}</textarea>
         </div>
@@ -135,7 +135,7 @@
         <h5 class="fw-bold mb-3">Phân loại và trạng thái</h5>
 
         <div class="mb-3">
-            <label class="form-label">Trailer URL</label>
+            <label class="form-label">Đường dẫn video giới thiệu (YouTube)</label>
             <input type="url" name="trailer_url" class="form-control"
                    value="{{ old('trailer_url') }}">
         </div>

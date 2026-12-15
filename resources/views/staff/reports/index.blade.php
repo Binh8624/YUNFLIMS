@@ -46,7 +46,7 @@
                 ])) }}">{{ $shiftLabel }}</a>
             @endforeach
         </div>
-        <p class="small text-secondary mt-2 mb-0">@cannot('manage-reports')Báo cáo chỉ gồm giao dịch do bạn thực hiện. @endcannot Khoảng báo cáo tối đa 24 giờ. Vé và đồ ăn được tổng hợp riêng; đồ ăn kèm booking không cộng vào doanh thu vé.</p>
+        <p class="small text-secondary mt-2 mb-0">@cannot('manage-reports')Báo cáo chỉ gồm giao dịch do bạn thực hiện. @endcannot Khoảng báo cáo tối đa 24 giờ. Vé và đồ ăn được tổng hợp riêng; đồ ăn kèm đơn vé không cộng vào doanh thu vé.</p>
     </form>
 
     <div class="row g-3 mb-4">
@@ -56,7 +56,7 @@
             ['Doanh thu đồ ăn', number_format($foodRevenue, 0, ',', '.').' đ', 'bi-cup-straw'],
             ['Giảm giá voucher', '-'.number_format($discountTotal, 0, ',', '.').' đ', 'bi-percent'],
             ['Thực thu', number_format($ticketRevenue + $foodRevenue - $discountTotal, 0, ',', '.').' đ', 'bi-graph-up-arrow'],
-            ['Booking hủy', number_format($cancelledBookings), 'bi-x-circle'],
+            ['Đơn vé đã hủy', number_format($cancelledBookings), 'bi-x-circle'],
             ['Đơn đồ ăn hủy', number_format($cancelledFoodOrders), 'bi-bag-x'],
         ] as [$label, $value, $icon])
             <div class="col-6 col-lg-4 col-xxl">
@@ -123,7 +123,7 @@
                             @forelse ($foodSales as $order)
                                 <tr>
                                     <td><a href="{{ route('staff.concessions.show', $order) }}">{{ $order->order_code }}</a></td>
-                                    <td>{{ $order->cinema?->name ?? 'Đơn kèm booking' }}<div class="small text-secondary">{{ $order->items->map(fn ($item) => $item->product_name.' × '.$item->quantity)->join(', ') }}</div></td>
+                                    <td>{{ $order->cinema?->name ?? 'Đơn kèm vé' }}<div class="small text-secondary">{{ $order->items->map(fn ($item) => $item->product_name.' × '.$item->quantity)->join(', ') }}</div></td>
                                     <td>{{ $order->paid_at?->format('H:i') }}</td>
                                     <td class="text-end">{{ number_format((float) $order->total_amount, 0, ',', '.') }} đ</td>
                                 </tr>

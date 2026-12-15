@@ -3198,3 +3198,25 @@ form:has(> .booking-total-bar) {
     .staff-navbar .nav-link { padding: .5rem .5rem; }
     .staff-navbar .staff-user-info { display: none; }
 }
+
+/* Biểu đồ thanh ngang trên dashboard (phim bán chạy, tỷ lệ lấp ghế) */
+.admin-hour-chart { gap: .2rem; }
+.admin-hour-chart .admin-revenue-bar { width: min(80%, 18px); }
+.admin-hbar { margin-bottom: .85rem; }
+.admin-hbar:last-child { margin-bottom: 0; }
+.admin-hbar-label {
+    display: flex;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: .3rem;
+    color: #e7e7ec;
+    font-size: .78rem;
+}
+.admin-hbar-value { flex-shrink: 0; color: #b4b4bc; font-variant-numeric: tabular-nums; }
+.admin-hbar-track { height: 8px; border-radius: 4px; background: rgb(255 255 255 / 6%); overflow: hidden; }
+.admin-hbar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #b80710, #ff4d56);
+}

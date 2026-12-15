@@ -88,7 +88,7 @@ class BookingConfirmedMail extends Mailable
             'transfer' => 'Chuyển khoản tại quầy',
             'mock', 'mock_test' => 'Thanh toán thử nghiệm',
             null, '' => 'Không xác định',
-            default => $method,
+            default => \App\Support\Labels::paymentMethod($method),
         };
     }
 }

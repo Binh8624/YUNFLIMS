@@ -7,7 +7,7 @@
 <div class="container py-5">
     <div class="mx-auto" style="max-width:1000px;">
         <div class="text-center mb-5">
-            <span class="badge bg-primary mb-3">CONTACT US</span>
+            <span class="badge bg-primary mb-3">LIÊN HỆ</span>
             <h1 class="text-white fw-bold">Liên hệ với YUNFLIMS</h1>
             <p class="text-secondary">Chúng tôi luôn mong muốn cải thiện trải nghiệm của bạn.</p>
         </div>

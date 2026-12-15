@@ -25,7 +25,7 @@
         <div class="card-body">
             <h2 class="h5 fw-bold mb-2">Bảng giá cơ bản theo hạng ghế</h2>
             <p class="small text-secondary">
-                Giá này được lưu vào suất chiếu mới. Suất chiếu và vé đã tạo vẫn giữ snapshot giá cũ.
+                Giá này được lưu vào suất chiếu mới. Suất chiếu và vé đã tạo vẫn giữ nguyên giá cũ.
             </p>
             <form method="POST" action="{{ route('admin.pricing.base-prices') }}" class="row g-3">
                 @csrf
@@ -58,7 +58,7 @@
             <h2 class="h5 fw-bold mb-3">Quản lý ngày lễ / Tết</h2>
             <p class="small text-secondary">
                 Lịch công khai được đồng bộ hàng tuần; danh sách bên dưới bổ sung ngày lễ Việt Nam mà nguồn ngoài
-                chưa liệt kê và là phương án dự phòng khi API không khả dụng.
+                chưa liệt kê và được dùng thay thế khi không lấy được lịch từ bên ngoài.
             </p>
 
             <form method="POST" action="{{ route('admin.pricing.holidays.store') }}" class="row g-3 mb-4">
@@ -256,7 +256,7 @@
                 Để trống cả hai ô giờ nếu áp dụng cả ngày. Quy tắc có ưu tiên cao hơn và cụ thể hơn được chọn;
                 các quy tắc không cộng dồn. Với giá phần trăm, nhập từ 0 đến 100.
                 <br>Ví dụ phụ thu tự động: Ngày áp dụng "Cuối tuần" + "Tăng số tiền" 20.000 đ; giảm giá ngày thường: "Ngày thường" + "Giảm phần trăm" 10.
-                Ngày cuối tuần được xác định qua dịch vụ thời gian bên ngoài ({{ parse_url((string) config('services.time_api.base_url'), PHP_URL_HOST) ?: 'timeapi.io' }}), mất mạng thì dùng lịch máy chủ; ngày lễ lấy từ lịch ngày lễ ở trên.
+                Ngày cuối tuần được xác định qua dịch vụ thời gian bên ngoài trên mạng, mất mạng thì dùng lịch máy chủ; ngày lễ lấy từ lịch ngày lễ ở trên.
             </div>
         </div>
     </div>

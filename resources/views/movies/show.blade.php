@@ -37,7 +37,7 @@
 
                 <span>
                     <i class="bi bi-tag"></i>
-                    {{ ucfirst(str_replace('_', ' ', $movie->status)) }}
+                    {{ \App\Support\Labels::movieStatus($movie->status) }}
                 </span>
 
                 <div class="d-flex flex-wrap gap-2 align-items-center">

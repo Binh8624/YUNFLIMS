@@ -4,6 +4,8 @@ return [
     'opening_time' => env('CINEMA_OPENING_TIME', '08:00'),
     'closing_time' => env('CINEMA_CLOSING_TIME', '23:00'),
     'hold_minutes' => (int) env('CINEMA_HOLD_MINUTES', 10),
+    // Gửi email nhắc giờ chiếu trước suất bao nhiêu giờ (0 = tắt).
+    'reminder_hours' => (float) env('CINEMA_REMINDER_HOURS', 2),
     // Soát vé mở trước giờ chiếu bao nhiêu phút (0 = không giới hạn).
     'checkin_open_minutes' => (int) env('CINEMA_CHECKIN_OPEN_MINUTES', 60),
 ];

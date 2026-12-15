@@ -14,13 +14,17 @@
                     <tr>
                         <td style="background:#111;padding:24px 28px;color:#fff;">
                             <div style="font-size:24px;font-weight:700;letter-spacing:1px;">YUNFLIMS<span style="color:#e50914;">.</span></div>
-                            <div style="margin-top:8px;color:#d1d5db;font-size:14px;">Xác nhận đặt vé thành công</div>
+                            <div style="margin-top:8px;color:#d1d5db;font-size:14px;">{{ ($isReminder ?? false) ? 'Nhắc lịch xem phim' : 'Xác nhận đặt vé thành công' }}</div>
                         </td>
                     </tr>
                     <tr>
                         <td style="padding:28px;">
                             <p style="margin:0 0 12px;font-size:16px;">Xin chào {{ $booking->user->name }},</p>
-                            <p style="margin:0 0 22px;color:#4b5563;line-height:1.6;">Thanh toán của bạn đã được xác nhận. Vui lòng lưu email này và xuất trình mã QR khi đến rạp.</p>
+                            @if ($isReminder ?? false)
+                                <p style="margin:0 0 22px;color:#4b5563;line-height:1.6;">Suất chiếu của bạn bắt đầu lúc <strong>{{ $booking->showtime->starts_at->format('H:i \n\g\à\y d/m/Y') }}</strong>. Vui lòng đến rạp sớm 15 phút và xuất trình mã QR bên dưới tại cửa soát vé.</p>
+                            @else
+                                <p style="margin:0 0 22px;color:#4b5563;line-height:1.6;">Thanh toán của bạn đã được xác nhận. Vui lòng lưu email này và xuất trình mã QR khi đến rạp.</p>
+                            @endif
 
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:14px;">
                                 <tr>

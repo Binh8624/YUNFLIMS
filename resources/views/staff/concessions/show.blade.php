@@ -28,9 +28,9 @@
             <dl class="row mt-3">
                 <dt class="col-sm-3">Khách hàng</dt><dd class="col-sm-9">{{ $order->customer_name ?? $order->booking?->customer_name ?? $order->user?->name ?? 'Bán tại quầy' }}</dd>
                 <dt class="col-sm-3">Điện thoại</dt><dd class="col-sm-9">{{ $order->customer_phone ?? $order->booking?->customer_phone ?? '—' }}</dd>
-                <dt class="col-sm-3">Booking</dt><dd class="col-sm-9">{{ $order->booking?->booking_code ?? 'Đơn đồ ăn riêng' }}</dd>
+                <dt class="col-sm-3">Đơn vé</dt><dd class="col-sm-9">{{ $order->booking?->booking_code ?? 'Đơn đồ ăn riêng' }}</dd>
                 <dt class="col-sm-3">Tạo bởi</dt><dd class="col-sm-9">{{ $order->creator?->name ?? 'Khách trực tuyến' }}</dd>
-                <dt class="col-sm-3">Thu tiền bởi</dt><dd class="col-sm-9">{{ $order->paidBy?->name ?? 'Thanh toán qua booking/chưa thu' }}</dd>
+                <dt class="col-sm-3">Thu tiền bởi</dt><dd class="col-sm-9">{{ $order->paidBy?->name ?? 'Trả cùng đơn vé / chưa thu tiền' }}</dd>
                 <dt class="col-sm-3">Chuẩn bị bởi</dt><dd class="col-sm-9">{{ $order->preparedBy?->name ?? '—' }} @if($order->prepared_at) · {{ $order->prepared_at->format('d/m/Y H:i') }} @endif</dd>
                 <dt class="col-sm-3">Sẵn sàng bởi</dt><dd class="col-sm-9">{{ $order->readyBy?->name ?? '—' }} @if($order->ready_at) · {{ $order->ready_at->format('d/m/Y H:i') }} @endif</dd>
                 <dt class="col-sm-3">Giao hàng bởi</dt><dd class="col-sm-9">{{ $order->fulfilledBy?->name ?? '—' }} @if($order->fulfilled_at) · {{ $order->fulfilled_at->format('d/m/Y H:i') }} @endif</dd>

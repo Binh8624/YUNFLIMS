@@ -118,7 +118,7 @@ class ConcessionOrderController extends Controller
                         'status' => 'cancelled',
                         'fulfillment_status' => 'cancelled',
                         'cancelled_at' => now(),
-                        'cancellation_reason' => 'Khách hàng đã bỏ đồ ăn khỏi booking.',
+                        'cancellation_reason' => 'Khách hàng đã bỏ đồ ăn khỏi đơn vé.',
                     ]);
                 }
 

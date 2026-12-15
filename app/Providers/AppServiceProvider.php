@@ -21,6 +21,37 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Máy không chạy scheduler (Laragon): sau khi trả trang, tối đa 5 phút một lần tự gửi email nhắc giờ chiếu.
+        if (! $this->app->runningInConsole()) {
+            $this->app->terminating(function () {
+                try {
+                    if (\Illuminate\Support\Facades\Cache::add('periodic:showtime-reminders', true, now()->addMinutes(5))) {
+                        \App\Console\Commands\SendShowtimeReminders::queueDue(app(\App\Services\Mail\ConfirmationMailer::class));
+                    }
+                } catch (\Throwable $exception) {
+                    report($exception);
+                }
+            });
+        }
+
+        // Thông báo lỗi ngày tháng: "today/now/tomorrow" hiển thị bằng tiếng Việt.
+        foreach (['after', 'after_or_equal', 'before', 'before_or_equal'] as $rule) {
+            \Illuminate\Support\Facades\Validator::replacer($rule, function (string $message, string $attribute, string $rule, array $parameters, $validator) {
+                $words = ['today' => 'hôm nay', 'now' => 'thời điểm hiện tại', 'tomorrow' => 'ngày mai', 'yesterday' => 'hôm qua'];
+                $value = (string) ($parameters[0] ?? '');
+
+                if (isset($words[strtolower($value)])) {
+                    $shown = $words[strtolower($value)];
+                } elseif (strtotime($value) === false) {
+                    $shown = $validator->getDisplayableAttribute($value);
+                } else {
+                    $shown = \Illuminate\Support\Carbon::parse($value)->format('d/m/Y');
+                }
+
+                return str_replace(':date', $shown, $message);
+            });
+        }
+
         // Email đặt lại mật khẩu bằng tiếng Việt.
         \Illuminate\Auth\Notifications\ResetPassword::toMailUsing(function ($user, string $token) {
             $url = route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]);
@@ -30,9 +61,9 @@ class AppServiceProvider extends ServiceProvider
                 ->greeting('Xin chào '.$user->name.',')
                 ->line('Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản YUNFLIMS của bạn.')
                 ->action('Đặt lại mật khẩu', $url)
-                ->line('Link có hiệu lực trong 60 phút.')
+                ->line('Đường dẫn có hiệu lực trong 60 phút.')
                 ->line('Nếu bạn không yêu cầu, hãy bỏ qua email này. Mật khẩu hiện tại vẫn giữ nguyên.')
-                ->salutation('YUNFLIMS Cinema');
+                ->salutation('Rạp chiếu phim YUNFLIMS');
         });
 
         // Phát hiện N+1: khi test thì ném lỗi, môi trường dev chỉ ghi log cảnh báo, production tắt.

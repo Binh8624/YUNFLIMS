@@ -14,10 +14,11 @@ class SystemHealthCommand extends Command
     public function handle(SystemHealth $health): int
     {
         $checks = $health->checks();
-        $this->table(['Mục', 'Trạng thái', 'Chi tiết'], array_map(fn ($c) => [
+        $this->table(['Mục', 'Trạng thái', 'Chi tiết', 'Cách xử lý'], array_map(fn ($c) => [
             $c['label'],
-            ['ok' => 'OK', 'warn' => 'CẢNH BÁO', 'fail' => 'LỖI'][$c['status']],
+            ['ok' => 'ỔN', 'warn' => 'CẢNH BÁO', 'fail' => 'LỖI'][$c['status']],
             $c['detail'],
+            $c['fix'] ?? '',
         ], $checks));
 
         return collect($checks)->contains('status', 'fail') ? self::FAILURE : self::SUCCESS;

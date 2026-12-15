@@ -83,7 +83,7 @@ class BookingController extends Controller
         $this->log($request, 'staff.bookings.cancel', $booking);
 
         return redirect()->route('staff.bookings.show', [$booking, ...$request->query()])
-            ->with('success', 'Đã hủy booking chưa thanh toán và giải phóng ghế đang giữ.');
+            ->with('success', 'Đã hủy đơn vé chưa thanh toán và trả lại các ghế đang giữ.');
     }
 
     /** In lại vé: chỉ cho đơn đã thanh toán, mỗi lần in đều được ghi nhật ký. */
@@ -139,7 +139,7 @@ class BookingController extends Controller
             $booking->showtime?->room?->cinema_id
                 && $user->canAccessCinema((int) $booking->showtime->room->cinema_id),
             403,
-            'Booking không thuộc rạp được phân công.'
+            'Đơn vé không thuộc rạp được phân công.'
         );
     }
 }

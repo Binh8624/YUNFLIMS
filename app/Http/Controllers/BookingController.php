@@ -722,7 +722,7 @@ class BookingController extends Controller
             }
 
             if ($lockedBooking->status !== 'pending' || $lockedBooking->payment_status === 'paid') {
-                return 'Booking đã bị hủy hoặc giao dịch đã được xử lý.';
+                return 'Đơn vé đã bị hủy hoặc giao dịch đã được xử lý.';
             }
 
             if ($this->releaser->expireLockedHold($lockedBooking)) {

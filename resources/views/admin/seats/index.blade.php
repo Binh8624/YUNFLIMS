@@ -78,7 +78,7 @@
                         <div class="dropdown">
                             <button class="btn btn-sm {{ !$seat->is_active ? 'btn-secondary' : ($seat->seat_type === 'vip' ? 'btn-warning' : ($seat->seat_type === 'couple' ? 'btn-info' : 'btn-outline-light')) }}"
                                     type="button" data-bs-toggle="dropdown" aria-expanded="false"
-                                    title="{{ $seat->seat_code }} · {{ $seat->seat_type }}{{ $seat->is_active ? '' : ' · Tạm ngưng' }}">
+                                    title="{{ $seat->seat_code }} · {{ \App\Support\Labels::seatType($seat->seat_type) }}{{ $seat->is_active ? '' : ' · Tạm ngưng' }}">
                                 {{ $seat->seat_code }}
                             </button>
                             <div class="dropdown-menu dropdown-menu-dark p-3" style="min-width: 270px;">

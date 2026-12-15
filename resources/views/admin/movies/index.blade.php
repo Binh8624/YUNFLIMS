@@ -56,7 +56,7 @@
         <table class="table table-dark table-striped table-hover align-middle">
             <thead>
                 <tr>
-                    <th>Poster</th>
+                    <th>Ảnh phim</th>
                     <th>Tên phim</th>
                     <th>Thể loại</th>
                     <th>Thời lượng</th>

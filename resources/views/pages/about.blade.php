@@ -7,7 +7,7 @@
 <div class="container py-5">
     <div class="mx-auto" style="max-width:1100px;">
         <div class="text-center py-5">
-            <span class="badge bg-primary mb-3">WELCOME TO YUNFLIMS</span>
+            <span class="badge bg-primary mb-3">CHÀO MỪNG ĐẾN VỚI YUNFLIMS</span>
             <h1 class="display-4 fw-bold text-white">Thế giới điện ảnh<br><span style="color:#a78bfa;">trong tầm tay bạn</span></h1>
             <p class="text-secondary mx-auto mt-3" style="max-width:700px;">
                 YUNFLIMS mang đến trải nghiệm tra cứu phim, lựa chọn lịch chiếu

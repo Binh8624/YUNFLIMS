@@ -29,8 +29,47 @@ class Labels
         'mock' => 'Thanh toán mô phỏng',
         'vnpay' => 'VNPay',
         'momo' => 'MoMo',
+        'mock_test' => 'Thanh toán thử nghiệm',
         'cash_counter' => 'Tiền mặt tại quầy',
+        'cash' => 'Tiền mặt tại quầy',
+        'card' => 'Thẻ tại quầy',
+        'transfer' => 'Chuyển khoản tại quầy',
         'booking' => 'Thanh toán cùng đơn vé',
+    ];
+
+    public const MOVIE_STATUS = [
+        'now_showing' => 'Đang chiếu',
+        'coming_soon' => 'Sắp chiếu',
+        'ended' => 'Ngừng chiếu',
+        'inactive' => 'Ngừng hiển thị',
+    ];
+
+    public const HTTP_METHOD = [
+        'GET' => 'Xem',
+        'POST' => 'Tạo / gửi',
+        'PUT' => 'Cập nhật',
+        'PATCH' => 'Cập nhật',
+        'DELETE' => 'Xóa',
+    ];
+
+    /** Tên đối tượng (lấy từ tên route / subject_type) cho nhật ký hoạt động. */
+    private const SUBJECTS = [
+        'auth' => 'tài khoản', 'cinemas' => 'rạp', 'cinema' => 'rạp', 'rooms' => 'phòng chiếu', 'room' => 'phòng chiếu',
+        'seats' => 'ghế', 'seat' => 'ghế', 'rows' => 'hàng ghế', 'columns' => 'cột ghế', 'showtimes' => 'suất chiếu', 'showtime' => 'suất chiếu',
+        'auto' => 'lịch chiếu tự động', 'movies' => 'phim', 'movie' => 'phim', 'formats' => 'định dạng', 'format' => 'định dạng',
+        'pricing' => 'quy tắc giá', 'pricingrule' => 'quy tắc giá', 'holidays' => 'ngày lễ', 'base-prices' => 'giá vé cơ bản',
+        'promotions' => 'mã giảm giá', 'promotion' => 'mã giảm giá', 'concession-products' => 'món bắp nước', 'concessionproduct' => 'món bắp nước',
+        'reviews' => 'đánh giá', 'review' => 'đánh giá', 'users' => 'tài khoản', 'user' => 'tài khoản', 'role' => 'vai trò', 'active' => 'trạng thái khóa',
+        'bookings' => 'đơn vé', 'booking' => 'đơn vé', 'concessions' => 'đơn bắp nước', 'concessionorder' => 'đơn bắp nước',
+        'pos' => 'vé tại quầy', 'scan' => 'vé', 'shifts' => 'ca làm', 'staffshift' => 'ca làm', 'reports' => 'báo cáo',
+        'payments' => 'thanh toán', 'refunds' => 'hoàn tiền',
+    ];
+
+    private const VERBS = [
+        'store' => 'Thêm', 'update' => 'Sửa', 'destroy' => 'Xóa', 'cancel' => 'Hủy', 'login' => 'Đăng nhập', 'logout' => 'Đăng xuất',
+        'deactivate' => 'Ngừng hoạt động', 'sale' => 'Bán', 'ticket' => 'Soát', 'concession' => 'Giao', 'reprint' => 'In lại',
+        'open' => 'Mở', 'close' => 'Đóng', 'preview' => 'Xem trước', 'export' => 'Xuất', 'prepare' => 'Chuẩn bị', 'ready' => 'Báo sẵn sàng',
+        'payment' => 'Thu tiền', 'counter_cash_refund' => 'Hoàn tiền mặt', 'cinemas' => 'Phân rạp cho', 'role' => 'Đổi vai trò', 'active' => 'Khóa / mở khóa',
     ];
 
     public const TRANSACTION_STATUS = [
@@ -52,6 +91,7 @@ class Labels
     public const TICKET_STATUS = [
         'available' => 'Chưa sử dụng',
         'used' => 'Đã sử dụng',
+        'partial' => 'Đã soát một phần',
         'cancelled' => 'Đã hủy',
     ];
 
@@ -83,6 +123,14 @@ class Labels
 
     public static function paymentMethod(?string $value): string
     {
+        if ($value !== null && ! isset(self::PAYMENT_METHOD[$value])) {
+            foreach (config('payment.gateways', []) as $gateway) {
+                if (isset($gateway['methods'][$value])) {
+                    return trim(($gateway['label'] ?? '').' - '.$gateway['methods'][$value], ' -');
+                }
+            }
+        }
+
         return self::pick(self::PAYMENT_METHOD, $value);
     }
 
@@ -109,6 +157,39 @@ class Labels
     public static function fulfillmentStatus(?string $value): string
     {
         return self::pick(self::FULFILLMENT_STATUS, $value);
+    }
+
+    public static function movieStatus(?string $value): string
+    {
+        return self::pick(self::MOVIE_STATUS, $value);
+    }
+
+    public static function httpMethod(?string $value): string
+    {
+        return self::pick(self::HTTP_METHOD, strtoupper((string) $value));
+    }
+
+    /** "admin.movies.update" → "Sửa phim"; mã lạ vẫn hiện gọn, không lộ tên kỹ thuật. */
+    public static function activityAction(?string $action): string
+    {
+        $parts = array_values(array_filter(explode('.', (string) $action), fn ($part) => ! in_array($part, ['admin', 'staff', 'booking'], true)));
+        if ($parts === []) {
+            return 'Thao tác khác';
+        }
+        $last = array_pop($parts);
+        $verb = self::VERBS[$last] ?? null;
+        $subject = $parts !== [] ? (self::SUBJECTS[end($parts)] ?? null) : null;
+        if ($verb === null) {
+            $subject = self::SUBJECTS[$last] ?? $subject;
+            $verb = 'Thao tác';
+        }
+
+        return trim($verb.' '.($subject ?? ''));
+    }
+
+    public static function subjectType(?string $type): string
+    {
+        return $type ? ucfirst(self::SUBJECTS[strtolower($type)] ?? 'đối tượng') : '—';
     }
 
     private static function pick(array $map, ?string $value): string

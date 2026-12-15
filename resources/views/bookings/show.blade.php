@@ -42,7 +42,7 @@
             @if ($pendingOnlinePayment ?? null)
                 <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
                     <div>
-                        Giao dịch <strong>{{ $pendingOnlinePayment->order_ref }}</strong> ({{ strtoupper($pendingOnlinePayment->gateway) }}) đang chờ cổng xác nhận.
+                        Giao dịch <strong>{{ $pendingOnlinePayment->order_ref }}</strong> ({{ \App\Support\Labels::paymentMethod($pendingOnlinePayment->gateway) }}) đang chờ bên thanh toán xác nhận.
                         Nếu bạn đã thanh toán xong, bấm kiểm tra để cập nhật ngay.
                     </div>
                     <form method="POST" action="{{ route('bookings.payment.check', $booking) }}">
@@ -76,7 +76,7 @@
                             <p class="mb-1 text-secondary">Phương thức thanh toán</p>
                             <p class="mb-0">
                                 @if ($booking->payment_method)
-                                    {{ ucfirst(str_replace('_', ' ', $booking->payment_method)) }}
+                                    {{ \App\Support\Labels::paymentMethod($booking->payment_method) }}
                                 @else
                                     Chưa thanh toán
                                 @endif
@@ -169,7 +169,7 @@
                     <ul class="mb-0 ps-3">
                         @foreach ($booking->emailLogs as $log)
                             <li>
-                                {{ $log->created_at->format('d/m/Y H:i') }} · {{ $log->trigger === 'resend' ? 'Gửi lại' : 'Tự động' }} ·
+                                {{ $log->created_at->format('d/m/Y H:i') }} · {{ $log->kindLabel() }} ·
                                 {{ ['queued' => 'Đang chờ gửi', 'sent' => 'Đã gửi', 'failed' => 'Gửi thất bại'][$log->status] ?? $log->status }}
                                 đến {{ $log->recipient }}
                             </li>

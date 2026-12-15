@@ -54,7 +54,7 @@ class StaffAreaRound2Test extends TestCase
 
         $this->actingAs($seller)->get(route('staff.dashboard'))
             ->assertOk()
-            ->assertSee('STAFF')
+            ->assertSee('NHÂN VIÊN')
             ->assertSee(route('staff.shifts.index'), false)
             ->assertDontSee('Đặt vé ngay');
     }

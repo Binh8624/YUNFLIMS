@@ -50,7 +50,7 @@ class BookingCancellationService
                     'cancelled_at' => now(),
                     'cancelled_by' => $actor->id,
                     'cancel_reason' => $reason,
-                ], $reason ?: 'Booking đã bị hủy.', $actor->id);
+                ], $reason ?: 'Đơn vé đã bị hủy.', $actor->id);
 
                 return false;
             }

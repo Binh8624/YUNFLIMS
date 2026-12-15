@@ -19,6 +19,9 @@
     <div class="code">{{ $code }}</div>
     <h1>{{ $title }}</h1>
     <p>{{ $message }}</p>
+    @isset($technical)
+        <details style="text-align:left;margin:0 0 1rem;font-size:.85rem;opacity:.8"><summary>Chi tiết cho kỹ thuật viên</summary><p style="white-space:pre-wrap">{{ $technical }}</p></details>
+    @endisset
     <a href="{{ url('/') }}">Quay lại trang chủ</a>
 </div>
 </body>

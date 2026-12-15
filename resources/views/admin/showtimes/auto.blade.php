@@ -30,7 +30,7 @@
                 <input type="number" id="break-minutes" name="break_minutes" value="{{ old('break_minutes', 30) }}" min="0" max="180" class="form-control">
             </div>
             <div class="col-md-4 daily-fill-field d-flex align-items-end" @if (!old('daily_fill')) hidden @endif>
-                <small class="text-secondary pb-2">Giờ hoạt động: {{ $openingTime }}–{{ $closingTime }} ({{ config('app.timezone') }})</small>
+                <small class="text-secondary pb-2">Giờ hoạt động: {{ $openingTime }}–{{ $closingTime }} (giờ Việt Nam)</small>
             </div>
             <div class="col-12">
                 <div class="form-check">
@@ -39,7 +39,7 @@
                         Tự động chọn một phòng tương thích còn trống cho mỗi ngày và khung giờ
                     </label>
                 </div>
-                <small class="text-secondary">Ở chế độ hàng loạt, hệ thống phân bổ lần lượt theo phòng ID, kiểm tra lịch hiện có và giữ khoảng nghỉ tối thiểu 15 phút.</small>
+                <small class="text-secondary">Ở chế độ hàng loạt, hệ thống phân bổ lần lượt theo thứ tự phòng, kiểm tra lịch hiện có và giữ khoảng nghỉ tối thiểu 15 phút.</small>
             </div>
             <div class="col-12" id="manual-room-selection" @if (old('auto_allocate')) hidden @endif>
                 <fieldset>
@@ -104,7 +104,7 @@
                 @else
                     Mỗi khung giờ được tạo ở từng phòng đã chọn.
                 @endif
-                @unless ($result) Bỏ qua {{ count($schedulePlan['skipped']) }} suất; xem nguyên nhân trong bảng. Backend tính lại trong transaction khi lưu. @endunless
+                @unless ($result) Bỏ qua {{ count($schedulePlan['skipped']) }} suất; xem nguyên nhân trong bảng. Khi bấm lưu, hệ thống kiểm tra lại một lần nữa để tránh trùng suất. @endunless
             </p>
             <div class="table-responsive mb-3"><table class="table table-dark table-sm"><thead><tr><th>Rạp / phòng</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th></tr></thead><tbody>
                 @foreach ($schedulePlan['accepted'] as $slot)<tr><td>{{ $slot['cinema_name'] }} / {{ $slot['room_name'] }}</td><td>{{ $slot['starts_at'] }}</td><td>{{ $slot['ends_at'] }}</td><td class="text-success">{{ $result ? 'Đã tạo' : 'Có thể tạo' }}</td></tr>@endforeach

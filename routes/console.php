@@ -14,6 +14,12 @@ Schedule::command('payments:reconcile')
     ->everyMinute()
     ->withoutOverlapping();
 
+// Email nhắc giờ chiếu (CINEMA_REMINDER_HOURS trước suất).
+Schedule::command('bookings:send-reminders')
+    ->name('showtime-reminders')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
 // Sao lưu CSDL mỗi ngày lúc 02:00, giữ 14 bản.
 Schedule::command('db:backup --keep=14')
     ->name('daily-database-backup')

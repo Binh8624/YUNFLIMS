@@ -173,7 +173,7 @@
                     @if ($mockPaymentEnabled)
                         <div class="alert alert-secondary" role="status">
                             <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
-                            Thanh toán mô phỏng tức thì chỉ khả dụng trong môi trường local/testing.
+                            Đây là cách thanh toán giả để thử hệ thống, không mất tiền thật. Khi mở bán thật, lựa chọn này sẽ tự ẩn.
                         </div>
 
                         <form method="POST" action="{{ route('bookings.payment.process', $booking) }}" class="mb-4">
