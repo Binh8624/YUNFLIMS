@@ -2,6 +2,7 @@
 
 namespace App\Services\Payment;
 
+use App\Models\AdminActivityLog;
 use App\Models\Booking;
 use App\Models\ConcessionOrder;
 use App\Models\Payment;
@@ -22,7 +23,13 @@ class RefundService
     ) {
     }
 
-    public function request(Booking $booking, User $requester, ?string $reason = null): PaymentRefund
+    public const COUNTER_CASH = 'cash_counter';
+
+    /**
+     * Hoàn tiền một đơn đã thanh toán. Trả về null khi đơn bán tại quầy bằng tiền mặt
+     * (hoàn tiền mặt trực tiếp, không qua cổng nên không có PaymentRefund).
+     */
+    public function request(Booking $booking, User $requester, ?string $reason = null): ?PaymentRefund
     {
         return DB::transaction(function () use ($booking, $requester, $reason) {
             $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
@@ -63,6 +70,12 @@ class RefundService
                 ->where('status', Payment::STATUS_SUCCEEDED)
                 ->lockForUpdate()
                 ->first();
+            if (! $payment && $lockedBooking->payment_method === self::COUNTER_CASH) {
+                // Vé bán tại quầy thu tiền mặt: không có giao dịch cổng, hoàn tiền mặt tại quầy.
+                $this->settleCounterRefund($lockedBooking, $requester, $reason);
+
+                return null;
+            }
             if (! $payment) {
                 throw ValidationException::withMessages([
                     'booking' => 'Không tìm thấy giao dịch thành công để hoàn tiền.',
@@ -129,6 +142,27 @@ class RefundService
     }
 
 
+
+    private function settleCounterRefund(Booking $lockedBooking, User $requester, ?string $reason): void
+    {
+        $this->releaser->releaseLocked($lockedBooking, [
+            'payment_status' => 'refunded',
+            'cancelled_at' => now(),
+            'cancelled_by' => $requester->id,
+            'cancel_reason' => $reason,
+        ], 'Đơn vé đã được hoàn tiền.', $requester->id);
+        $this->cancelPaidConcessions($lockedBooking, $requester, $reason);
+        $this->loyalty->revokeForBooking($lockedBooking);
+
+        AdminActivityLog::create([
+            'actor_id' => $requester->id,
+            'action' => 'booking.counter_cash_refund',
+            'subject_type' => 'Booking',
+            'subject_id' => (string) $lockedBooking->id,
+            'http_method' => 'POST',
+            'response_status' => 200,
+        ]);
+    }
 
     /** Đơn bắp nước đã trả cùng vé được hoàn cùng giao dịch, nên hủy theo. */
     private function cancelPaidConcessions(Booking $booking, User $requester, ?string $reason): void

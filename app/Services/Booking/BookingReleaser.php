@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\BookingSeat;
 use App\Models\ConcessionOrder;
 use App\Models\Payment;
+use App\Services\Payment\PaymentService;
 use App\Services\Promotion\PromotionService;
 use Illuminate\Support\Facades\DB;
 
@@ -38,6 +39,8 @@ class BookingReleaser
     /** Hủy hàng loạt các đơn giữ ghế đã hết hạn. */
     public function releaseExpiredHolds(): int
     {
+        $this->expireAbandonedGatewayPayments();
+
         return DB::transaction(function () {
             $expiredIds = Booking::query()
                 ->where('status', 'pending')
@@ -108,6 +111,34 @@ class BookingReleaser
                 'cancelled_at' => now(),
                 'cancellation_reason' => $reason,
             ]);
+    }
+
+    /**
+     * Giao dịch cổng bị bỏ dở quá PAYMENT_PENDING_TIMEOUT_MINUTES mà đơn đã hết giờ giữ ghế:
+     * đánh dấu hết hạn và trả ghế, kể cả khi máy không chạy scheduler (Laragon).
+     * Lệnh payments:reconcile vẫn hỏi cổng trước khi tới mốc này; nếu sau đó cổng báo
+     * thành công, PaymentService ghi nhận "late_success" để quản trị hoàn tiền.
+     */
+    public function expireAbandonedGatewayPayments(): int
+    {
+        $timeoutMinutes = max(5, (int) config('payment.pending_timeout_minutes', 30));
+        $stale = Payment::query()
+            ->where('status', Payment::STATUS_PENDING)
+            ->whereNotNull('booking_id')
+            ->where('created_at', '<=', now()->subMinutes($timeoutMinutes))
+            ->whereHas('booking', fn ($booking) => $booking
+                ->where('status', 'pending')
+                ->where(fn ($query) => $query->whereNull('hold_expires_at')->orWhere('hold_expires_at', '<=', now())))
+            ->limit(50)
+            ->get();
+
+        $payments = app(PaymentService::class);
+        $count = 0;
+        foreach ($stale as $payment) {
+            $count += $payments->expireStale($payment) ? 1 : 0;
+        }
+
+        return $count;
     }
 
     public function hasPendingGatewayPayment(Booking $booking): bool

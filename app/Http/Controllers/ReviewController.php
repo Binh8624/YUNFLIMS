@@ -24,7 +24,7 @@ class ReviewController extends Controller
             ->where('bookings.user_id', $request->user()->id)
             ->where('bookings.status', 'confirmed')
             ->where('bookings.payment_status', 'paid')
-            ->where('bookings.ticket_status', 'used')
+            ->whereIn('bookings.ticket_status', ['used', 'partial'])
             ->exists();
 
         if (! $canReview) {
