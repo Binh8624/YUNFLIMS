@@ -77,6 +77,9 @@ class TicketVerificationController extends Controller
             if ($lockedBooking->showtime->ends_at->lte(now())) {
                 return ['error' => 'Vé đã hết hạn vì suất chiếu đã kết thúc.'];
             }
+            if ($message = $lockedBooking->showtime->checkinNotOpenMessage()) {
+                return ['error' => $message];
+            }
 
             $tickets = BookingSeat::query()
                 ->where('booking_id', $lockedBooking->id)

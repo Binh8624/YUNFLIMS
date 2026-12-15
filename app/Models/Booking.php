@@ -85,15 +85,23 @@ class Booking extends Model
         return app(BookingReleaser::class)->releaseExpiredHolds();
     }
 
-    /** Đơn đang chiếm ghế: đã xác nhận, hoặc đang giữ ghế và chưa hết hạn. */
+    /**
+     * Đơn đang chiếm ghế: đã xác nhận, đang giữ ghế còn hạn, hoặc hết hạn giữ nhưng
+     * vẫn còn giao dịch cổng thanh toán chờ kết quả (ghế chưa được trả, cổng có thể
+     * báo thành công bất cứ lúc nào). Ghế chỉ được trả khi giao dịch đó hết hạn.
+     */
     public function scopeOccupyingSeats(EloquentBuilder $query): EloquentBuilder
     {
         return $query->where(function (EloquentBuilder $query) {
             $query->where('status', 'confirmed')
                 ->orWhere(function (EloquentBuilder $query) {
                     $query->where('status', 'pending')
-                        ->whereNotNull('hold_expires_at')
-                        ->where('hold_expires_at', '>', now());
+                        ->where(function (EloquentBuilder $query) {
+                            $query->where(function (EloquentBuilder $query) {
+                                $query->whereNotNull('hold_expires_at')
+                                    ->where('hold_expires_at', '>', now());
+                            })->orWhereHas('payments', fn ($payment) => $payment->where('status', Payment::STATUS_PENDING));
+                        });
                 });
         });
     }
@@ -109,6 +117,14 @@ class Booking extends Model
     public function isPaid(): bool
     {
         return $this->status === 'confirmed' && $this->payment_status === 'paid';
+    }
+
+    /** Hạn khách tự hủy/hoàn vé online (PAYMENT_REFUND_CUTOFF_HOURS trước giờ chiếu). */
+    public function customerRefundDeadline(): ?\Carbon\CarbonInterface
+    {
+        $startsAt = $this->showtime?->starts_at;
+
+        return $startsAt?->copy()->subMinutes((int) round((float) config('payment.refund_cutoff_hours', 2) * 60));
     }
 
     public function holdHasExpired(): bool

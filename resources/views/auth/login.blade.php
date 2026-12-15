@@ -39,12 +39,15 @@
                        autocomplete="current-password">
             </div>
 
-            <div class="form-check mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="form-check mb-0">
                 <input class="form-check-input" type="checkbox"
                        name="remember" value="1" id="remember">
                 <label class="form-check-label" for="remember">
                     Ghi nhớ đăng nhập
                 </label>
+            </div>
+                <a href="{{ route('password.request') }}" class="text-danger small">Quên mật khẩu?</a>
             </div>
 
             <button class="btn btn-red w-100 py-2" type="submit">

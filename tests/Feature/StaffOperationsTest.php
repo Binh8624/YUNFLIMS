@@ -141,6 +141,8 @@ class StaffOperationsTest extends TestCase
 
     public function test_ticket_scan_results_cover_valid_used_wrong_showtime_type_and_invalid(): void
     {
+        // Suất mẫu chiếu ngày mai: tắt cửa sổ giờ soát vé để kiểm tra các trạng thái khác.
+        config(['cinema.checkin_open_minutes' => 0]);
         $booking = $this->confirm($this->makeBooking());
         $checker = $this->staff(User::ROLE_TICKET_CHECKER, $booking);
         $ticket = $booking->bookingSeats()->firstOrFail();
@@ -189,6 +191,8 @@ class StaffOperationsTest extends TestCase
 
     public function test_food_qr_is_separate_and_can_only_be_collected_once(): void
     {
+        // Suất mẫu chiếu ngày mai: tắt cửa sổ giờ soát vé để kiểm tra các trạng thái khác.
+        config(['cinema.checkin_open_minutes' => 0]);
         $booking = $this->confirm($this->makeBooking());
         $seller = $this->staff(User::ROLE_TICKET_SELLER, $booking);
         $order = ConcessionOrder::create([

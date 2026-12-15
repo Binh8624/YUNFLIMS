@@ -21,6 +21,20 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Email đặt lại mật khẩu bằng tiếng Việt.
+        \Illuminate\Auth\Notifications\ResetPassword::toMailUsing(function ($user, string $token) {
+            $url = route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()]);
+
+            return (new \Illuminate\Notifications\Messages\MailMessage)
+                ->subject('YUNFLIMS - Đặt lại mật khẩu')
+                ->greeting('Xin chào '.$user->name.',')
+                ->line('Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản YUNFLIMS của bạn.')
+                ->action('Đặt lại mật khẩu', $url)
+                ->line('Link có hiệu lực trong 60 phút.')
+                ->line('Nếu bạn không yêu cầu, hãy bỏ qua email này. Mật khẩu hiện tại vẫn giữ nguyên.')
+                ->salutation('YUNFLIMS Cinema');
+        });
+
         // Phát hiện N+1: khi test thì ném lỗi, môi trường dev chỉ ghi log cảnh báo, production tắt.
         \Illuminate\Database\Eloquent\Model::preventLazyLoading(! $this->app->isProduction());
         if (! $this->app->runningUnitTests()) {

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\Booking;
+use App\Services\Booking\BookingReleaser;
 use App\Http\Controllers\Controller;
 use App\Models\Cinema;
 use App\Models\Format;
@@ -336,12 +338,18 @@ class ShowtimeController extends Controller
                 return 'deleted';
             }
 
+            // Đi qua BookingReleaser để trả ghế, trả lượt voucher và hủy đồ ăn chưa thanh toán.
+            $releaser = app(BookingReleaser::class);
             $lockedShowtime->bookings()
                 ->where('status', 'pending')
-                ->update([
-                    'status' => 'cancelled',
+                ->lockForUpdate()
+                ->get()
+                ->each(fn (Booking $booking) => $releaser->releaseLocked($booking, [
                     'payment_status' => 'cancelled',
-                ]);
+                    'cancelled_at' => now(),
+                    'cancelled_by' => request()->user()->id,
+                    'cancel_reason' => 'Suất chiếu bị hủy.',
+                ], 'Suất chiếu bị hủy.', request()->user()->id));
 
             $lockedShowtime->update([
                 'status' => 'cancelled',

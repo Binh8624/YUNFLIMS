@@ -72,4 +72,21 @@ class Showtime extends Model
     {
         return $this->hasMany(BookingSeat::class);
     }
+
+    /** Thời điểm bắt đầu cho soát vé (null = không giới hạn). */
+    public function checkinOpensAt(): ?\Carbon\CarbonInterface
+    {
+        $minutes = (int) config('cinema.checkin_open_minutes', 60);
+
+        return $minutes > 0 ? $this->starts_at->copy()->subMinutes($minutes) : null;
+    }
+
+    public function checkinNotOpenMessage(): ?string
+    {
+        $opensAt = $this->checkinOpensAt();
+
+        return $opensAt && now()->lt($opensAt)
+            ? 'Chưa đến giờ soát vé. Soát vé mở từ '.$opensAt->format('H:i d/m/Y').'.'
+            : null;
+    }
 }

@@ -9,6 +9,7 @@ use App\Models\Cinema;
 use App\Models\ConcessionProduct;
 use App\Models\Format;
 use App\Models\Movie;
+use App\Models\Promotion;
 use App\Models\Room;
 use App\Models\Seat;
 use App\Models\Showtime;
@@ -17,6 +18,7 @@ use App\Services\Booking\BookingConfirmationService;
 use App\Services\Booking\BookingReleaser;
 use App\Services\Booking\SeatOccupancy;
 use App\Services\Payment\PaymentService;
+use App\Services\Promotion\PromotionService;
 use App\Services\ShowtimeRules;
 use App\Services\SingleSeatRule;
 use App\Services\TicketPriceCalculator;
@@ -267,113 +269,165 @@ class BookingController extends Controller
             'seats.*.exists' => 'Ghế không còn tồn tại. Vui lòng tải lại sơ đồ ghế.',
         ]);
 
-        $result = DB::transaction(function () use ($validated, $showtime, $request) {
-            $lockedShowtime = Showtime::whereKey($showtime->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-            $lockedShowtime->load(['movie.format', 'movie.formats', 'room.cinema', 'room.format', 'room.formats', 'format']);
+        try {
+            $result = DB::transaction(function () use ($validated, $showtime, $request) {
+                $lockedShowtime = Showtime::whereKey($showtime->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $lockedShowtime->load(['movie.format', 'movie.formats', 'room.cinema', 'room.format', 'room.formats', 'format']);
 
-            if ($message = $this->showtimeUnavailableMessage($lockedShowtime)) {
+                if ($message = $this->showtimeUnavailableMessage($lockedShowtime)) {
+                    return [
+                        'valid' => false,
+                        'message' => $message,
+                        'showtimeAvailable' => false,
+                        'unavailableSeats' => [],
+                        'isolatedSeatIds' => [],
+                    ];
+                }
+
+                $this->expirePendingHolds();
+                $activeHold = $this->activeHold($request->user()->id, $lockedShowtime->id, lock: true);
+                $selectedIds = array_map('intval', $validated['seats']);
+
+                // Đơn đã chuyển sang cổng thanh toán: số tiền đã gửi cho cổng, không được đổi ghế nữa
+                // (nếu không, khách trả tiền cho ghế cũ nhưng nhận ghế mới).
+                if ($activeHold && $this->releaser->hasPendingGatewayPayment($activeHold)) {
+                    return [
+                        'valid' => false,
+                        'message' => 'Đơn đang chờ cổng thanh toán xử lý nên không thể đổi ghế. Vui lòng hoàn tất hoặc chờ giao dịch hết hạn.',
+                        'unavailableSeats' => [],
+                        'isolatedSeatIds' => [],
+                        'hold' => $this->holdPayload($activeHold),
+                    ];
+                }
+
+                // Bỏ chọn hết ghế: hủy đơn giữ chỗ thay vì để lại một đơn 0 ghế.
+                if ($selectedIds === []) {
+                    if ($activeHold) {
+                        $this->releaser->releaseLocked($activeHold, ['payment_status' => 'cancelled'], 'Khách bỏ chọn tất cả ghế.');
+                    }
+
+                    return [
+                        'valid' => true,
+                        'message' => null,
+                        'unavailableSeats' => [],
+                        'isolatedSeatIds' => [],
+                        'hold' => null,
+                    ];
+                }
+
+                if (! $activeHold && $this->otherActiveHoldCount($request->user()->id) >= Booking::MAX_ACTIVE_HOLDS_PER_USER) {
+                    return [
+                        'valid' => false,
+                        'message' => 'Bạn đang giữ quá nhiều đơn chưa thanh toán. Vui lòng thanh toán hoặc hủy bớt trước khi đặt thêm.',
+                        'unavailableSeats' => [],
+                        'isolatedSeatIds' => [],
+                    ];
+                }
+                $selectedSeats = Seat::whereIn('id', $selectedIds)
+                    ->where('room_id', $lockedShowtime->room_id)
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($selectedSeats->count() !== count($selectedIds)) {
+                    return [
+                        'valid' => false,
+                        'message' => 'Có ghế không thuộc phòng chiếu này. Vui lòng chọn lại.',
+                        'unavailableSeats' => [],
+                        'isolatedSeatIds' => [],
+                    ];
+                }
+
+                if ($selectedSeats->contains(fn (Seat $seat) => ! $seat->is_active)) {
+                    return [
+                        'valid' => false,
+                        'message' => 'Một hoặc nhiều ghế đã ngừng sử dụng.',
+                        'unavailableSeats' => [],
+                        'isolatedSeatIds' => [],
+                    ];
+                }
+
+                $seatStatuses = app(SeatOccupancy::class)->statuses((int) $lockedShowtime->id, $activeHold?->id);
+                $unavailableIds = array_values(array_intersect($selectedIds, array_keys($seatStatuses)));
+                if ($unavailableIds !== []) {
+                    $unavailableSeats = array_intersect_key($seatStatuses, array_flip($unavailableIds));
+                    $firstUnavailable = $selectedSeats->first(
+                        fn (Seat $seat) => in_array($seat->id, $unavailableIds, false)
+                    );
+                    $seatLabel = $firstUnavailable?->seat_code
+                        ?: ($firstUnavailable
+                            ? chr(64 + (int) $firstUnavailable->row_number).$firstUnavailable->seat_number
+                            : null);
+                    $firstStatus = $firstUnavailable
+                        ? $unavailableSeats[$firstUnavailable->id]
+                        : null;
+
+                    return [
+                        'valid' => false,
+                        'message' => $firstStatus === 'booked'
+                            ? "Ghế {$seatLabel} vừa có người khác đặt, vui lòng chọn ghế khác."
+                            : "Ghế {$seatLabel} đang được khách khác giữ, vui lòng chọn ghế khác.",
+                        'unavailableSeats' => $unavailableSeats,
+                        'isolatedSeatIds' => [],
+                        'hold' => $this->holdPayload($activeHold),
+                    ];
+                }
+
+                $seatPrices = app(TicketPriceCalculator::class)->pricesForSeats($lockedShowtime, $selectedSeats);
+                if ($activeHold) {
+                    $activeHold->update(['total_amount' => $seatPrices->sum()]);
+                } elseif ($selectedSeats->isNotEmpty()) {
+                    $bookingCode = Booking::generateBookingCode();
+                    $activeHold = Booking::create([
+                        'user_id' => $request->user()->id,
+                        'showtime_id' => $lockedShowtime->id,
+                        'booking_code' => $bookingCode,
+                        'total_amount' => $seatPrices->sum(),
+                        'status' => 'pending',
+                        'payment_status' => 'pending',
+                        'hold_expires_at' => now()->addMinutes((int) config('cinema.hold_minutes', 10)),
+                        'qr_code' => Booking::generateQrSvg($bookingCode),
+                        'ticket_status' => 'available',
+                    ]);
+                }
+
+                if ($activeHold) {
+                    $activeHold->bookingSeats()->delete();
+                    foreach ($selectedSeats as $seat) {
+                        BookingSeat::create([
+                            'booking_id' => $activeHold->id,
+                            'showtime_id' => $lockedShowtime->id,
+                            'seat_id' => $seat->id,
+                            'price' => $seatPrices[$seat->id],
+                            'ticket_code' => BookingSeat::generateTicketCode(),
+                        ]);
+                    }
+                    // Số ghế đổi thì tổng tiền đổi: tính lại voucher (gỡ mã nếu không còn đủ điều kiện).
+                    $promotionNotice = app(PromotionService::class)->recalculate($activeHold, $request->user(), Promotion::CHANNEL_ONLINE);
+                }
+
                 return [
-                    'valid' => false,
-                    'message' => $message,
-                    'showtimeAvailable' => false,
+                    'valid' => true,
+                    'message' => null,
+                    'promotionNotice' => $promotionNotice ?? null,
                     'unavailableSeats' => [],
-                    'isolatedSeatIds' => [],
-                ];
-            }
-
-            $this->expirePendingHolds();
-            $activeHold = $this->activeHold($request->user()->id, $lockedShowtime->id, lock: true);
-            $selectedIds = array_map('intval', $validated['seats']);
-            $selectedSeats = Seat::whereIn('id', $selectedIds)
-                ->where('room_id', $lockedShowtime->room_id)
-                ->lockForUpdate()
-                ->get();
-
-            if ($selectedSeats->count() !== count($selectedIds)) {
-                return [
-                    'valid' => false,
-                    'message' => 'Có ghế không thuộc phòng chiếu này. Vui lòng chọn lại.',
-                    'unavailableSeats' => [],
-                    'isolatedSeatIds' => [],
-                ];
-            }
-
-            if ($selectedSeats->contains(fn (Seat $seat) => ! $seat->is_active)) {
-                return [
-                    'valid' => false,
-                    'message' => 'Một hoặc nhiều ghế đã ngừng sử dụng.',
-                    'unavailableSeats' => [],
-                    'isolatedSeatIds' => [],
-                ];
-            }
-
-            $seatStatuses = app(SeatOccupancy::class)->statuses((int) $lockedShowtime->id, $activeHold?->id);
-            $unavailableIds = array_values(array_intersect($selectedIds, array_keys($seatStatuses)));
-            if ($unavailableIds !== []) {
-                $unavailableSeats = array_intersect_key($seatStatuses, array_flip($unavailableIds));
-                $firstUnavailable = $selectedSeats->first(
-                    fn (Seat $seat) => in_array($seat->id, $unavailableIds, false)
-                );
-                $seatLabel = $firstUnavailable?->seat_code
-                    ?: ($firstUnavailable
-                        ? chr(64 + (int) $firstUnavailable->row_number).$firstUnavailable->seat_number
-                        : null);
-                $firstStatus = $firstUnavailable
-                    ? $unavailableSeats[$firstUnavailable->id]
-                    : null;
-
-                return [
-                    'valid' => false,
-                    'message' => $firstStatus === 'booked'
-                        ? "Ghế {$seatLabel} vừa có người khác đặt, vui lòng chọn ghế khác."
-                        : "Ghế {$seatLabel} đang được khách khác giữ, vui lòng chọn ghế khác.",
-                    'unavailableSeats' => $unavailableSeats,
                     'isolatedSeatIds' => [],
                     'hold' => $this->holdPayload($activeHold),
                 ];
+            });
+        } catch (QueryException $exception) {
+            if (! in_array($exception->getCode(), ['23000', '23505'], true)) {
+                throw $exception;
             }
 
-            $seatPrices = app(TicketPriceCalculator::class)->pricesForSeats($lockedShowtime, $selectedSeats);
-            if ($activeHold) {
-                $activeHold->update(['total_amount' => $seatPrices->sum()]);
-            } elseif ($selectedSeats->isNotEmpty()) {
-                $bookingCode = Booking::generateBookingCode();
-                $activeHold = Booking::create([
-                    'user_id' => $request->user()->id,
-                    'showtime_id' => $lockedShowtime->id,
-                    'booking_code' => $bookingCode,
-                    'total_amount' => $seatPrices->sum(),
-                    'status' => 'pending',
-                    'payment_status' => 'pending',
-                    'hold_expires_at' => now()->addMinutes((int) config('cinema.hold_minutes', 10)),
-                    'qr_code' => Booking::generateQrSvg($bookingCode),
-                    'ticket_status' => 'available',
-                ]);
-            }
-
-            if ($activeHold) {
-                $activeHold->bookingSeats()->delete();
-                foreach ($selectedSeats as $seat) {
-                    BookingSeat::create([
-                        'booking_id' => $activeHold->id,
-                        'showtime_id' => $lockedShowtime->id,
-                        'seat_id' => $seat->id,
-                        'price' => $seatPrices[$seat->id],
-                        'ticket_code' => BookingSeat::generateTicketCode(),
-                    ]);
-                }
-            }
-
-            return [
-                'valid' => true,
-                'message' => null,
+            return response()->json([
+                'valid' => false,
+                'message' => 'Ghế vừa được người khác giữ. Vui lòng tải lại sơ đồ ghế và chọn ghế khác.',
                 'unavailableSeats' => [],
                 'isolatedSeatIds' => [],
-                'hold' => $this->holdPayload($activeHold),
-            ];
-        });
+            ], 409);
+        }
 
         return response()->json($result);
     }
@@ -457,12 +511,7 @@ class BookingController extends Controller
 
                 $activeHold = $this->activeHold($request->user()->id, $lockedShowtime->id, lock: true);
 
-                $otherActiveHolds = Booking::query()
-                    ->where('user_id', $request->user()->id)
-                    ->activeHolds()
-                    ->when($activeHold, fn ($query) => $query->whereKeyNot($activeHold->id))
-                    ->count();
-                if (! $activeHold && $otherActiveHolds >= Booking::MAX_ACTIVE_HOLDS_PER_USER) {
+                if (! $activeHold && $this->otherActiveHoldCount($request->user()->id) >= Booking::MAX_ACTIVE_HOLDS_PER_USER) {
                     throw ValidationException::withMessages([
                         'seats' => 'Bạn đang giữ quá nhiều đơn chưa thanh toán. Vui lòng thanh toán hoặc hủy bớt trước khi đặt thêm.',
                     ]);
@@ -795,6 +844,14 @@ class BookingController extends Controller
     private function expirePendingHolds(): void
     {
         $this->releaser->releaseExpiredHolds();
+    }
+
+    private function otherActiveHoldCount(int $userId): int
+    {
+        return Booking::query()
+            ->where('user_id', $userId)
+            ->activeHolds()
+            ->count();
     }
 
     private function activeHold(int $userId, int $showtimeId, bool $lock = false): ?Booking

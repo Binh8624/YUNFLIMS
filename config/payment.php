@@ -13,7 +13,8 @@
 return [
     'default' => env('PAYMENT_GATEWAY', 'mock'),
 
-    'refund_cutoff_hours' => (float) env('PAYMENT_REFUND_CUTOFF_HOURS', 0),
+    // Khách tự hủy/hoàn vé online phải trước giờ chiếu ít nhất số giờ này (quầy/quản trị không bị giới hạn).
+    'refund_cutoff_hours' => (float) env('PAYMENT_REFUND_CUTOFF_HOURS', 2),
 
     // Sau bao nhiêu phút một giao dịch pending (cổng không trả kết quả) bị coi là hết hạn.
     'pending_timeout_minutes' => (int) env('PAYMENT_PENDING_TIMEOUT_MINUTES', 30),

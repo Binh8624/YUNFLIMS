@@ -2,6 +2,7 @@
 
 namespace App\Services\Payment;
 
+use App\Models\AdminActivityLog;
 use App\Models\Booking;
 use App\Models\ConcessionOrder;
 use App\Models\Payment;
@@ -9,6 +10,7 @@ use App\Models\PaymentRefund;
 use App\Models\User;
 use App\Services\Booking\BookingReleaser;
 use App\Services\LoyaltyService;
+use App\Services\Promotion\PromotionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +24,13 @@ class RefundService
     ) {
     }
 
-    public function request(Booking $booking, User $requester, ?string $reason = null): PaymentRefund
+    public const COUNTER_CASH = 'cash_counter';
+
+    /**
+     * Hoàn tiền một đơn đã thanh toán. Trả về null khi đơn bán tại quầy bằng tiền mặt
+     * (hoàn tiền mặt trực tiếp, không qua cổng nên không có PaymentRefund).
+     */
+    public function request(Booking $booking, User $requester, ?string $reason = null): ?PaymentRefund
     {
         return DB::transaction(function () use ($booking, $requester, $reason) {
             $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
@@ -34,10 +42,13 @@ class RefundService
                 ]);
             }
 
-            $cutoffHours = (float) config('payment.refund_cutoff_hours', 0);
-            if (now()->greaterThanOrEqualTo($lockedBooking->showtime->starts_at->subHours($cutoffHours))) {
+            // Khách tự hủy: theo hạn PAYMENT_REFUND_CUTOFF_HOURS. Quầy/quản trị xử lý ngoại lệ
+            // (ví dụ suất chiếu gặp sự cố) nên không bị giới hạn thời gian, chỉ cần vé chưa soát.
+            $selfService = (int) $lockedBooking->user_id === (int) $requester->id;
+            if ($selfService && now()->greaterThanOrEqualTo($lockedBooking->customerRefundDeadline())) {
+                $cutoffHours = (float) config('payment.refund_cutoff_hours', 2);
                 throw ValidationException::withMessages([
-                    'booking' => 'Đã quá thời hạn hủy vé theo chính sách (trước giờ chiếu ' . $cutoffHours . ' giờ).',
+                    'booking' => 'Đã quá thời hạn tự hủy vé (trước giờ chiếu ' . rtrim(rtrim(number_format($cutoffHours, 1, ',', ''), '0'), ',') . ' giờ). Vui lòng liên hệ quầy vé.',
                 ]);
             }
 
@@ -63,6 +74,12 @@ class RefundService
                 ->where('status', Payment::STATUS_SUCCEEDED)
                 ->lockForUpdate()
                 ->first();
+            if (! $payment && $lockedBooking->payment_method === self::COUNTER_CASH) {
+                // Vé bán tại quầy thu tiền mặt: không có giao dịch cổng, hoàn tiền mặt tại quầy.
+                $this->settleCounterRefund($lockedBooking, $requester, $reason);
+
+                return null;
+            }
             if (! $payment) {
                 throw ValidationException::withMessages([
                     'booking' => 'Không tìm thấy giao dịch thành công để hoàn tiền.',
@@ -123,12 +140,35 @@ class RefundService
             ], 'Đơn vé đã được hoàn tiền.', $requester->id);
             $this->cancelPaidConcessions($lockedBooking, $requester, $reason);
             $this->loyalty->revokeForBooking($lockedBooking);
+            app(PromotionService::class)->returnUsageForRefundedBookings([$lockedBooking->id]);
 
             return $refund;
         });
     }
 
 
+
+    private function settleCounterRefund(Booking $lockedBooking, User $requester, ?string $reason): void
+    {
+        $this->releaser->releaseLocked($lockedBooking, [
+            'payment_status' => 'refunded',
+            'cancelled_at' => now(),
+            'cancelled_by' => $requester->id,
+            'cancel_reason' => $reason,
+        ], 'Đơn vé đã được hoàn tiền.', $requester->id);
+        $this->cancelPaidConcessions($lockedBooking, $requester, $reason);
+        $this->loyalty->revokeForBooking($lockedBooking);
+        app(PromotionService::class)->returnUsageForRefundedBookings([$lockedBooking->id]);
+
+        AdminActivityLog::create([
+            'actor_id' => $requester->id,
+            'action' => 'booking.counter_cash_refund',
+            'subject_type' => 'Booking',
+            'subject_id' => (string) $lockedBooking->id,
+            'http_method' => 'POST',
+            'response_status' => 200,
+        ]);
+    }
 
     /** Đơn bắp nước đã trả cùng vé được hoàn cùng giao dịch, nên hủy theo. */
     private function cancelPaidConcessions(Booking $booking, User $requester, ?string $reason): void

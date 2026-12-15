@@ -131,6 +131,16 @@
                 </div>
             </div>
 
+            @if ($booking->status === 'confirmed' && $booking->payment_status === 'paid' && $booking->customerRefundDeadline())
+                <p class="small text-secondary mt-4 mb-0">
+                    @if ($booking->customerRefundDeadline()->isFuture())
+                        Bạn có thể tự hủy vé và hoàn tiền đến {{ $booking->customerRefundDeadline()->format('H:i d/m/Y') }}.
+                    @else
+                        Đã quá hạn tự hủy vé online ({{ $booking->customerRefundDeadline()->format('H:i d/m/Y') }}). Vui lòng liên hệ quầy vé nếu cần hỗ trợ.
+                    @endif
+                </p>
+            @endif
+
             <div class="mt-4 d-flex flex-wrap gap-2">
                 <a href="{{ route('bookings.history') }}" class="btn btn-outline-light">Lịch sử đặt vé</a>
                 <a href="{{ route('showtimes.index') }}" class="btn btn-danger">Quay lại suất chiếu</a>
@@ -139,10 +149,10 @@
                         @csrf
                         <button type="submit" class="btn btn-outline-light">Hủy giữ ghế</button>
                     </form>
-                @elseif ($booking->status === 'confirmed' && $booking->payment_status === 'paid')
+                @elseif ($booking->status === 'confirmed' && $booking->payment_status === 'paid' && $booking->customerRefundDeadline()?->isFuture())
                     <form method="POST" action="{{ route('bookings.cancel', $booking) }}" onsubmit="return confirm('Hủy vé và yêu cầu hoàn tiền theo chính sách? Điểm thưởng của đơn sẽ bị thu hồi.')">
                         @csrf
-                        <button type="submit" class="btn btn-outline-warning">Hủy vé &amp; hoàn tiền</button>
+                        <button type="submit" class="btn btn-outline-warning" title="Tự hủy được đến {{ $booking->customerRefundDeadline()->format('H:i d/m/Y') }}">Hủy vé &amp; hoàn tiền</button>
                     </form>
                 @endif
                 @if ($booking->status === 'confirmed' && $booking->payment_status === 'paid')

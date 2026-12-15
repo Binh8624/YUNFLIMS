@@ -86,6 +86,7 @@ class ScanController extends Controller
             $booking->status === 'cancelled' => 'cancelled',
             ! $booking->isPaid() => 'unpaid',
             $booking->showtime->ends_at->lte(now()) => 'expired',
+            $booking->showtime->checkinNotOpenMessage() !== null => 'too_early',
             $seats->isNotEmpty() && $seats->every(fn ($seat) => $seat->ticket_status === 'used') => 'used',
             default => 'valid',
         };
@@ -353,6 +354,9 @@ class ScanController extends Controller
         }
         if ($booking->showtime->status !== 'scheduled') {
             return ['valid' => false, 'status' => 'cancelled', 'type' => 'ticket', 'message' => 'Suất chiếu đã bị hủy hoặc ngừng hoạt động.', 'error' => true];
+        }
+        if ($message = $booking->showtime->checkinNotOpenMessage()) {
+            return ['valid' => false, 'status' => 'too_early', 'type' => 'ticket', 'message' => $message, 'error' => true];
         }
 
         return [

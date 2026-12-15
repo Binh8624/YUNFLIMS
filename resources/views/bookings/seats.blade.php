@@ -327,6 +327,7 @@
 
             if (!response.ok) {
                 const message = Object.values(result.errors || {}).flat()[0]
+                    || result.message
                     || 'Không thể kiểm tra ghế lúc này. Vui lòng thử lại sau.';
                 throw new Error(message);
             }
@@ -339,6 +340,10 @@
                         window.YunflimsHoldCountdown.start(result.hold.remaining_seconds);
                     }, { once: true });
                 }
+            }
+
+            if (result.valid && result.hold === null && window.YunflimsHoldCountdown?.stop) {
+                window.YunflimsHoldCountdown.stop();
             }
 
             updateUnavailableSeats(result.unavailableSeats);
@@ -367,7 +372,11 @@
             });
             acceptedSelection = normalizedSeatIds;
             setSelection(acceptedSelection);
-            clearFeedback();
+            if (result.promotionNotice) {
+                showFeedback(result.promotionNotice);
+            } else {
+                clearFeedback();
+            }
             return true;
         } catch (error) {
             setSelection(acceptedSelection);

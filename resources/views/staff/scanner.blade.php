@@ -102,6 +102,7 @@
             used: 'ĐÃ SỬ DỤNG',
             wrong_showtime: 'SAI SUẤT CHIẾU',
             expired: 'HẾT HẠN',
+            too_early: 'CHƯA ĐẾN GIỜ SOÁT',
             cancelled: 'ĐÃ HỦY',
             unpaid: 'CHƯA THANH TOÁN',
             not_ready: 'CHƯA SẴN SÀNG',

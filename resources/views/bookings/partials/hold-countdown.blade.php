@@ -3,7 +3,7 @@
     data-hold-timer
     data-active="{{ $active ? 'true' : 'false' }}"
     data-remaining-seconds="{{ $remainingSeconds }}"
-    data-total-seconds="{{ (int) config('cinema.hold_minutes', 5) * 60 }}"
+    data-total-seconds="{{ (int) config('cinema.hold_minutes', 10) * 60 }}"
     role="status"
     aria-live="polite"
     @unless ($active) hidden @endunless
@@ -71,7 +71,14 @@
                 update();
             }
 
-            window.YunflimsHoldCountdown = { start };
+            function stop() {
+                window.clearTimeout(timeoutId);
+                window.clearTimeout(reloadTimeoutId);
+                panel.hidden = true;
+                panel.dataset.active = 'false';
+            }
+
+            window.YunflimsHoldCountdown = { start, stop };
             window.dispatchEvent(new Event('yunflims-hold-countdown-ready'));
 
             if (panel.dataset.active === 'true') {
