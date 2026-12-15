@@ -810,6 +810,18 @@ class BookingController extends Controller
         return $pdf->download($booking);
     }
 
+    /** Tệp lịch (.ics) để khách thêm suất chiếu vào lịch điện thoại. */
+    public function calendar(Booking $booking, \App\Services\Ticket\CalendarInvite $invite)
+    {
+        abort_unless($booking->user_id === auth()->id(), 403);
+        abort_unless($booking->isPaid(), 404);
+
+        return response($invite->ics($booking), 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="'.$invite->filename($booking).'"',
+        ]);
+    }
+
     public function show(Booking $booking)
     {
         abort_unless(

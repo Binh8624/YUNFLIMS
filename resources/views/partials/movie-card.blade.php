@@ -66,7 +66,7 @@
                 <br>
                 <span class="movie-rating">
                     <i class="bi bi-star-fill" aria-hidden="true"></i>
-                    {{ number_format((float) $movie->reviews_avg_rating, 1) }}/5
+                    {{ number_format((float) $movie->reviews_avg_rating, 1, ',', '.') }}/5
                 </span>
             @endif
         </p>

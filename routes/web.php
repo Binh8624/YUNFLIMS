@@ -174,6 +174,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/bookings/{booking}/ticket.pdf', [BookingController::class, 'ticketPdf'])
         ->middleware('throttle:20,1,bookings.ticket-pdf')
         ->name('bookings.ticket-pdf');
+    Route::get('/bookings/{booking}/calendar.ics', [BookingController::class, 'calendar'])
+        ->middleware('throttle:20,1,bookings.calendar')
+        ->name('bookings.calendar');
     Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
     Route::get('/bookings/{booking}/payment', [BookingController::class, 'payment'])->name('bookings.payment');
     Route::post('/bookings/{booking}/promotion', [\App\Http\Controllers\BookingPromotionController::class, 'store'])

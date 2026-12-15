@@ -28,7 +28,7 @@
         <div class="col-md-4">
             <article class="admin-stat-card">
                 <div class="admin-stat-top"><span>Tổng đơn đặt vé</span><span class="admin-stat-icon"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></span></div>
-                <strong class="admin-stat-value">{{ number_format($user->bookings_count) }}</strong>
+                <strong class="admin-stat-value">{{ number_format($user->bookings_count, 0, ',', '.') }}</strong>
                 <div class="admin-stat-note">Bao gồm đơn ở mọi trạng thái</div>
             </article>
         </div>
@@ -49,9 +49,9 @@
             </div>
             <div class="admin-panel-body">
                 <p class="mb-2">
-                    Điểm khả dụng <strong>{{ number_format((int) $user->loyalty_points) }}</strong> ·
-                    Điểm tích lũy trọn đời <strong>{{ number_format($membership['lifetime']) }}</strong>
-                    @if ($membership['next']) · Còn {{ number_format($membership['needed']) }} điểm để lên {{ $membership['next']['label'] }} @endif
+                    Điểm khả dụng <strong>{{ number_format((int) $user->loyalty_points, 0, ',', '.') }}</strong> ·
+                    Điểm tích lũy trọn đời <strong>{{ number_format($membership['lifetime'], 0, ',', '.') }}</strong>
+                    @if ($membership['next']) · Còn {{ number_format($membership['needed'], 0, ',', '.') }} điểm để lên {{ $membership['next']['label'] }} @endif
                 </p>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0">
@@ -63,7 +63,7 @@
                                     <td>{{ ['earn' => 'Cộng', 'revoke' => 'Thu hồi', 'redeem' => 'Đổi quà'][$entry->type] ?? $entry->type }}</td>
                                     {{-- Sổ điểm lưu số dương; chiều cộng/trừ theo loại giao dịch (giống trang Thành viên của khách). --}}
                                     @php($plus = $entry->type === \App\Models\LoyaltyPointTransaction::TYPE_EARN)
-                                    <td class="text-end {{ $plus ? 'text-success' : 'text-danger' }}">{{ $plus ? '+' : '−' }}{{ number_format(abs((int) $entry->points)) }}</td>
+                                    <td class="text-end {{ $plus ? 'text-success' : 'text-danger' }}">{{ $plus ? '+' : '−' }}{{ number_format(abs((int) $entry->points), 0, ',', '.') }}</td>
                                     <td>{{ $entry->booking?->booking_code ?? $entry->promotion?->code ?? '—' }}</td>
                                     <td>{{ $entry->note }}</td>
                                 </tr>
@@ -107,7 +107,7 @@
     <section class="admin-panel">
         <div class="admin-panel-heading">
             <h2>Lịch sử đặt vé</h2>
-            <span class="small text-secondary">{{ number_format($bookings->total()) }} đơn</span>
+            <span class="small text-secondary">{{ number_format($bookings->total(), 0, ',', '.') }} đơn</span>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">

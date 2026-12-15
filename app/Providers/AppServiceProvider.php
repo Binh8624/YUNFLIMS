@@ -34,6 +34,17 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
+        // Quà sinh nhật được tặng ngay khi khách đăng nhập trong tháng sinh nhật (không tặng trùng).
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, function ($event) {
+            try {
+                if ($event->user instanceof User) {
+                    app(\App\Services\LoyaltyService::class)->grantBirthdayVoucher($event->user);
+                }
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        });
+
         // Thông báo lỗi ngày tháng: "today/now/tomorrow" hiển thị bằng tiếng Việt.
         foreach (['after', 'after_or_equal', 'before', 'before_or_equal'] as $rule) {
             \Illuminate\Support\Facades\Validator::replacer($rule, function (string $message, string $attribute, string $rule, array $parameters, $validator) {

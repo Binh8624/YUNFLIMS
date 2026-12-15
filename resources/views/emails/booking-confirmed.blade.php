@@ -142,7 +142,11 @@
 
                             <p style="margin:18px 0 0;text-align:center;">
                                 <a href="{{ $verificationUrl }}" style="display:inline-block;background:#e50914;border-radius:6px;padding:12px 20px;color:#fff;text-decoration:none;font-weight:700;">Xem đơn đặt vé</a>
+                                @if (! empty($googleCalendarUrl))
+                                    <a href="{{ $googleCalendarUrl }}" style="display:inline-block;margin-left:8px;border:1px solid #d1d5db;border-radius:6px;padding:11px 18px;color:#111827;text-decoration:none;font-weight:700;">Thêm vào Google Lịch</a>
+                                @endif
                             </p>
+                            <p style="margin:10px 0 0;text-align:center;color:#6b7280;font-size:12px;">Dùng iPhone hoặc Outlook? Mở tệp lịch đính kèm trong email này để lưu suất chiếu vào lịch.</p>
                             <p style="margin:20px 0 0;color:#6b7280;font-size:12px;line-height:1.6;">Nếu bạn không yêu cầu đặt vé này, vui lòng liên hệ bộ phận hỗ trợ của rạp. Email được gửi tự động, vui lòng không trả lời.</p>
                         </td>
                     </tr>

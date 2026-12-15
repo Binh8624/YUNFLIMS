@@ -41,4 +41,16 @@ return [
             'applies_to' => 'all',
         ],
     ],
+
+    // Quà sinh nhật: trong tháng sinh nhật, khách nhận 1 voucher cá nhân (1 lần mỗi năm, hết hạn cuối tháng).
+    // Chỉ tặng khi ngày sinh đã được khai ít nhất min_days_after_set ngày trước đó.
+    'birthday' => [
+        'enabled' => env('LOYALTY_BIRTHDAY_ENABLED', true),
+        'name' => 'Quà sinh nhật: giảm 50.000đ tiền vé',
+        'discount_type' => 'fixed',
+        'discount_value' => 50000,
+        'max_discount_amount' => null,
+        'applies_to' => 'ticket',
+        'min_days_after_set' => 30,
+    ],
 ];

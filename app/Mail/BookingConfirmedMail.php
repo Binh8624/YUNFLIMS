@@ -5,7 +5,9 @@ namespace App\Mail;
 use App\Models\Booking;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\PngWriter;
+use App\Services\Ticket\CalendarInvite;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
@@ -59,8 +61,20 @@ class BookingConfirmedMail extends Mailable
                 'concessionQrCodes' => $concessionQrCodes,
                 'concessionTotal' => $concessionTotal,
                 'paymentLabel' => self::paymentLabel($this->booking->payment_method),
+                'googleCalendarUrl' => app(CalendarInvite::class)->googleUrl($this->booking),
             ],
         );
+    }
+
+    /** Kèm tệp lịch để khách bấm một lần là thêm suất chiếu vào lịch điện thoại. */
+    public function attachments(): array
+    {
+        $invite = app(CalendarInvite::class);
+
+        return [
+            Attachment::fromData(fn () => $invite->ics($this->booking), $invite->filename($this->booking))
+                ->withMime('text/calendar'),
+        ];
     }
 
     public static function qrPng(string $data): string

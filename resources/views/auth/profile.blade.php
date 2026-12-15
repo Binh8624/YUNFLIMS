@@ -43,7 +43,7 @@
                         <div class="col-md-6">
                             <div class="border border-secondary rounded p-3 h-100">
                                 <div class="text-secondary small text-uppercase">Điểm tích lũy</div>
-                                <div class="fs-5 fw-bold mt-2">{{ number_format($user->loyalty_points ?? 0) }} điểm</div>
+                                <div class="fs-5 fw-bold mt-2">{{ number_format($user->loyalty_points ?? 0, 0, ',', '.') }} điểm</div>
                             </div>
                         </div>
                     </div>
@@ -70,6 +70,16 @@
                             <div class="col-md-6">
                                 <label for="profile-phone" class="form-label">Số điện thoại</label>
                                 <input id="profile-phone" type="tel" name="phone" value="{{ old('phone', $user->phone) }}" class="form-control" maxlength="30" autocomplete="tel">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="profile-birth-date" class="form-label">Ngày sinh</label>
+                                @if ($user->birth_date)
+                                    <input id="profile-birth-date" type="text" value="{{ $user->birth_date->format('d/m/Y') }}" class="form-control" disabled>
+                                    <div class="form-text">Ngày sinh đã lưu. Muốn sửa, vui lòng liên hệ rạp.</div>
+                                @else
+                                    <input id="profile-birth-date" type="date" name="birth_date" value="{{ old('birth_date') }}" class="form-control" max="{{ now()->subDay()->toDateString() }}" autocomplete="bday">
+                                    <div class="form-text">Nhập để nhận quà sinh nhật mỗi năm. Chỉ nhập được một lần.</div>
+                                @endif
                             </div>
                         </div>
 

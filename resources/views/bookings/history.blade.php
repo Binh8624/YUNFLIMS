@@ -55,7 +55,7 @@
                             </div>
 
                             <div class="text-end">
-                                <p class="mb-2 text-warning h5">{{ number_format($booking->total_amount) }} đ</p>
+                                <p class="mb-2 text-warning h5">{{ number_format($booking->total_amount, 0, ',', '.') }} đ</p>
                                 <a href="{{ route('bookings.show', $booking) }}" class="btn btn-outline-light btn-sm">Xem chi tiết</a>
                             </div>
                         </div>

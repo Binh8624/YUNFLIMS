@@ -12,14 +12,14 @@
 
     <div class="row g-3 mb-4">
         <div class="col-sm-4">
-            <div class="cinema-panel p-3 h-100"><span class="small text-secondary">Suất chiếu hôm nay</span><strong class="d-block fs-3">{{ number_format($todayShowtimes) }}</strong></div>
+            <div class="cinema-panel p-3 h-100"><span class="small text-secondary">Suất chiếu hôm nay</span><strong class="d-block fs-3">{{ number_format($todayShowtimes, 0, ',', '.') }}</strong></div>
         </div>
         <div class="col-sm-4">
-            <div class="cinema-panel p-3 h-100"><span class="small text-secondary">Đơn vé đã thu</span><strong class="d-block fs-3">{{ number_format($todaySales) }}</strong></div>
+            <div class="cinema-panel p-3 h-100"><span class="small text-secondary">Đơn vé đã thu</span><strong class="d-block fs-3">{{ number_format($todaySales, 0, ',', '.') }}</strong></div>
         </div>
         @can('manage-concessions')
             <div class="col-sm-4">
-                <div class="cinema-panel p-3 h-100"><span class="small text-secondary">Đơn đồ ăn đang xử lý</span><strong class="d-block fs-3">{{ number_format($openFoodOrders) }}</strong></div>
+                <div class="cinema-panel p-3 h-100"><span class="small text-secondary">Đơn đồ ăn đang xử lý</span><strong class="d-block fs-3">{{ number_format($openFoodOrders, 0, ',', '.') }}</strong></div>
             </div>
         @endcan
     </div>

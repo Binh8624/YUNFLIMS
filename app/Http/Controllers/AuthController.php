@@ -113,7 +113,19 @@ class AuthController extends Controller
             'phone.regex' => 'Số điện thoại chỉ gồm chữ số và các ký tự + ( ) . -',
         ]);
 
-        $user->update($validated);
+        // Ngày sinh chỉ khai một lần (dùng để tặng quà sinh nhật); muốn sửa phải nhờ rạp.
+        $birthDate = $request->validate([
+            'birth_date' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
+        ], [
+            'birth_date.before' => 'Ngày sinh phải trước hôm nay.',
+            'birth_date.after' => 'Ngày sinh không hợp lệ.',
+        ])['birth_date'] ?? null;
+
+        $user->fill($validated);
+        if ($birthDate && ! $user->birth_date) {
+            $user->forceFill(['birth_date' => $birthDate, 'birth_date_set_at' => now()]);
+        }
+        $user->save();
 
         return back()->with('success', 'Cập nhật thông tin tài khoản thành công.');
     }

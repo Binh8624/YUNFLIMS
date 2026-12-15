@@ -271,6 +271,7 @@ return [
         'sort' => 'cách sắp xếp',
         'state' => 'trạng thái',
         'token' => 'mã xác nhận',
+        'birth_date' => 'ngày sinh',
     ],
 
     'values' => [
