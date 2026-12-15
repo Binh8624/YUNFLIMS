@@ -7,7 +7,7 @@
 <div class="container py-5">
     <div class="mx-auto" style="max-width:1000px;">
         <div class="text-center py-5">
-            <span class="badge bg-primary mb-3">CAREERS</span>
+            <span class="badge bg-primary mb-3">TUYỂN DỤNG</span>
             <h1 class="display-5 fw-bold text-white">Cùng tạo nên trải nghiệm điện ảnh</h1>
             <p class="text-secondary mx-auto mt-3" style="max-width:700px;">
                 YUNFLIMS hướng đến việc xây dựng một nền tảng xem phim trực tuyến
@@ -29,7 +29,7 @@
                 <div class="card h-100 border-0" style="background:#171525;color:#e5e3ee;">
                     <div class="card-body p-4">
                         <div class="fs-2 mb-3">💻</div>
-                        <h5 class="fw-bold">Phát triển Backend</h5>
+                        <h5 class="fw-bold">Lập trình phần xử lý hệ thống</h5>
                         <p class="text-secondary mb-0">Xây dựng và cải thiện các chức năng xử lý dữ liệu, tài khoản, đặt vé và quản lý hệ thống.</p>
                     </div>
                 </div>
@@ -38,7 +38,7 @@
                 <div class="card h-100 border-0" style="background:#171525;color:#e5e3ee;">
                     <div class="card-body p-4">
                         <div class="fs-2 mb-3">🎨</div>
-                        <h5 class="fw-bold">Phát triển Frontend</h5>
+                        <h5 class="fw-bold">Lập trình giao diện trang web</h5>
                         <p class="text-secondary mb-0">Thiết kế giao diện trực quan, thân thiện và tối ưu trải nghiệm sử dụng trên nhiều thiết bị.</p>
                     </div>
                 </div>

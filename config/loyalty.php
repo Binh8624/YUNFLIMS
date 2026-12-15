@@ -8,9 +8,9 @@ return [
     // Hạng tính theo điểm tích lũy trọn đời (đổi điểm không làm tụt hạng).
     'tiers' => [
         'new' => ['label' => 'Thành viên mới', 'min' => 0, 'multiplier' => 1.0, 'perks' => 'Tích 1 điểm cho mỗi 10.000đ.'],
-        'silver' => ['label' => 'Silver', 'min' => 300, 'multiplier' => 1.1, 'perks' => 'Tích điểm x1,1 và nhận mã ưu đãi dành cho Silver.'],
-        'gold' => ['label' => 'Gold', 'min' => 1000, 'multiplier' => 1.2, 'perks' => 'Tích điểm x1,2 và ưu đãi dành cho Gold.'],
-        'platinum' => ['label' => 'Platinum', 'min' => 2000, 'multiplier' => 1.5, 'perks' => 'Tích điểm x1,5 và ưu đãi cao nhất.'],
+        'silver' => ['label' => 'Bạc', 'min' => 300, 'multiplier' => 1.1, 'perks' => 'Tích điểm x1,1 và nhận mã ưu đãi dành cho hạng Bạc.'],
+        'gold' => ['label' => 'Vàng', 'min' => 1000, 'multiplier' => 1.2, 'perks' => 'Tích điểm x1,2 và ưu đãi dành cho hạng Vàng.'],
+        'platinum' => ['label' => 'Bạch kim', 'min' => 2000, 'multiplier' => 1.5, 'perks' => 'Tích điểm x1,5 và ưu đãi cao nhất.'],
     ],
 
     // Quà đổi điểm: mỗi lần đổi tạo một voucher cá nhân, dùng 1 lần, hạn 30 ngày, trên website.

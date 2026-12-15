@@ -111,7 +111,12 @@
                 @forelse ($booking->emailLogs as $log)
                     <div class="border-bottom border-secondary py-2 small">
                         {{ $log->created_at->format('d/m/Y H:i') }} · {{ $log->kindLabel() }} · {{ \App\Support\Labels::emailStatus($log->status) }} · {{ $log->recipient }}
-                        @if ($log->error)<div class="text-danger">{{ \Illuminate\Support\Str::limit($log->error, 160) }}</div>@endif
+                        @if ($log->error)
+                            <div class="text-danger">{{ $log->friendlyError() }}</div>
+                            @if ($log->friendlyError() !== $log->error)
+                                <details class="small text-secondary"><summary>Chi tiết cho kỹ thuật viên</summary>{{ \Illuminate\Support\Str::limit($log->error, 300) }}</details>
+                            @endif
+                        @endif
                     </div>
                 @empty
                     <p class="small text-secondary mb-0">Chưa gửi email nào.</p>

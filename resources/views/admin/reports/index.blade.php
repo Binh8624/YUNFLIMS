@@ -95,10 +95,10 @@
                         <thead><tr><th>Mã giao dịch</th><th>Cổng</th><th>Đơn</th><th class="text-end">Số tiền</th><th>Tạo lúc</th><th>Loại</th></tr></thead>
                         <tbody>
                             @foreach ($attention['pending_list'] as $payment)
-                                <tr><td>{{ $payment->order_ref }}</td><td>{{ strtoupper($payment->gateway) }}</td><td>{{ $payment->booking?->booking_code ?? '—' }}</td><td class="text-end">{{ $vnd($payment->amount) }}</td><td>{{ $payment->created_at->format('d/m H:i') }}</td><td><span class="badge text-bg-warning">Đang chờ</span></td></tr>
+                                <tr><td>{{ $payment->order_ref }}</td><td>{{ \App\Support\Labels::paymentMethod($payment->gateway) }}</td><td>{{ $payment->booking?->booking_code ?? '—' }}</td><td class="text-end">{{ $vnd($payment->amount) }}</td><td>{{ $payment->created_at->format('d/m H:i') }}</td><td><span class="badge text-bg-warning">Đang chờ</span></td></tr>
                             @endforeach
                             @foreach ($attention['late_success_list'] as $event)
-                                <tr><td>{{ $event->payment?->order_ref }}</td><td>{{ strtoupper($event->gateway) }}</td><td>{{ $event->payment?->booking?->booking_code ?? '—' }}</td><td class="text-end">{{ $vnd($event->payment?->amount) }}</td><td>{{ $event->created_at->format('d/m H:i') }}</td><td><span class="badge text-bg-danger">Thành công muộn</span></td></tr>
+                                <tr><td>{{ $event->payment?->order_ref }}</td><td>{{ \App\Support\Labels::paymentMethod($event->gateway) }}</td><td>{{ $event->payment?->booking?->booking_code ?? '—' }}</td><td class="text-end">{{ $vnd($event->payment?->amount) }}</td><td>{{ $event->created_at->format('d/m H:i') }}</td><td><span class="badge text-bg-danger">Thành công muộn</span></td></tr>
                             @endforeach
                         </tbody>
                     </table>

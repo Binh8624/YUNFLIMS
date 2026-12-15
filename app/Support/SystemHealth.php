@@ -42,7 +42,7 @@ class SystemHealth
         $last = Cache::get(self::HEARTBEAT_RECONCILE);
         if (! $last) {
             return $this->row('scheduler', $label, 'fail',
-                'Chưa chạy. Hệ thống chưa tự kiểm tra thanh toán, trả ghế hết hạn và gửi email nhắc giờ chiếu theo lịch. Web vẫn tự làm khi có người truy cập, nhưng nên nhờ kỹ thuật viên bật.',
+                'Chưa chạy. Hệ thống chưa tự kiểm tra thanh toán, trả ghế hết hạn và gửi email nhắc giờ chiếu theo lịch. Trang web vẫn tự làm khi có người truy cập, nhưng nên nhờ kỹ thuật viên bật.',
                 'Chạy lệnh: php artisan schedule:work (để cửa sổ này luôn mở), hoặc tạo cron chạy "php artisan schedule:run" mỗi phút.');
         }
         $age = Carbon::parse($last)->diffInMinutes(now());

@@ -42,7 +42,7 @@
             @if ($pendingOnlinePayment ?? null)
                 <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
                     <div>
-                        Giao dịch <strong>{{ $pendingOnlinePayment->order_ref }}</strong> ({{ strtoupper($pendingOnlinePayment->gateway) }}) đang chờ cổng xác nhận.
+                        Giao dịch <strong>{{ $pendingOnlinePayment->order_ref }}</strong> ({{ \App\Support\Labels::paymentMethod($pendingOnlinePayment->gateway) }}) đang chờ bên thanh toán xác nhận.
                         Nếu bạn đã thanh toán xong, bấm kiểm tra để cập nhật ngay.
                     </div>
                     <form method="POST" action="{{ route('bookings.payment.check', $booking) }}">

@@ -98,9 +98,9 @@ class User extends Authenticatable
     {
         return [
             'new' => 'Thành viên mới',
-            'silver' => 'Silver',
-            'gold' => 'Gold',
-            'platinum' => 'Platinum',
+            'silver' => 'Bạc',
+            'gold' => 'Vàng',
+            'platinum' => 'Bạch kim',
         ];
     }
 

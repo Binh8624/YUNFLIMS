@@ -174,7 +174,7 @@ class UpgradeFeaturesTest extends TestCase
         $booking->update(['payment_method' => 'mock_test']);
         $admin = User::factory()->create();
         $admin->forceFill(['is_active' => true, 'role' => User::ROLE_SUPER_ADMIN])->save();
-        $banned = '/\b(pending|Pending|booking|Booking|Dashboard|Showing|results|Scheduler|job|Worker|payment|Mock test|mock_test|ADMIN PRO|STAFF|Super Admin|now_showing|Now showing)\b/';
+        $banned = '/\b(pending|Pending|booking|Booking|Dashboard|Showing|results|Scheduler|job|Worker|payment|Mock test|mock_test|ADMIN PRO|STAFF|Super Admin|now_showing|Now showing|All rights reserved|CINEMA|Cinema|HELP CENTER|CONTACT US|CAREERS|Backend|Frontend|Top 5|transaction|snapshot|API|Poster|Trailer|Silver|Gold|Platinum|local\/testing|Barcode)\b/';
 
         $pages = [
             [$booking->user, route('bookings.show', $booking)],
@@ -184,11 +184,48 @@ class UpgradeFeaturesTest extends TestCase
             [$admin, route('admin.users.index')],
             [$admin, route('admin.activity-logs.index')],
             [$admin, route('staff.dashboard')],
+            [$admin, route('staff.scanner')],
+            [$admin, route('admin.pricing.index')],
+            [$admin, route('admin.movies.index')],
+            [$admin, route('admin.movies.create')],
+            [$admin, route('admin.showtimes.auto')],
+            [$booking->user, route('membership.index')],
+            [$booking->user, route('home')],
+            [$booking->user, route('pages.support')],
+            [$booking->user, route('pages.careers')],
+            [$booking->user, route('pages.contact')],
         ];
         foreach ($pages as [$user, $url]) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
             $text = strip_tags(preg_replace('#<(script|style|svg|code)\b.*?</\1>#is', ' ', $html));
             $this->assertDoesNotMatchRegularExpression($banned, $text, $url);
         }
+    }
+
+    public function test_error_messages_are_plain_vietnamese(): void
+    {
+        // Trang lỗi khi tải lại một đường dẫn chỉ dùng cho nút bấm.
+        $this->get('/logout')->assertStatus(405)->assertSee('Không mở được trang này')->assertDontSee('Method Not Allowed');
+
+        // Lỗi trả về cho các nút chạy ngầm (chọn ghế, bán vé).
+        $this->getJson('/logout')->assertStatus(405)->assertJson(['message' => 'Thao tác không hợp lệ. Hãy tải lại trang rồi thử lại.']);
+        $this->getJson(route('membership.index'))->assertStatus(401)->assertJson(['message' => 'Bạn cần đăng nhập để tiếp tục.']);
+
+        // Ngày "today/now" trong thông báo kiểm tra dữ liệu.
+        $errors = \Illuminate\Support\Facades\Validator::make(
+            ['date' => '2000-01-01', 'from' => '2026-02-01', 'to' => '2026-01-01'],
+            ['date' => 'after_or_equal:today', 'to' => 'after_or_equal:from']
+        )->errors();
+        $this->assertSame('Ngày không được sớm hơn hôm nay.', $errors->first('date'));
+        $this->assertSame('Đến ngày không được sớm hơn từ ngày.', $errors->first('to'));
+    }
+
+    public function test_food_order_email_and_member_tiers_use_vietnamese_labels(): void
+    {
+        $this->assertSame('Thanh toán cùng đơn vé', \App\Mail\BookingConfirmedMail::paymentLabel('booking'));
+        $this->assertSame(['Thành viên mới', 'Bạc', 'Vàng', 'Bạch kim'], array_values(User::memberTierOptions()));
+
+        $log = new EmailLog(['error' => 'Connection could not be established with host "smtp.gmail.com:587"']);
+        $this->assertStringStartsWith('Không kết nối được tới máy chủ gửi email', $log->friendlyError());
     }
 }

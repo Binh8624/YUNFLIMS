@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Khám phá phim - YUNFLIMS Cinema')
+@section('title', 'Khám phá phim - YUNFLIMS')
 
 @section('content')
 <section class="catalog-heading">

@@ -20,7 +20,7 @@
 </head>
 <body>
 @php($money = fn ($v) => number_format((float) $v, 0, ',', '.'))
-<h1>YUNFLIMS CINEMA</h1>
+<h1>RẠP CHIẾU PHIM YUNFLIMS</h1>
 <div class="c">{{ $booking->showtime->room->cinema->name }}</div>
 @if ($booking->showtime->room->cinema->address)<div class="c">{{ $booking->showtime->room->cinema->address }}</div>@endif
 <hr>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'YUNFLIMS Cinema')</title>
+    <title>@yield('title', 'YUNFLIMS - Rạp chiếu phim')</title>
 
     {{-- Bootstrap và Bootstrap Icons được đóng gói qua Vite (không phụ thuộc CDN). Phải nạp trước CSS riêng. --}}
     @vite('resources/css/vendor.css')
@@ -215,7 +215,7 @@
         <hr class="border-secondary">
 
         <p class="small text-center mb-0">
-            &copy; {{ date('Y') }} YUNFLIMS Cinema. All rights reserved.
+            &copy; {{ date('Y') }} Rạp chiếu phim YUNFLIMS. Bảo lưu mọi quyền.
         </p>
     </div>
 </footer>

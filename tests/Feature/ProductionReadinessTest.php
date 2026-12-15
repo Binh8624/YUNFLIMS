@@ -79,7 +79,7 @@ class ProductionReadinessTest extends TestCase
         $this->actingAs($admin)->get(route('admin.users.show', $customer))
             ->assertOk()
             ->assertSee('Thành viên')
-            ->assertSee('Silver')
+            ->assertSee('Bạc')
             ->assertSee('Điểm thử nghiệm')
             ->assertSee('+120');
 
@@ -129,7 +129,7 @@ class ProductionReadinessTest extends TestCase
 
         $this->get('/__qa/missing-table')
             ->assertStatus(500)
-            ->assertSee('Database chưa được cập nhật')
+            ->assertSee('Dữ liệu chưa được cập nhật theo phiên bản mới')
             ->assertSee('php artisan migrate');
     }
 }

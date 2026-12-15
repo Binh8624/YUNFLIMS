@@ -42,7 +42,7 @@
             <div class="admin-panel-heading">
                 <div>
                     <h2>Phim bán chạy</h2>
-                    <div class="small text-secondary mt-1">Top 5 theo doanh thu vé</div>
+                    <div class="small text-secondary mt-1">5 phim có doanh thu vé cao nhất</div>
                 </div>
             </div>
             <div class="admin-panel-body">

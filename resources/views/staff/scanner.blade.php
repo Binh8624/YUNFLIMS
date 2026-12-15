@@ -67,8 +67,8 @@
                     <li>QR tổng hợp của đơn (in ở chi tiết đơn) được tự nhận diện và tách thành vé xem phim và vé đồ ăn; bấm nút của từng vé để ghi nhận.</li>
                     <li>Vé phim phải thanh toán, chưa bị hủy, đúng suất chiếu và chưa được soát.</li>
                     <li>Đơn đồ ăn phải thanh toán, ở trạng thái sẵn sàng nhận và chưa giao.</li>
-                    <li>Ghi nhận được khóa trong transaction; quét đồng thời không thể sử dụng lại mã.</li>
-                    <li>Camera cần trình duyệt hỗ trợ Barcode Detection và trang HTTPS; nếu không, nhập mã thủ công.</li>
+                    <li>Mỗi mã chỉ được ghi nhận một lần, kể cả khi hai máy quét cùng lúc.</li>
+                    <li>Muốn quét bằng camera thì trang web phải chạy địa chỉ bảo mật (có biểu tượng ổ khóa) và dùng trình duyệt Chrome hoặc Edge mới; nếu không, gõ mã vào ô bên trên.</li>
                 </ul>
             </aside>
         </div>

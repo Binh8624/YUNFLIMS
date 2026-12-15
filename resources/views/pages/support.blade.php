@@ -7,7 +7,7 @@
 <div class="container py-5">
     <div class="mx-auto" style="max-width:1000px;">
         <div class="text-center mb-5">
-            <span class="badge bg-primary mb-3">HELP CENTER</span>
+            <span class="badge bg-primary mb-3">TRUNG TÂM HỖ TRỢ</span>
             <h1 class="text-white fw-bold">Trung tâm hỗ trợ</h1>
             <p class="text-secondary">Giải đáp những câu hỏi thường gặp khi sử dụng YUNFLIMS.</p>
         </div>

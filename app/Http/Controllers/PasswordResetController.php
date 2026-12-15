@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  */
 class PasswordResetController extends Controller
 {
-    private const SENT_MESSAGE = 'Nếu email này có tài khoản YUNFLIMS, chúng tôi đã gửi link đặt lại mật khẩu. Link có hiệu lực 60 phút.';
+    private const SENT_MESSAGE = 'Nếu email này có tài khoản YUNFLIMS, chúng tôi đã gửi đường dẫn đặt lại mật khẩu vào hộp thư. Đường dẫn có hiệu lực 60 phút.';
 
     public function request()
     {
@@ -70,7 +70,7 @@ class PasswordResetController extends Controller
 
         if ($status !== Password::PASSWORD_RESET) {
             return back()->withInput($request->only('email'))->withErrors([
-                'email' => 'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu link mới.',
+                'email' => 'Đường dẫn đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu gửi lại.',
             ]);
         }
 

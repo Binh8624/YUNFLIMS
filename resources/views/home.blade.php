@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'YUNFLIMS Cinema - Phim hay, đặt vé nhanh')
+@section('title', 'YUNFLIMS - Phim hay, đặt vé nhanh')
 
 @section('content')
 <div class="home-page">
@@ -81,7 +81,7 @@
                     <div class="carousel-item active">
                         <div class="container">
                             <div class="hero-content">
-                                <span class="hero-kicker">YUNFLIMS CINEMA</span>
+                                <span class="hero-kicker">RẠP CHIẾU PHIM YUNFLIMS</span>
                                 <h1>Sẵn sàng cho bộ phim tiếp theo?</h1>
                                 <p class="hero-description">Khám phá các phim đang chiếu và chọn suất phù hợp với bạn.</p>
                                 <div class="hero-actions">
@@ -109,7 +109,7 @@
         <div class="home-section-heading">
             <div>
                 <span class="hero-kicker">ĐƯỢC QUAN TÂM TẠI YUNFLIMS</span>
-                <h2 class="section-title mt-2 mb-0" id="hot-movies-title">Phim hot</h2>
+                <h2 class="section-title mt-2 mb-0" id="hot-movies-title">Phim đang được quan tâm</h2>
             </div>
             <a href="{{ route('movies.index', ['status' => 'now_showing']) }}" class="btn btn-outline-light btn-sm">
                 Khám phá phim <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>

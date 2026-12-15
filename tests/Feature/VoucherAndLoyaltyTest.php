@@ -128,7 +128,7 @@ class VoucherAndLoyaltyTest extends TestCase
             [['ends_at' => now()->subDay()], 'Mã giảm giá đã hết hạn.'],
             [['starts_at' => now()->addDay()], null],
             [['is_active' => false], 'Mã giảm giá đã ngừng áp dụng.'],
-            [['min_member_tier' => 'gold'], 'Mã dành cho thành viên hạng Gold trở lên.'],
+            [['min_member_tier' => 'gold'], 'Mã dành cho thành viên hạng Vàng trở lên.'],
         ];
         foreach ($cases as [$attributes, $message]) {
             $promotion = $this->promotion($attributes);
@@ -220,7 +220,7 @@ class VoucherAndLoyaltyTest extends TestCase
         $this->assertSame(1, $voucher->usage_limit);
         $this->assertSame(1, LoyaltyPointTransaction::where('user_id', $user->id)->where('type', 'redeem')->where('promotion_id', $voucher->id)->count());
 
-        $this->actingAs($user)->get(route('membership.index'))->assertOk()->assertSee($voucher->code)->assertSee('Gold');
+        $this->actingAs($user)->get(route('membership.index'))->assertOk()->assertSee($voucher->code)->assertSee('Vàng');
 
         // Voucher cá nhân dùng được đúng một lần, chỉ bởi chủ sở hữu.
         $booking = $this->makeBooking();
