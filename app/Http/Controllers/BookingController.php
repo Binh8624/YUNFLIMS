@@ -659,6 +659,11 @@ class BookingController extends Controller
             ->orderBy('name')
             ->get();
         $holdRemainingSeconds = $this->remainingHoldSeconds($booking);
+        $ticketTypes = app(\App\Services\TicketTypePricing::class);
+        $activeSeats = $booking->bookingSeats->whereNull('released_at')->map->seat->filter()->values();
+        $ticketChoices = $ticketTypes->offersFor($booking->showtime) === []
+            ? []
+            : $ticketTypes->choicesForSeats($booking->showtime, $activeSeats);
 
         $mockPaymentEnabled = $this->mockPaymentEnabled();
         $paymentGateways = app(PaymentService::class)->enabledGateways();
@@ -670,7 +675,8 @@ class BookingController extends Controller
             'mockPaymentEnabled',
             'paymentGateways',
             'holdRemainingSeconds',
-            'myVouchers'
+            'myVouchers',
+            'ticketChoices'
         ));
     }
 

@@ -52,6 +52,68 @@
         </div>
     </div>
 
+    {{-- GIÁ VÉ THEO ĐỐI TƯỢNG --}}
+    <div class="card bg-dark border-secondary mb-4" id="ticket-type-prices">
+        <div class="card-body">
+            <h2 class="h5 fw-bold mb-2">Giá vé theo đối tượng</h2>
+            <p class="small text-secondary">
+                Khách chọn loại vé khi thanh toán; nhân viên quầy nhập số vé ưu đãi khi bán. Giá ưu đãi chỉ được dùng khi thấp hơn giá thường của ghế.
+                Nhân viên soát vé sẽ được nhắc kiểm tra giấy tờ. Vé trẻ em chỉ bán cho phim phân loại P và K.
+            </p>
+            <form method="POST" action="{{ route('admin.pricing.ticket-types') }}">
+                @csrf
+                <div class="row g-4">
+                    @foreach (['student' => 'Học sinh, sinh viên, người dưới 22 tuổi', 'child' => 'Trẻ em dưới 13 tuổi'] as $type => $label)
+                        @php
+                            $setting = $ticketTypePrices[$type] ?? null;
+                        @endphp
+                        <div class="col-lg-6">
+                            <fieldset class="border border-secondary rounded p-3 h-100">
+                                <legend class="h6 float-none w-auto px-2 mb-2">{{ $label }}</legend>
+                                <div class="form-check form-switch mb-3">
+                                    <input type="hidden" name="types[{{ $type }}][is_active]" value="0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="tt-{{ $type }}-active" name="types[{{ $type }}][is_active]" value="1" @checked(old("types.$type.is_active", $setting?->is_active))>
+                                    <label class="form-check-label" for="tt-{{ $type }}-active">Đang bán loại vé này</label>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-sm-6">
+                                        <label class="form-label small" for="tt-{{ $type }}-kind">Cách tính giá</label>
+                                        <select class="form-select" id="tt-{{ $type }}-kind" name="types[{{ $type }}][adjustment_type]">
+                                            @foreach (['fixed_price' => 'Đồng giá', 'decrease_fixed' => 'Giảm số tiền', 'decrease_percent' => 'Giảm phần trăm'] as $value => $text)
+                                                <option value="{{ $value }}" @selected(old("types.$type.adjustment_type", $setting?->adjustment_type) === $value)>{{ $text }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label small" for="tt-{{ $type }}-amount">Số tiền (đ) hoặc phần trăm</label>
+                                        <input class="form-control" type="number" min="0" step="1" id="tt-{{ $type }}-amount" name="types[{{ $type }}][amount]" value="{{ old("types.$type.amount", (int) ($setting?->amount ?? 0)) }}" required>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label small" for="tt-{{ $type }}-days">Ngày áp dụng</label>
+                                        <select class="form-select" id="tt-{{ $type }}-days" name="types[{{ $type }}][day_type]">
+                                            <option value="any" @selected(old("types.$type.day_type", $setting?->day_type) === 'any')>Mọi ngày</option>
+                                            <option value="weekday" @selected(old("types.$type.day_type", $setting?->day_type) === 'weekday')>Chỉ ngày thường (trừ cuối tuần, ngày lễ)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <span class="form-label small d-block">Loại ghế được bán</span>
+                                        @foreach (['standard' => 'Ghế thường', 'vip' => 'Ghế VIP', 'couple' => 'Ghế đôi'] as $seatType => $seatLabel)
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="tt-{{ $type }}-{{ $seatType }}" name="types[{{ $type }}][seat_types][]" value="{{ $seatType }}" @checked(in_array($seatType, old("types.$type.seat_types", $setting?->seat_types ?? []), true))>
+                                                <label class="form-check-label small" for="tt-{{ $type }}-{{ $seatType }}">{{ $seatLabel }}</label>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </fieldset>
+                        </div>
+                    @endforeach
+                </div>
+                <button class="btn btn-red mt-3" type="submit">Lưu giá vé theo đối tượng</button>
+            </form>
+        </div>
+    </div>
+
     {{-- QUẢN LÝ NGÀY LỄ --}}
     <div class="card bg-dark border-secondary mb-4">
         <div class="card-body">

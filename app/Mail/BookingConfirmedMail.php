@@ -44,6 +44,7 @@ class BookingConfirmedMail extends Mailable
             'seat' => $bookingSeat->seat->seat_code
                 ?: chr(64 + (int) $bookingSeat->seat->row_number).$bookingSeat->seat->seat_number,
             'code' => $bookingSeat->ticket_code,
+            'ticketType' => ($bookingSeat->ticket_type ?? 'adult') === 'adult' ? null : \App\Services\TicketTypePricing::label($bookingSeat->ticket_type),
             'price' => $bookingSeat->price,
             'image' => self::qrPng(route('tickets.verify', $bookingSeat->ticket_code)),
         ]);

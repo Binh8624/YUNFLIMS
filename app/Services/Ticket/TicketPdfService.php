@@ -45,6 +45,7 @@ class TicketPdfService
             'seat' => $bookingSeat->seat->seat_code
                 ?: chr(64 + (int) $bookingSeat->seat->row_number).$bookingSeat->seat->seat_number,
             'type' => $bookingSeat->seat->seat_type,
+            'ticketType' => ($bookingSeat->ticket_type ?? 'adult') === 'adult' ? null : \App\Services\TicketTypePricing::label($bookingSeat->ticket_type),
             'code' => $bookingSeat->ticket_code,
             'price' => (float) $bookingSeat->price,
             'used' => $bookingSeat->ticket_used_at !== null,

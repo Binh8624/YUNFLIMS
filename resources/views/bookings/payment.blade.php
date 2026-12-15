@@ -50,14 +50,40 @@
 
                     <div class="mb-4">
                         <p class="text-secondary mb-2">Ghế đã chọn</p>
-                        <div class="d-flex flex-wrap gap-2">
-                            @foreach ($booking->bookingSeats as $bookingSeat)
-                                <span class="badge bg-success px-3 py-2">
-                                    {{ $bookingSeat->seat->seat_code ?? ($bookingSeat->seat->row_number . $bookingSeat->seat->seat_number) }}
-                                    · {{ number_format((float) $bookingSeat->price, 0, ',', '.') }} đ
-                                </span>
-                            @endforeach
-                        </div>
+                        @php
+                            $hasTicketChoices = collect($ticketChoices)->contains(fn ($options) => count($options) > 1);
+                        @endphp
+                        @if ($hasTicketChoices)
+                            <form method="POST" action="{{ route('bookings.ticket-types', $booking) }}" class="cinema-panel p-3" aria-labelledby="ticket-type-heading">
+                                @csrf
+                                <h3 id="ticket-type-heading" class="h6 mb-1">Loại vé</h3>
+                                <p class="small text-secondary mb-3">Học sinh, sinh viên, người dưới 22 tuổi và trẻ em được giá ưu đãi. Nhớ mang theo thẻ học sinh, sinh viên, căn cước hoặc giấy tờ chứng minh tuổi: nhân viên sẽ kiểm tra khi vào phòng chiếu.</p>
+                                @foreach ($booking->bookingSeats->whereNull('released_at') as $bookingSeat)
+                                    @php
+                                        $seatLabel = $bookingSeat->seat->seat_code ?? ($bookingSeat->seat->row_number . $bookingSeat->seat->seat_number);
+                                    @endphp
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                        <span class="badge bg-success px-3 py-2" style="min-width:4rem">{{ $seatLabel }}</span>
+                                        <label class="visually-hidden" for="ticket-type-{{ $bookingSeat->seat_id }}">Loại vé ghế {{ $seatLabel }}</label>
+                                        <select id="ticket-type-{{ $bookingSeat->seat_id }}" name="ticket_types[{{ $bookingSeat->seat_id }}]" class="form-select form-select-sm w-auto">
+                                            @foreach ($ticketChoices[$bookingSeat->seat_id] ?? ['adult' => (float) $bookingSeat->price] as $type => $price)
+                                                <option value="{{ $type }}" @selected(($bookingSeat->ticket_type ?? 'adult') === $type)>{{ \App\Services\TicketTypePricing::label($type) }} · {{ number_format($price, 0, ',', '.') }} đ</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                @endforeach
+                                <button type="submit" class="btn btn-sm btn-outline-light mt-1">Cập nhật loại vé</button>
+                            </form>
+                        @else
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach ($booking->bookingSeats as $bookingSeat)
+                                    <span class="badge bg-success px-3 py-2">
+                                        {{ $bookingSeat->seat->seat_code ?? ($bookingSeat->seat->row_number . $bookingSeat->seat->seat_number) }}
+                                        · {{ number_format((float) $bookingSeat->price, 0, ',', '.') }} đ
+                                    </span>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
 
                     @php

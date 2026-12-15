@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\Booking;
 use App\Models\BookingSeat;
+use App\Services\TicketTypePricing;
 use App\Models\ConcessionOrder;
 use App\Models\Showtime;
 use App\Services\Ticket\CombinedTicketQr;
@@ -61,7 +62,7 @@ class ScanController extends Controller
 
         return back()->with(
             $result['valid'] ? 'success' : 'error',
-            $result['message']
+            $result['message'].(empty($result['proof']) ? '' : ' '.$result['proof'])
         )->with('scan_result', $result);
     }
 
@@ -249,8 +250,8 @@ class ScanController extends Controller
                     'movie' => $details['movie'],
                     'showtime' => $details['showtime'],
                     'room' => $details['room'],
-                    'seats' => [$seatTicket->seat->seat_code
-                        ?: $seatTicket->seat->row_number.$seatTicket->seat->seat_number],
+                    'seats' => [$this->seatLabel($seatTicket)],
+                    'proof' => $this->proofNote(collect([$seatTicket])),
                 ];
             }
 
@@ -322,10 +323,30 @@ class ScanController extends Controller
                 'movie' => $details['movie'],
                 'showtime' => $details['showtime'],
                 'room' => $details['room'],
-                'seats' => $bookingSeats->map(fn (BookingSeat $bookingSeat) => $bookingSeat->seat->seat_code
-                    ?: $bookingSeat->seat->row_number.$bookingSeat->seat->seat_number)->values(),
+                'seats' => $bookingSeats->map(fn (BookingSeat $bookingSeat) => $this->seatLabel($bookingSeat))->values(),
+                'proof' => $this->proofNote($bookingSeats),
             ];
         });
+    }
+
+    /** Tên ghế, kèm loại vé nếu là vé ưu đãi (để nhân viên biết cần kiểm tra giấy tờ). */
+    private function seatLabel(BookingSeat $bookingSeat): string
+    {
+        $code = $bookingSeat->seat->seat_code ?: $bookingSeat->seat->row_number.$bookingSeat->seat->seat_number;
+        $type = $bookingSeat->ticket_type ?? TicketTypePricing::ADULT;
+
+        return $type === TicketTypePricing::ADULT ? $code : $code.' – vé '.TicketTypePricing::label($type);
+    }
+
+    private function proofNote($bookingSeats): ?string
+    {
+        $notes = collect($bookingSeats)
+            ->pluck('ticket_type')
+            ->filter(fn ($type) => isset(TicketTypePricing::PROOF[$type]))
+            ->unique()
+            ->map(fn ($type) => TicketTypePricing::PROOF[$type]);
+
+        return $notes->isEmpty() ? null : 'Vé ưu đãi: '.$notes->implode(' ').' Nếu khách không chứng minh được, thu thêm tiền chênh lệch hoặc không cho vào.';
     }
 
     private function validateTicketBooking(Booking $booking, int $expectedShowtimeId, $user): array

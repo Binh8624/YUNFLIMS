@@ -172,6 +172,12 @@
                     result.textContent += ' · ' + item.product_name + ' × ' + item.quantity;
                 });
             }
+            if (data.proof) {
+                const proof = document.createElement('div');
+                proof.className = 'fw-bold mt-2 text-danger';
+                proof.textContent = '⚠ ' + data.proof;
+                result.appendChild(proof);
+            }
         }
 
         async function sendCode(code, override = null) {
