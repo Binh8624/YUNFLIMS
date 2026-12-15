@@ -120,7 +120,7 @@ class User extends Authenticatable
     public static function roleOptions(): array
     {
         return [
-            self::ROLE_SUPER_ADMIN => 'Super Admin',
+            self::ROLE_SUPER_ADMIN => 'Quản trị viên cấp cao',
             self::ROLE_BRANCH_MANAGER => 'Quản lý chi nhánh',
             self::ROLE_TICKET_SELLER => 'Nhân viên bán vé',
             self::ROLE_TICKET_CHECKER => 'Nhân viên soát vé',

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Báo cáo kinh doanh - YUNFLIMS Admin')
+@section('title', 'Báo cáo kinh doanh - Quản trị YUNFLIMS')
 
 @section('content')
 @php($vnd = fn ($v) => number_format((float) $v, 0, ',', '.').' đ')

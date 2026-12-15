@@ -166,4 +166,29 @@ class UpgradeFeaturesTest extends TestCase
             ->assertSee($booking->showtime->movie->title)
             ->assertSee('Tỷ lệ lấp ghế');
     }
+
+    /** Người không biết lập trình/tiếng Anh vẫn đọc được: không còn từ kỹ thuật tiếng Anh trên các trang chính. */
+    public function test_main_pages_show_no_english_technical_words(): void
+    {
+        $booking = $this->paidBooking(24 * 60);
+        $booking->update(['payment_method' => 'mock_test']);
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_active' => true, 'role' => User::ROLE_SUPER_ADMIN])->save();
+        $banned = '/\b(pending|Pending|booking|Booking|Dashboard|Showing|results|Scheduler|job|Worker|payment|Mock test|mock_test|ADMIN PRO|STAFF|Super Admin|now_showing|Now showing)\b/';
+
+        $pages = [
+            [$booking->user, route('bookings.show', $booking)],
+            [$booking->user, route('movies.show', $booking->showtime->movie)],
+            [$admin, route('admin.dashboard')],
+            [$admin, route('admin.bookings.index')],
+            [$admin, route('admin.users.index')],
+            [$admin, route('admin.activity-logs.index')],
+            [$admin, route('staff.dashboard')],
+        ];
+        foreach ($pages as [$user, $url]) {
+            $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
+            $text = strip_tags(preg_replace('#<(script|style|svg|code)\b.*?</\1>#is', ' ', $html));
+            $this->assertDoesNotMatchRegularExpression($banned, $text, $url);
+        }
+    }
 }

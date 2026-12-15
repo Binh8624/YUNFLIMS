@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Tổng quan vận hành - YUNFLIMS Admin')
+@section('title', 'Tổng quan vận hành - Quản trị YUNFLIMS')
 
 @section('content')
 <div class="container-fluid admin-dashboard">
@@ -88,17 +88,28 @@
         <section class="admin-panel mb-3 {{ $problems->contains('status', 'fail') ? 'border border-danger' : '' }}">
             <div class="admin-panel-heading">
                 <h2><i class="bi bi-heart-pulse me-1" aria-hidden="true"></i> Tình trạng hệ thống</h2>
-                <span class="small text-secondary">{{ $problems->isEmpty() ? 'Tất cả ổn' : $problems->count().' mục cần xử lý' }} · xem chi tiết bằng lệnh <code>php artisan system:health</code></span>
+                <span class="small text-secondary">{{ $problems->isEmpty() ? 'Mọi thứ đang hoạt động bình thường' : $problems->count().' mục cần xử lý' }}</span>
             </div>
             <div class="admin-panel-body">
                 <ul class="list-unstyled mb-0 small">
                     @foreach ($health as $check)
                         <li class="py-1">
-                            <span class="badge {{ ['ok' => 'text-bg-success', 'warn' => 'text-bg-warning', 'fail' => 'text-bg-danger'][$check['status']] }} me-2">{{ ['ok' => 'OK', 'warn' => 'Cảnh báo', 'fail' => 'Lỗi'][$check['status']] }}</span>
+                            <span class="badge {{ ['ok' => 'text-bg-success', 'warn' => 'text-bg-warning', 'fail' => 'text-bg-danger'][$check['status']] }} me-2">{{ ['ok' => 'Ổn định', 'warn' => 'Cảnh báo', 'fail' => 'Lỗi'][$check['status']] }}</span>
                             <strong>{{ $check['label'] }}:</strong> {{ $check['detail'] }}
                         </li>
                     @endforeach
                 </ul>
+                @if ($problems->whereNotNull('fix')->isNotEmpty())
+                    <details class="mt-2 small text-secondary">
+                        <summary>Hướng dẫn xử lý dành cho kỹ thuật viên</summary>
+                        <ul class="mt-2 mb-0">
+                            @foreach ($problems->whereNotNull('fix') as $check)
+                                <li><strong>{{ $check['label'] }}:</strong> <code>{{ $check['fix'] }}</code></li>
+                            @endforeach
+                            <li>Kiểm tra toàn bộ: <code>php artisan system:health</code></li>
+                        </ul>
+                    </details>
+                @endif
             </div>
         </section>
     @endif
@@ -206,7 +217,7 @@
                                     <td><a class="text-warning text-decoration-none" href="{{ route('admin.bookings.show', $booking) }}">{{ $booking->booking_code }}</a><div class="small text-secondary">{{ $booking->created_at->format('d/m H:i') }}</div></td>
                                     <td>{{ $booking->customerDisplayName() }}</td>
                                     <td>{{ $booking->showtime?->movie?->title ?? 'Phim đã gỡ' }}</td>
-                                    <td><span class="badge {{ $booking->payment_status === 'paid' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $booking->payment_status }}</span></td>
+                                    <td><span class="badge {{ $booking->payment_status === 'paid' ? 'text-bg-success' : 'text-bg-secondary' }}">{{ \App\Support\Labels::paymentStatus($booking->payment_status) }}</span></td>
                                 </tr>
                             @empty
                                 <tr><td colspan="4"><div class="admin-empty-state">Chưa có đơn đặt vé.</div></td></tr>

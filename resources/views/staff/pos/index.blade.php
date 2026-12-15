@@ -6,7 +6,7 @@
 <div class="container-fluid py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <span class="hero-kicker">POS YUNFLIMS</span>
+            <span class="hero-kicker">Bán vé tại quầy</span>
             <h1 class="h2 mt-2 mb-0">Bán vé tại quầy</h1>
         </div>
         <a href="{{ route('staff.dashboard') }}" class="btn btn-outline-light">Khu vực nhân viên</a>

@@ -101,7 +101,7 @@ class BookingController extends Controller
             $booking->showtime?->room?->cinema_id
                 && $user->canAccessCinema((int) $booking->showtime->room->cinema_id),
             403,
-            'Booking không thuộc rạp được phân công.'
+            'Đơn vé không thuộc rạp được phân công.'
         );
     }
 }

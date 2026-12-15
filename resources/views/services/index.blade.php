@@ -118,7 +118,7 @@
                     </div>
                     <div class="accordion-item">
                         <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqPayment" aria-expanded="false" aria-controls="faqPayment">Tôi có thể thanh toán trực tuyến không?</button></h3>
-                        <div id="faqPayment" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Cổng thanh toán chưa được tích hợp. Website không thu tiền và không xác nhận vé cho đến khi có xác thực thanh toán phía máy chủ.</div></div>
+                        <div id="faqPayment" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Có. Bạn có thể thanh toán bằng ví MoMo hoặc VNPay (thẻ ATM, thẻ quốc tế, quét mã QR ngân hàng). Vé chỉ được xác nhận khi cổng thanh toán báo đã nhận tiền; nếu chưa thấy vé, hãy bấm "Kiểm tra lại thanh toán" trong trang đơn vé.</div></div>
                     </div>
                     <div class="accordion-item">
                         <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqTicket" aria-expanded="false" aria-controls="faqTicket">Tôi xem vé đã xác nhận ở đâu?</button></h3>

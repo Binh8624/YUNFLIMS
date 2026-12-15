@@ -76,7 +76,7 @@
                             <p class="mb-1 text-secondary">Phương thức thanh toán</p>
                             <p class="mb-0">
                                 @if ($booking->payment_method)
-                                    {{ ucfirst(str_replace('_', ' ', $booking->payment_method)) }}
+                                    {{ \App\Support\Labels::paymentMethod($booking->payment_method) }}
                                 @else
                                     Chưa thanh toán
                                 @endif

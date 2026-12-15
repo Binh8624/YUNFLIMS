@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Chi tiết người dùng - YUNFLIMS Admin')
+@section('title', 'Chi tiết người dùng - Quản trị YUNFLIMS')
 
 @section('content')
 <div class="container-fluid admin-dashboard">
@@ -29,14 +29,14 @@
             <article class="admin-stat-card">
                 <div class="admin-stat-top"><span>Tổng đơn đặt vé</span><span class="admin-stat-icon"><i class="bi bi-ticket-perforated" aria-hidden="true"></i></span></div>
                 <strong class="admin-stat-value">{{ number_format($user->bookings_count) }}</strong>
-                <div class="admin-stat-note">Bao gồm mọi trạng thái booking</div>
+                <div class="admin-stat-note">Bao gồm đơn ở mọi trạng thái</div>
             </article>
         </div>
         <div class="col-md-4">
             <article class="admin-stat-card">
                 <div class="admin-stat-top"><span>Đã thanh toán</span><span class="admin-stat-icon"><i class="bi bi-cash-stack" aria-hidden="true"></i></span></div>
                 <strong class="admin-stat-value">{{ number_format((float) ($user->paid_total ?? 0), 0, ',', '.') }} đ</strong>
-                <div class="admin-stat-note">Booking có trạng thái payment paid</div>
+                <div class="admin-stat-note">Đơn vé đã thanh toán thành công</div>
             </article>
         </div>
     </div>
@@ -111,7 +111,7 @@
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Mã booking</th><th>Phim / suất chiếu</th><th>Cụm rạp</th><th>Ngày đặt</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead>
+                <thead><tr><th>Mã đơn vé</th><th>Phim / suất chiếu</th><th>Cụm rạp</th><th>Ngày đặt</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead>
                 <tbody>
                     @forelse ($bookings as $booking)
                         <tr>

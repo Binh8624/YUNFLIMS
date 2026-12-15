@@ -21,7 +21,7 @@
             <i class="bi bi-list" aria-hidden="true"></i>
         </button>
         <a class="admin-pro-brand" href="{{ route('admin.dashboard') }}">
-            <span>YUNFLIMS</span><small>ADMIN PRO</small>
+            <span>YUNFLIMS</span><small>QUẢN TRỊ</small>
         </a>
         <form class="admin-pro-search" method="GET" action="{{ route('admin.movies.index') }}" role="search">
             <i class="bi bi-search" aria-hidden="true"></i>
@@ -172,7 +172,7 @@
             <div class="admin-pro-main">
                 @include('partials.flash', ['wrapperClass' => 'admin-pro-notice'])
                 @yield('content')
-                <div class="admin-pro-footer">YUNFLIMS ADMIN PRO <span>·</span> {{ date('Y') }}</div>
+                <div class="admin-pro-footer">YUNFLIMS QUẢN TRỊ <span>·</span> {{ date('Y') }}</div>
             </div>
         </div>
     @else

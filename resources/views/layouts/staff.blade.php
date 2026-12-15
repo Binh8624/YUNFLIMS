@@ -27,7 +27,7 @@
 <nav class="navbar navbar-expand-xl navbar-dark staff-navbar sticky-top">
     <div class="container-fluid px-3 px-lg-4">
         <a class="navbar-brand brand d-flex align-items-center gap-2" href="{{ route('staff.dashboard') }}">
-            YUNFLIMS<span class="staff-badge">STAFF</span>
+            YUNFLIMS<span class="staff-badge">NHÂN VIÊN</span>
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#staffNavbar"
                 aria-controls="staffNavbar" aria-expanded="false" aria-label="Mở menu nhân viên">

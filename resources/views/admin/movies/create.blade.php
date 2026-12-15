@@ -28,7 +28,7 @@
         </div>
 
         <div class="mb-3">
-            <label class="form-label">Slug SEO</label>
+            <label class="form-label">Đường dẫn trang phim (tự tạo nếu để trống)</label>
             <input type="text" name="slug" class="form-control"
                    value="{{ old('slug') }}"
                    placeholder="Để trống sẽ tự tạo từ tên phim">

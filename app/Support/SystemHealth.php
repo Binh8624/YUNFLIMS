@@ -38,37 +38,51 @@ class SystemHealth
 
     private function scheduler(): array
     {
+        $label = 'Tác vụ tự động';
         $last = Cache::get(self::HEARTBEAT_RECONCILE);
         if (! $last) {
-            return $this->row('scheduler', 'Tác vụ tự động định kỳ', 'fail', 'Chưa chạy lần nào (đối soát thanh toán, trả ghế hết hạn, nhắc giờ chiếu). Mở một cửa sổ lệnh và chạy: php artisan schedule:work');
+            return $this->row('scheduler', $label, 'fail',
+                'Chưa chạy. Hệ thống chưa tự kiểm tra thanh toán, trả ghế hết hạn và gửi email nhắc giờ chiếu theo lịch. Web vẫn tự làm khi có người truy cập, nhưng nên nhờ kỹ thuật viên bật.',
+                'Chạy lệnh: php artisan schedule:work (để cửa sổ này luôn mở), hoặc tạo cron chạy "php artisan schedule:run" mỗi phút.');
         }
         $age = Carbon::parse($last)->diffInMinutes(now());
 
-        return $this->row('scheduler', 'Tác vụ tự động định kỳ', $age <= 5 ? 'ok' : 'fail', 'Lần chạy gần nhất '.Carbon::parse($last)->format('d/m H:i:s').' ('.(int) $age.' phút trước).');
+        return $this->row('scheduler', $label, $age <= 5 ? 'ok' : 'fail',
+            'Lần chạy gần nhất lúc '.Carbon::parse($last)->format('H:i:s d/m').' ('.(int) $age.' phút trước).'.($age > 5 ? ' Đã ngừng chạy, cần bật lại.' : ''),
+            $age > 5 ? 'Chạy lại lệnh: php artisan schedule:work' : null);
     }
 
     private function queue(): array
     {
+        $label = 'Gửi email trong nền';
         $connection = config('queue.default');
         if ($connection === 'sync') {
-            return $this->row('queue', 'Hàng đợi', 'warn', 'Email được gửi ngay khi khách bấm (QUEUE_CONNECTION=sync): trang có thể chậm hơn nếu máy chủ email phản hồi chậm.');
+            return $this->row('queue', $label, 'warn',
+                'Email được gửi ngay khi khách bấm, nên trang có thể chậm vài giây nếu hộp thư gửi đi phản hồi chậm.',
+                'QUEUE_CONNECTION=sync. Có thể đổi sang database và chạy php artisan queue:work.');
         }
         if ($connection !== 'database') {
-            return $this->row('queue', 'Hàng đợi', 'ok', 'Đang dùng hàng đợi '.$connection.'.');
+            return $this->row('queue', $label, 'ok', 'Đang hoạt động.');
         }
         $pending = DB::table('jobs')->count();
         $oldest = DB::table('jobs')->min('created_at');
         $age = $oldest ? now()->timestamp - (int) $oldest : 0;
         $status = $pending === 0 || $age < 600 ? 'ok' : 'fail';
 
-        return $this->row('queue', 'Hàng đợi gửi email', $status, $pending.' việc đang chờ xử lý'.($oldest ? ', việc lâu nhất đã chờ '.intdiv($age, 60).' phút' : '').($status === 'fail' ? '. Có thể chưa bật bộ xử lý hàng đợi, chạy lệnh: php artisan queue:work' : '.'));
+        return $this->row('queue', $label, $status,
+            $status === 'ok'
+                ? ($pending === 0 ? 'Không có email nào đang chờ gửi.' : $pending.' email đang được gửi.')
+                : $pending.' email đang kẹt, lâu nhất đã chờ '.intdiv($age, 60).' phút. Khách chưa nhận được email vé.',
+            $status === 'fail' ? 'Bộ gửi nền chưa chạy. Chạy lệnh: php artisan queue:work (để cửa sổ này luôn mở).' : null);
     }
 
     private function failedJobs(): array
     {
         $count = DB::table('failed_jobs')->count();
 
-        return $this->row('failed_jobs', 'Việc xử lý bị lỗi', $count === 0 ? 'ok' : 'warn', $count.' việc bị lỗi'.($count > 0 ? ' (xem bằng lệnh: php artisan queue:failed).' : '.'));
+        return $this->row('failed_jobs', 'Việc gửi bị lỗi', $count === 0 ? 'ok' : 'warn',
+            $count === 0 ? 'Không có lỗi.' : $count.' lần gửi bị lỗi và đã dừng thử lại.',
+            $count > 0 ? 'Xem: php artisan queue:failed · Thử lại: php artisan queue:retry all' : null);
     }
 
     private function emails(): array
@@ -77,27 +91,36 @@ class SystemHealth
         $stuck = EmailLog::query()->where('status', EmailLog::STATUS_QUEUED)->where('created_at', '<', now()->subMinutes(15))->count();
         $status = $failed > 0 || $stuck > 0 ? 'warn' : 'ok';
 
-        return $this->row('emails', 'Gửi email', $status, "{$failed} email gửi lỗi trong 24 giờ, {$stuck} email chờ gửi quá 15 phút.");
+        return $this->row('emails', 'Email cho khách', $status,
+            $status === 'ok' ? 'Email gửi bình thường.' : "{$failed} email gửi lỗi trong 24 giờ, {$stuck} email chờ quá 15 phút chưa gửi.",
+            $failed > 0 ? 'Kiểm tra cấu hình MAIL_* trong .env (máy chủ gửi thư, tài khoản, mật khẩu ứng dụng).' : null);
     }
 
     private function stalePayments(): array
     {
         $stale = Payment::query()->where('status', 'pending')->where('created_at', '<', now()->subMinutes(30))->count();
 
-        return $this->row('payments', 'Giao dịch online treo', $stale === 0 ? 'ok' : 'warn', $stale.' giao dịch đang chờ cổng thanh toán quá 30 phút.');
+        return $this->row('payments', 'Thanh toán online bị treo', $stale === 0 ? 'ok' : 'warn',
+            $stale === 0 ? 'Không có giao dịch nào bị treo.' : $stale.' giao dịch khách đã mở cổng MoMo/VNPay hơn 30 phút mà chưa có kết quả.',
+            $stale > 0 ? 'Hệ thống sẽ tự hủy và trả ghế. Có thể đối soát ngay: php artisan payments:reconcile' : null);
     }
 
     private function backup(): array
     {
+        $label = 'Sao lưu dữ liệu';
         $dir = self::backupDirectory();
         $files = File::isDirectory($dir) ? collect(File::files($dir))->filter(fn ($f) => str_ends_with($f->getFilename(), '.sql.gz')) : collect();
         if ($files->isEmpty()) {
-            return $this->row('backup', 'Sao lưu cơ sở dữ liệu', 'fail', 'Chưa có bản sao lưu trong '.$dir.'. Tạo bản sao lưu bằng lệnh: php artisan db:backup');
+            return $this->row('backup', $label, 'fail',
+                'Chưa có bản sao lưu nào. Nếu máy hỏng sẽ mất toàn bộ phim, lịch chiếu và đơn vé.',
+                'Tạo bản sao lưu: php artisan db:backup (lưu tại '.$dir.').');
         }
         $latest = $files->sortByDesc(fn ($f) => $f->getMTime())->first();
         $hours = (now()->timestamp - $latest->getMTime()) / 3600;
 
-        return $this->row('backup', 'Sao lưu cơ sở dữ liệu', $hours <= 26 ? 'ok' : 'fail', 'Bản mới nhất '.$latest->getFilename().' ('.round($hours, 1).' giờ trước, '.round($latest->getSize() / 1024).' KB).');
+        return $this->row('backup', $label, $hours <= 26 ? 'ok' : 'fail',
+            'Bản gần nhất cách đây '.round($hours, 1).' giờ.'.($hours > 26 ? ' Đã quá 1 ngày chưa sao lưu.' : ''),
+            'Tệp '.$latest->getFilename().' ('.round($latest->getSize() / 1024).' KB) trong '.$dir.'. Sao lưu ngay: php artisan db:backup');
     }
 
     private function logs(): array
@@ -106,13 +129,17 @@ class SystemHealth
         $writable = is_writable($dir);
         $file = $dir.'/laravel.log';
         $size = is_file($file) ? filesize($file) : 0;
-        $status = ! $writable ? 'fail' : ($size > 50 * 1024 * 1024 ? 'warn' : 'ok');
+        $big = $size > 50 * 1024 * 1024;
+        $status = ! $writable ? 'fail' : ($big ? 'warn' : 'ok');
 
-        return $this->row('logs', 'Ghi nhật ký', $status, ($writable ? 'Thư mục storage/logs ghi được' : 'Thư mục storage/logs KHÔNG ghi được').', tệp nhật ký laravel.log '.round($size / 1024).' KB'.($size > 50 * 1024 * 1024 ? ' (nên đặt LOG_STACK=daily để chia nhật ký theo ngày).' : '.'));
+        return $this->row('logs', 'Ghi nhật ký lỗi', $status,
+            ! $writable ? 'Không ghi được nhật ký, khi có lỗi sẽ không tra cứu được nguyên nhân.' : ($big ? 'Tệp nhật ký quá lớn.' : 'Bình thường.'),
+            'Thư mục storage/logs '.($writable ? 'ghi được' : 'KHÔNG ghi được').', laravel.log '.round($size / 1024).' KB'.($big ? '. Nên đặt LOG_STACK=daily.' : '.'));
     }
 
-    private function row(string $key, string $label, string $status, string $detail): array
+    /** detail: lời giải thích cho người vận hành; fix: hướng dẫn kỹ thuật (ẩn trên giao diện). */
+    private function row(string $key, string $label, string $status, string $detail, ?string $fix = null): array
     {
-        return compact('key', 'label', 'status', 'detail');
+        return compact('key', 'label', 'status', 'detail', 'fix');
     }
 }

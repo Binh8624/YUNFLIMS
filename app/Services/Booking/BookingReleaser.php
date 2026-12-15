@@ -31,7 +31,7 @@ class BookingReleaser
             return false;
         }
 
-        $this->releaseLocked($locked, ['payment_status' => 'timeout'], 'Booking đã hết thời gian giữ ghế.');
+        $this->releaseLocked($locked, ['payment_status' => 'timeout'], 'Đơn vé đã hết thời gian giữ ghế.');
 
         return true;
     }
@@ -63,7 +63,7 @@ class BookingReleaser
                 'ticket_status' => 'cancelled',
             ]);
             $this->releaseSeats($expiredIds);
-            $this->cancelPendingConcessions($expiredIds, 'Booking đã hết thời gian giữ ghế.');
+            $this->cancelPendingConcessions($expiredIds, 'Đơn vé đã hết thời gian giữ ghế.');
             app(PromotionService::class)->releaseForBookings($expiredIds);
 
             return count($expiredIds);

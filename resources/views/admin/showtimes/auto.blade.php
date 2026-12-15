@@ -39,7 +39,7 @@
                         Tự động chọn một phòng tương thích còn trống cho mỗi ngày và khung giờ
                     </label>
                 </div>
-                <small class="text-secondary">Ở chế độ hàng loạt, hệ thống phân bổ lần lượt theo phòng ID, kiểm tra lịch hiện có và giữ khoảng nghỉ tối thiểu 15 phút.</small>
+                <small class="text-secondary">Ở chế độ hàng loạt, hệ thống phân bổ lần lượt theo thứ tự phòng, kiểm tra lịch hiện có và giữ khoảng nghỉ tối thiểu 15 phút.</small>
             </div>
             <div class="col-12" id="manual-room-selection" @if (old('auto_allocate')) hidden @endif>
                 <fieldset>
