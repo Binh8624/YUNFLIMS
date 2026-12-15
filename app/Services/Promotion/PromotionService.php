@@ -138,6 +138,24 @@ class PromotionService
      */
     public function releaseForBookings(array $bookingIds): void
     {
+        $this->returnUsage($bookingIds);
+        Booking::whereIn('id', $bookingIds)->update(['promotion_id' => null, 'discount_amount' => 0]);
+    }
+
+    /**
+     * Đơn đã thanh toán được hoàn tiền: trả lại lượt dùng voucher cho khách (khách đã nhận lại
+     * toàn bộ tiền), nhưng giữ nguyên promotion_id / discount_amount trên đơn làm lịch sử.
+     *
+     * @param  array<int, int>  $bookingIds
+     */
+    public function returnUsageForRefundedBookings(array $bookingIds): void
+    {
+        $this->returnUsage($bookingIds);
+    }
+
+    /** @param  array<int, int>  $bookingIds */
+    private function returnUsage(array $bookingIds): void
+    {
         if ($bookingIds === []) {
             return;
         }
@@ -153,7 +171,6 @@ class PromotionService
         }
 
         PromotionUsage::whereIn('id', $usages->pluck('id'))->delete();
-        Booking::whereIn('id', $bookingIds)->update(['promotion_id' => null, 'discount_amount' => 0]);
     }
 
     /**

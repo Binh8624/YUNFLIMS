@@ -67,7 +67,9 @@ concession_orders/migrations khớp 100%.
 | `PAYMENT_MOCK_ENABLED` | thanh toán mô phỏng | `false`. Ở production mock bị khóa cứng dù đặt true |
 | `VNPAY_*`, `MOMO_*` | cổng thật | chỉ bật sau khi đối chiếu sandbox |
 | `PAYMENT_HOLD_GRACE_MINUTES` | thời gian thêm cho khách đang ở cổng thanh toán | 5 |
-| `PAYMENT_REFUND_CUTOFF_HOURS` | khách tự hủy vé đã trả tiền tối thiểu bao nhiêu giờ trước suất chiếu | theo chính sách rạp (mặc định 0 = trước giờ chiếu) |
+| `PAYMENT_REFUND_CUTOFF_HOURS` | khách tự hủy vé online tối thiểu bao nhiêu giờ trước suất chiếu (quầy/quản trị không bị giới hạn, chỉ cần vé chưa soát) | mặc định 2 |
+| `CINEMA_CHECKIN_OPEN_MINUTES` | soát vé mở trước giờ chiếu bao nhiêu phút (0 = không giới hạn) | mặc định 60 |
+| `MAIL_*` | gửi email xác nhận vé và **link đặt lại mật khẩu** (trang Quên mật khẩu) | cần SMTP thật để khách nhận được email; `MAIL_MAILER=log` chỉ ghi vào storage/logs |
 | `MAIL_*` | SMTP | SMTP thật, `MAIL_FROM_ADDRESS` thuộc domain của rạp |
 | `QUEUE_CONNECTION` | `database` (cần queue:work) hoặc `sync` | `database` |
 | `BACKUP_PATH`, `BACKUP_MYSQLDUMP`, `BACKUP_MYSQL` | sao lưu/khôi phục | thư mục ngoài máy chủ web |

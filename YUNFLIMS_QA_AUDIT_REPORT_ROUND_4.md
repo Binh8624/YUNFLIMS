@@ -8,11 +8,11 @@ Môi trường: PHP 8.3, MariaDB, Laravel 12, `php artisan serve`, Playwright/Ch
 | | Kết quả |
 |---|---|
 | Test tự động trước khi sửa | 209/209 pass |
-| Test tự động sau khi sửa | **219/219 pass** (thêm 10 test hồi quy, cả 10 đều **fail trên code cũ**) |
+| Test tự động sau khi sửa | **224/224 pass** (thêm 15 test; 10 test hồi quy lỗi đều **fail trên code cũ**) |
 | Quét 85 trang GET × 7 vai trò (khách vãng lai, khách, bán vé, soát vé, quản lý, nội dung, super admin) | 0 lỗi 500, không trang nào lộ quyền ngoài ma trận trong DEMO.md |
 | Luồng khách thật qua HTTP: đăng nhập → chọn ghế → giữ ghế → thêm đồ ăn → thanh toán → xem vé | OK |
 | Lỗi mới tìm được | **9** (2 nghiêm trọng mất tiền, 4 cao, 1 trung bình, 2 thấp), đã sửa cả 9 |
-| Điểm | 90/100 (vòng 3: 88). Chưa lên cao hơn vì các mục BLOCKED (cổng thanh toán thật, SMTP, máy in, chạy thật trên Laragon) vẫn chưa kiểm chứng. |
+| Điểm | 92/100 (vòng 3: 88). Chưa lên cao hơn vì các mục BLOCKED (cổng thanh toán thật, SMTP, máy in, chạy thật trên Laragon) vẫn chưa kiểm chứng. |
 
 ## 2. Lỗi tìm được và đã sửa
 
@@ -55,19 +55,25 @@ Thanh toán vài đơn → đủ điểm đổi voucher → tự hủy các đơ
 - Thanh toán: chữ ký sai, sai số tiền, callback lặp, thanh toán về muộn sau khi hết hạn (ghi nhận để hoàn tiền).
 - Không có XSS qua `{!! !!}` (chỉ dùng cho SVG QR do hệ thống tạo).
 
-## 4. Còn lại, chưa sửa (cần Binh quyết định)
-| Mức | Mục | Đề xuất |
-|---|---|---|
-| P2 | Chưa có chức năng **Quên mật khẩu** | Thêm luồng đặt lại mật khẩu qua email khi đã có SMTP thật |
-| P2 | `PAYMENT_REFUND_CUTOFF_HOURS=0`: khách tự hủy/hoàn được tới sát giờ chiếu | Đặt 1–2 giờ trong `.env` |
-| P3 | Soát vé được bất kỳ lúc nào trước giờ chiếu (không có "mở cửa trước X phút") | Thêm cửa sổ soát vé nếu rạp cần |
-| P3 | Voucher không được trả lượt khi đơn đã thanh toán bị hoàn tiền | Chính sách đã ghi ở vòng 3, giữ nguyên |
-| BLOCKED | VNPay/MoMo sandbox thật, SMTP thật, camera điện thoại (cần HTTPS), máy in 80mm, chạy thật trên Laragon, load test thật | Như vòng 3 |
+## 4. Việc còn mở đã làm thêm (theo yêu cầu "làm toàn bộ việc chưa giải quyết")
+| Mục | Đã làm |
+|---|---|
+| **Quên mật khẩu** | Link "Quên mật khẩu?" ở trang đăng nhập → nhập email → email tiếng Việt có link đặt lại (hiệu lực 60 phút, bảng `password_reset_tokens` có sẵn) → đặt mật khẩu mới. Luôn báo cùng một câu dù email có tồn tại hay không (không lộ tài khoản). Tài khoản bị khóa không nhận được link. Giới hạn 5 lần/phút. |
+| **Hạn tự hủy vé** | `PAYMENT_REFUND_CUTOFF_HOURS` mặc định **2 giờ**. Trang vé của khách ghi rõ "tự hủy được đến HH:mm"; quá hạn thì ẩn nút và hướng dẫn liên hệ quầy. Quầy/quản trị vẫn hoàn được bất cứ lúc nào nếu vé chưa soát (ví dụ suất chiếu gặp sự cố). |
+| **Cửa sổ soát vé** | `CINEMA_CHECKIN_OPEN_MINUTES` mặc định **60 phút** trước giờ chiếu (0 = không giới hạn). Quét sớm báo "CHƯA ĐẾN GIỜ SOÁT", vé không bị đánh dấu đã dùng. Áp dụng cho máy quét nhân viên, QR tổng hợp và trang check-in qua link. |
+| **Voucher khi hoàn tiền** | Đơn đã thanh toán được hoàn tiền (cổng hoặc tiền mặt tại quầy) trả lại lượt dùng voucher cho khách; số tiền giảm vẫn lưu trên đơn để báo cáo không bị sai. |
+
+Test sau phần này: **224/224 pass** (thêm 5 test: quên mật khẩu, không lộ tài khoản, hạn tự hủy, cửa sổ soát vé, trả lượt voucher).
+
+**Lưu ý khi cập nhật trên Laragon:** thêm vào `.env` nếu muốn khác mặc định: `PAYMENT_REFUND_CUTOFF_HOURS=2`, `CINEMA_CHECKIN_OPEN_MINUTES=60`. Nếu `.env` cũ đang ghi `PAYMENT_REFUND_CUTOFF_HOURS=0` thì sửa thành 2. Muốn khách nhận được email đặt lại mật khẩu thật cần cấu hình SMTP (`MAIL_*`); với `MAIL_MAILER=log` link nằm trong `storage/logs/laravel.log`.
+
+### Vẫn BLOCKED (cần môi trường thật, không làm được trong máy thử)
+VNPay/MoMo sandbox thật, SMTP thật, camera điện thoại (cần HTTPS), máy in 80mm, chạy thật trên Laragon, load test thật.
 
 ## 5. Chạy lại
 ```
 php artisan migrate                              # không có migration mới
 DB_DATABASE=yunflims_test php artisan migrate
-php artisan test                                 # 219 passed
-php artisan test --filter=QaRound4RegressionTest # 10 test của vòng này
+php artisan test                                 # 224 passed
+php artisan test --filter=QaRound4RegressionTest # 15 test của vòng này
 ```

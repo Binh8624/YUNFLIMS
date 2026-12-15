@@ -25,11 +25,12 @@ và để chạy `php artisan queue:work` cùng `php artisan schedule:work`.
 
 ### Khách hàng (customer@yunflims.test)
 1. Trang chủ, tìm phim, xem chi tiết phim và lịch chiếu.
-2. Chọn suất, chọn 2 ghế: ghế chuyển sang "đang giữ" với đồng hồ 5 phút. Mở tab ẩn danh bằng tài khoản khác để thấy ghế đã bị giữ.
+2. Chọn suất, chọn 2 ghế: ghế chuyển sang "đang giữ" với đồng hồ 10 phút. Mở tab ẩn danh bằng tài khoản khác để thấy ghế đã bị giữ.
 3. Trang thanh toán: thêm combo, nhập `DEMO10`, tổng tiền tự tính lại.
 4. Chọn "Thanh toán mô phỏng" > Thành công. Vé có mã QR, tải PDF, email nằm trong `storage/logs/laravel.log` (MAIL_MAILER=log).
 5. Lịch sử đặt vé, trang Thành viên: điểm vừa tích, đổi điểm lấy voucher.
-6. Hủy một vé đã trả tiền (trước giờ chiếu): trạng thái hoàn tiền, điểm đã tích bị thu hồi.
+6. Hủy một vé đã trả tiền (trước giờ chiếu ít nhất 2 giờ): trạng thái hoàn tiền, điểm đã tích bị thu hồi, lượt voucher được trả lại. Nếu điểm của vé đó đã dùng để đổi quà thì khách phải hủy tại quầy.
+7. Đăng xuất, bấm "Quên mật khẩu?" ở trang đăng nhập: với `MAIL_MAILER=log`, link đặt lại nằm trong `storage/logs/laravel.log`.
 
 ### Nhân viên bán vé (seller@yunflims.test)
 1. Mở ca, nhập tiền đầu ca.

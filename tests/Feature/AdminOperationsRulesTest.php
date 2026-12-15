@@ -89,6 +89,8 @@ class AdminOperationsRulesTest extends TestCase
 
     public function test_scanning_combined_qr_splits_movie_ticket_and_food_without_using_them(): void
     {
+        // Suất mẫu chiếu ngày mai: tắt cửa sổ giờ soát vé để kiểm tra các trạng thái khác.
+        config(['cinema.checkin_open_minutes' => 0]);
         [$booking, $order] = $this->paidWithFood();
         $checker = User::factory()->create(['role' => User::ROLE_TICKET_SELLER]);
         $checker->forceFill(['is_active' => true])->save();

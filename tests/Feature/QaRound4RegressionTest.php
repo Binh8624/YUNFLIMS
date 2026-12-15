@@ -13,7 +13,10 @@ use App\Models\Showtime;
 use App\Models\User;
 use App\Services\Payment\MockGateway;
 use App\Services\Payment\PaymentService;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesTestBooking;
@@ -287,5 +290,106 @@ class QaRound4RegressionTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertTrue(Review::where('user_id', $booking->user_id)->where('movie_id', $booking->showtime->movie_id)->exists());
+    }
+
+    public function test_customer_can_reset_a_forgotten_password_by_email(): void
+    {
+        Notification::fake();
+        $user = $this->customer();
+
+        $this->get(route('login'))->assertSee(route('password.request'), false);
+        $this->get(route('password.request'))->assertOk()->assertSee('Quên mật khẩu');
+
+        $this->post(route('password.email'), ['email' => $user->email])->assertSessionHas('success');
+        $token = null;
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use (&$token, $user) {
+            $token = $notification->token;
+            $mail = $notification->toMail($user);
+
+            return $mail->subject === 'YUNFLIMS - Đặt lại mật khẩu' && str_contains($mail->actionUrl, '/reset-password/');
+        });
+
+        $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))->assertOk();
+        $this->post(route('password.update'), [
+            'token' => 'sai-token', 'email' => $user->email,
+            'password' => 'MatKhauMoi123', 'password_confirmation' => 'MatKhauMoi123',
+        ])->assertSessionHasErrors('email');
+
+        $this->post(route('password.update'), [
+            'token' => $token, 'email' => $user->email,
+            'password' => 'MatKhauMoi123', 'password_confirmation' => 'MatKhauMoi123',
+        ])->assertRedirect(route('login'));
+        $this->assertTrue(Hash::check('MatKhauMoi123', $user->fresh()->password));
+    }
+
+    public function test_forgot_password_does_not_reveal_accounts_or_unlock_locked_users(): void
+    {
+        Notification::fake();
+        $locked = $this->customer();
+        $locked->forceFill(['is_active' => false])->save();
+
+        $unknown = $this->post(route('password.email'), ['email' => 'khong-ton-tai@example.com']);
+        $known = $this->post(route('password.email'), ['email' => $locked->email]);
+
+        $this->assertSame($unknown->getSession()->get('success'), $known->getSession()->get('success'));
+        Notification::assertNothingSent();
+    }
+
+    public function test_customer_self_refund_stops_at_the_cutoff_but_admin_can_still_refund(): void
+    {
+        config(['payment.refund_cutoff_hours' => 2]);
+        $booking = $this->makeBooking();
+        $booking->showtime->update(['starts_at' => now()->addMinutes(90), 'ends_at' => now()->addMinutes(180)]);
+        $this->mockSuccess(app(PaymentService::class)->initiate($booking, 'mock', 'mock'));
+
+        $this->actingAs($booking->user)->get(route('bookings.show', $booking))
+            ->assertOk()->assertSee('Đã quá hạn tự hủy vé online')->assertDontSee('Hủy vé &amp; hoàn tiền', false);
+        $this->actingAs($booking->user)->post(route('bookings.cancel', $booking))->assertSessionHasErrors('booking');
+        $this->assertTrue($booking->fresh()->isPaid());
+
+        $this->actingAs($this->admin())
+            ->patch(route('admin.bookings.cancel', $booking), ['reason' => 'Máy chiếu hỏng'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('refunded', $booking->fresh()->payment_status);
+    }
+
+    public function test_tickets_can_only_be_checked_in_once_the_checkin_window_opens(): void
+    {
+        config(['cinema.checkin_open_minutes' => 60]);
+        $booking = $this->makeBooking(); // suất chiếu ngày mai
+        $booking->update(['status' => 'confirmed', 'payment_status' => 'paid', 'paid_at' => now()]);
+        $checker = User::factory()->create(['role' => User::ROLE_TICKET_CHECKER]);
+        $checker->forceFill(['is_active' => true])->save();
+        $checker->cinemas()->sync([$booking->showtime->room->cinema_id]);
+        $scan = fn () => $this->actingAs($checker)->postJson(route('staff.scanner.scan'), [
+            'code' => $booking->booking_code, 'scan_type' => 'ticket', 'showtime_id' => $booking->showtime_id,
+        ]);
+
+        $scan()->assertStatus(422)->assertJson(['status' => 'too_early']);
+        $this->assertSame(0, $booking->bookingSeats()->where('ticket_status', 'used')->count());
+
+        $booking->showtime->update(['starts_at' => now()->addMinutes(30), 'ends_at' => now()->addMinutes(120)]);
+        $scan()->assertOk()->assertJson(['status' => 'valid']);
+    }
+
+    public function test_refund_returns_the_voucher_usage_but_keeps_the_discount_on_record(): void
+    {
+        $booking = $this->makeBooking();
+        $promotion = Promotion::create([
+            'name' => 'Voucher 1 lượt', 'code' => 'QA4'.Str::upper(Str::random(6)),
+            'discount_type' => Promotion::TYPE_FIXED, 'discount_value' => 20000, 'min_order_amount' => 0,
+            'usage_limit' => 1, 'usage_count' => 0, 'applies_to' => 'all', 'channel' => Promotion::CHANNEL_ALL, 'is_active' => true,
+        ]);
+        $this->actingAs($booking->user)->post(route('bookings.promotion.store', $booking), ['promotion_code' => $promotion->code]);
+        $this->mockSuccess(app(PaymentService::class)->initiate($booking->fresh(), 'mock', 'mock'));
+        $this->assertSame(1, $promotion->fresh()->usage_count);
+
+        $this->actingAs($booking->user)->post(route('bookings.cancel', $booking))->assertSessionHasNoErrors();
+
+        $booking->refresh();
+        $this->assertSame('refunded', $booking->payment_status);
+        $this->assertSame('20000.00', $booking->discount_amount);
+        $this->assertSame($promotion->id, $booking->promotion_id);
+        $this->assertSame(0, $promotion->fresh()->usage_count);
     }
 }

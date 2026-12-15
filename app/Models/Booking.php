@@ -119,6 +119,14 @@ class Booking extends Model
         return $this->status === 'confirmed' && $this->payment_status === 'paid';
     }
 
+    /** Hạn khách tự hủy/hoàn vé online (PAYMENT_REFUND_CUTOFF_HOURS trước giờ chiếu). */
+    public function customerRefundDeadline(): ?\Carbon\CarbonInterface
+    {
+        $startsAt = $this->showtime?->starts_at;
+
+        return $startsAt?->copy()->subMinutes((int) round((float) config('payment.refund_cutoff_hours', 2) * 60));
+    }
+
     public function holdHasExpired(): bool
     {
         return ! $this->hold_expires_at || $this->hold_expires_at->lte(now());

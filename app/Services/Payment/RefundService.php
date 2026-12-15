@@ -10,6 +10,7 @@ use App\Models\PaymentRefund;
 use App\Models\User;
 use App\Services\Booking\BookingReleaser;
 use App\Services\LoyaltyService;
+use App\Services\Promotion\PromotionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -41,10 +42,13 @@ class RefundService
                 ]);
             }
 
-            $cutoffHours = (float) config('payment.refund_cutoff_hours', 0);
-            if (now()->greaterThanOrEqualTo($lockedBooking->showtime->starts_at->subHours($cutoffHours))) {
+            // Khách tự hủy: theo hạn PAYMENT_REFUND_CUTOFF_HOURS. Quầy/quản trị xử lý ngoại lệ
+            // (ví dụ suất chiếu gặp sự cố) nên không bị giới hạn thời gian, chỉ cần vé chưa soát.
+            $selfService = (int) $lockedBooking->user_id === (int) $requester->id;
+            if ($selfService && now()->greaterThanOrEqualTo($lockedBooking->customerRefundDeadline())) {
+                $cutoffHours = (float) config('payment.refund_cutoff_hours', 2);
                 throw ValidationException::withMessages([
-                    'booking' => 'Đã quá thời hạn hủy vé theo chính sách (trước giờ chiếu ' . $cutoffHours . ' giờ).',
+                    'booking' => 'Đã quá thời hạn tự hủy vé (trước giờ chiếu ' . rtrim(rtrim(number_format($cutoffHours, 1, ',', ''), '0'), ',') . ' giờ). Vui lòng liên hệ quầy vé.',
                 ]);
             }
 
@@ -136,6 +140,7 @@ class RefundService
             ], 'Đơn vé đã được hoàn tiền.', $requester->id);
             $this->cancelPaidConcessions($lockedBooking, $requester, $reason);
             $this->loyalty->revokeForBooking($lockedBooking);
+            app(PromotionService::class)->returnUsageForRefundedBookings([$lockedBooking->id]);
 
             return $refund;
         });
@@ -153,6 +158,7 @@ class RefundService
         ], 'Đơn vé đã được hoàn tiền.', $requester->id);
         $this->cancelPaidConcessions($lockedBooking, $requester, $reason);
         $this->loyalty->revokeForBooking($lockedBooking);
+        app(PromotionService::class)->returnUsageForRefundedBookings([$lockedBooking->id]);
 
         AdminActivityLog::create([
             'actor_id' => $requester->id,
