@@ -19,7 +19,7 @@
                         </div>
                         <div class="col-6 text-end">
                             <p class="text-secondary mb-1">Số tiền</p>
-                            <strong class="text-warning">{{ number_format((float) $payment->amount) }} đ</strong>
+                            <strong class="text-warning">{{ number_format((float) $payment->amount, 0, ',', '.') }} đ</strong>
                         </div>
                         <div class="col-12">
                             @if ($payment->booking)

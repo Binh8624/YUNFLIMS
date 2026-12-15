@@ -64,8 +64,8 @@
     <div class="row g-3 mb-3">
         @foreach ([
             ['Thực thu', $vnd($summary['net_revenue']), 'bi-cash-stack', $from->format('d/m/Y').' – '.$to->format('d/m/Y')],
-            ['Tiền vé', $vnd($summary['ticket_revenue']), 'bi-ticket-perforated', number_format($summary['tickets']).' vé · '.number_format($summary['bookings']).' đơn'],
-            ['Tiền đồ ăn', $vnd($summary['food_revenue']), 'bi-cup-straw', number_format($summary['food_orders']).' đơn đồ ăn'],
+            ['Tiền vé', $vnd($summary['ticket_revenue']), 'bi-ticket-perforated', number_format($summary['tickets'], 0, ',', '.').' vé · '.number_format($summary['bookings'], 0, ',', '.').' đơn'],
+            ['Tiền đồ ăn', $vnd($summary['food_revenue']), 'bi-cup-straw', number_format($summary['food_orders'], 0, ',', '.').' đơn đồ ăn'],
             ['Giảm giá voucher', '-'.$vnd($summary['discount']), 'bi-percent', 'Trung bình '.$vnd($summary['average_order']).'/đơn vé'],
         ] as [$label, $value, $icon, $note])
             <div class="col-6 col-xl-3">
@@ -142,7 +142,7 @@
                         <thead><tr><th>Cụm rạp</th><th class="text-end">Đơn vé</th><th class="text-end">Vé</th><th class="text-end">Đồ ăn</th><th class="text-end">Thực thu</th></tr></thead>
                         <tbody>
                             @forelse ($cinemaRevenue as $row)
-                                <tr><td>{{ $row->name }}</td><td class="text-end">{{ number_format($row->orders) }}</td><td class="text-end">{{ $vnd($row->tickets) }}</td><td class="text-end">{{ $vnd($row->food) }}</td><td class="text-end text-warning">{{ $vnd($row->net) }}</td></tr>
+                                <tr><td>{{ $row->name }}</td><td class="text-end">{{ number_format($row->orders, 0, ',', '.') }}</td><td class="text-end">{{ $vnd($row->tickets) }}</td><td class="text-end">{{ $vnd($row->food) }}</td><td class="text-end text-warning">{{ $vnd($row->net) }}</td></tr>
                             @empty
                                 <tr><td colspan="5"><div class="admin-empty-state">Chưa có rạp được phân công.</div></td></tr>
                             @endforelse
@@ -159,7 +159,7 @@
                         <thead><tr><th>Phim</th><th class="text-end">Đơn</th><th class="text-end">Vé</th><th class="text-end">Tiền vé</th></tr></thead>
                         <tbody>
                             @forelse ($movieRevenue as $row)
-                                <tr><td>{{ $row->title }}</td><td class="text-end">{{ number_format($row->orders) }}</td><td class="text-end">{{ number_format($row->tickets) }}</td><td class="text-end text-warning">{{ $vnd($row->revenue) }}</td></tr>
+                                <tr><td>{{ $row->title }}</td><td class="text-end">{{ number_format($row->orders, 0, ',', '.') }}</td><td class="text-end">{{ number_format($row->tickets, 0, ',', '.') }}</td><td class="text-end text-warning">{{ $vnd($row->revenue) }}</td></tr>
                             @empty
                                 <tr><td colspan="4"><div class="admin-empty-state">Chưa có doanh thu phim trong kỳ.</div></td></tr>
                             @endforelse
@@ -176,7 +176,7 @@
                         <thead><tr><th>Sản phẩm</th><th class="text-end">Số lượng</th><th class="text-end">Doanh thu</th></tr></thead>
                         <tbody>
                             @forelse ($foodByProduct as $row)
-                                <tr><td>{{ $row->product_name }}</td><td class="text-end">{{ number_format((int) $row->quantity) }}</td><td class="text-end text-warning">{{ $vnd($row->revenue) }}</td></tr>
+                                <tr><td>{{ $row->product_name }}</td><td class="text-end">{{ number_format((int) $row->quantity, 0, ',', '.') }}</td><td class="text-end text-warning">{{ $vnd($row->revenue) }}</td></tr>
                             @empty
                                 <tr><td colspan="3"><div class="admin-empty-state">Chưa bán đồ ăn trong kỳ.</div></td></tr>
                             @endforelse
@@ -193,7 +193,7 @@
                         <thead><tr><th>Rạp / phòng</th><th class="text-end">Suất</th><th class="text-end">Ghế bán / sức chứa</th><th class="text-end">Lấp đầy</th></tr></thead>
                         <tbody>
                             @forelse ($roomOccupancy as $row)
-                                <tr><td>{{ $row->cinema }} · {{ $row->room }}</td><td class="text-end">{{ number_format($row->showtimes) }}</td><td class="text-end">{{ number_format($row->sold) }} / {{ number_format($row->capacity) }}</td><td class="text-end">{{ number_format($row->occupancy, 1, ',', '.') }}%</td></tr>
+                                <tr><td>{{ $row->cinema }} · {{ $row->room }}</td><td class="text-end">{{ number_format($row->showtimes, 0, ',', '.') }}</td><td class="text-end">{{ number_format($row->sold, 0, ',', '.') }} / {{ number_format($row->capacity, 0, ',', '.') }}</td><td class="text-end">{{ number_format($row->occupancy, 1, ',', '.') }}%</td></tr>
                             @empty
                                 <tr><td colspan="4"><div class="admin-empty-state">Không có suất chiếu trong kỳ.</div></td></tr>
                             @endforelse
@@ -227,7 +227,7 @@
                         <thead><tr><th>Nhân viên</th><th class="text-end">Vé tại quầy</th><th class="text-end">Đồ ăn</th><th class="text-end">Vé đã soát</th></tr></thead>
                         <tbody>
                             @forelse ($staffActivity as $row)
-                                <tr><td>{{ $row->name }}<div class="small text-secondary">{{ \App\Models\User::roleLabel($row->role) }}</div></td><td class="text-end">{{ $row->ticket_orders }} đơn<div class="small text-secondary">{{ $vnd($row->ticket_revenue) }}</div></td><td class="text-end">{{ $row->food_orders }} đơn<div class="small text-secondary">{{ $vnd($row->food_revenue) }}</div></td><td class="text-end">{{ number_format($row->scans) }}</td></tr>
+                                <tr><td>{{ $row->name }}<div class="small text-secondary">{{ \App\Models\User::roleLabel($row->role) }}</div></td><td class="text-end">{{ $row->ticket_orders }} đơn<div class="small text-secondary">{{ $vnd($row->ticket_revenue) }}</div></td><td class="text-end">{{ $row->food_orders }} đơn<div class="small text-secondary">{{ $vnd($row->food_revenue) }}</div></td><td class="text-end">{{ number_format($row->scans, 0, ',', '.') }}</td></tr>
                             @empty
                                 <tr><td colspan="4"><div class="admin-empty-state">Chưa có hoạt động nhân viên trong kỳ.</div></td></tr>
                             @endforelse
@@ -244,7 +244,7 @@
                         <thead><tr><th>Phương thức</th><th class="text-end">Giao dịch</th><th class="text-end">Thực thu vé</th></tr></thead>
                         <tbody>
                             @forelse ($paymentMethods as $row)
-                                <tr><td>{{ $row->method === 'cash_counter' ? 'Tiền mặt tại quầy' : \App\Mail\BookingConfirmedMail::paymentLabel($row->method) }}</td><td class="text-end">{{ number_format($row->transactions) }}</td><td class="text-end text-warning">{{ $vnd($row->revenue) }}</td></tr>
+                                <tr><td>{{ $row->method === 'cash_counter' ? 'Tiền mặt tại quầy' : \App\Mail\BookingConfirmedMail::paymentLabel($row->method) }}</td><td class="text-end">{{ number_format($row->transactions, 0, ',', '.') }}</td><td class="text-end text-warning">{{ $vnd($row->revenue) }}</td></tr>
                             @empty
                                 <tr><td colspan="3"><div class="admin-empty-state">Chưa có giao dịch thanh toán.</div></td></tr>
                             @endforelse

@@ -57,7 +57,7 @@
                     @endfor
                 </span>
                 <strong class="ms-2">
-                    {{ number_format((float) $movie->reviews_avg_rating, 1) }}/5
+                    {{ number_format((float) $movie->reviews_avg_rating, 1, ',', '.') }}/5
                 </strong>
                 <span class="text-secondary">
                     ({{ $movie->reviews_count }} đánh giá)
@@ -219,6 +219,26 @@
             <div class="card bg-dark border-secondary cinema-panel" id="movie-reviews">
                 <div class="card-body">
                     <h2 class="h4 mb-3">Đánh giá phim</h2>
+
+                    @if ($movie->reviews_count > 0)
+                        <div class="row g-3 align-items-center mb-4" aria-label="Thống kê số sao">
+                            <div class="col-sm-3 text-center">
+                                <div class="display-5 fw-bold text-warning">{{ number_format((float) $movie->reviews_avg_rating, 1, ',', '.') }}</div>
+                                <div class="small text-secondary">trên 5 sao · {{ $movie->reviews_count }} đánh giá</div>
+                            </div>
+                            <div class="col-sm-9">
+                                @foreach ($ratingBreakdown as $row)
+                                    <div class="d-flex align-items-center gap-2 small mb-1" title="{{ $row['count'] }} người chấm {{ $row['star'] }} sao">
+                                        <span class="text-nowrap" style="width:3.2rem">{{ $row['star'] }} <i class="bi bi-star-fill text-warning"></i></span>
+                                        <div class="progress flex-grow-1 bg-secondary bg-opacity-25" style="height:8px" role="progressbar" aria-label="{{ $row['star'] }} sao" aria-valuenow="{{ $row['percent'] }}" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="progress-bar bg-warning" style="width: {{ $row['percent'] }}%"></div>
+                                        </div>
+                                        <span class="text-secondary text-end" style="width:3.5rem">{{ $row['count'] }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
 
 
                     @if ($errors->any())

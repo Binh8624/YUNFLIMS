@@ -79,6 +79,8 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'loyalty_points' => 'integer',
             'lifetime_points' => 'integer',
+            'birth_date' => 'date',
+            'birth_date_set_at' => 'datetime',
         ];
     }
 

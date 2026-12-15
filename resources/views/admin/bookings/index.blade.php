@@ -14,7 +14,7 @@
         <div class="col-auto"><button class="btn btn-outline-light">Lọc đơn</button></div>
     </form>
     @if ($hiddenCount > 0)
-        <p class="small text-secondary">Đang ẩn {{ number_format($hiddenCount) }} đơn thanh toán thất bại hoặc quá hạn giữ ghế. Hệ thống tự hủy các đơn này và trả ghế; dữ liệu vẫn được lưu để đối soát.</p>
+        <p class="small text-secondary">Đang ẩn {{ number_format($hiddenCount, 0, ',', '.') }} đơn thanh toán thất bại hoặc quá hạn giữ ghế. Hệ thống tự hủy các đơn này và trả ghế; dữ liệu vẫn được lưu để đối soát.</p>
     @endif
     <div class="card bg-dark border-secondary"><div class="table-responsive">
         <table class="table table-dark table-hover align-middle mb-0"><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Phim / suất</th><th>Ghế</th><th>Tổng</th><th>Đơn / thanh toán</th><th></th></tr></thead>

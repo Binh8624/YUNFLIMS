@@ -52,7 +52,7 @@
                                     <span><i class="bi bi-badge-3d" aria-hidden="true"></i>{{ $movie->format?->name ?? 'Định dạng chưa cập nhật' }}</span>
                                     <span><i class="bi bi-person-badge" aria-hidden="true"></i>{{ $movie->ageRatingLabel() }}</span>
                                     @if ($movie->reviews_count > 0)
-                                        <span><i class="bi bi-star-fill" aria-hidden="true"></i>{{ number_format((float) $movie->reviews_avg_rating, 1) }}/5</span>
+                                        <span><i class="bi bi-star-fill" aria-hidden="true"></i>{{ number_format((float) $movie->reviews_avg_rating, 1, ',', '.') }}/5</span>
                                     @endif
                                 </div>
                                 <div class="hero-actions">
@@ -187,7 +187,7 @@
                                 @endif
                                 <span>{{ $movie->format?->name ?? 'Định dạng chưa cập nhật' }}</span>
                                 @if ($movie->reviews_count > 0)
-                                    <span class="home-movie-score"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ number_format((float) $movie->reviews_avg_rating, 1) }}</span>
+                                    <span class="home-movie-score"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ number_format((float) $movie->reviews_avg_rating, 1, ',', '.') }}</span>
                                 @endif
                             </p>
                             <div class="home-movie-actions">

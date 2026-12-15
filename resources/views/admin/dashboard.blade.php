@@ -62,13 +62,13 @@
         @foreach ([
             ['Thực thu hôm nay', number_format($stats['revenue_today'], 0, ',', '.') . ' đ', 'bi-cash-stack', 'Vé + đồ ăn − giảm giá · đồ ăn '.number_format($stats['food_today'], 0, ',', '.').' đ'],
             ['Thực thu tháng này', number_format($stats['revenue_month'], 0, ',', '.') . ' đ', 'bi-graph-up-arrow', 'Theo ngày thanh toán'],
-            ['Giao dịch online đang chờ', number_format($stats['pending_payments']), 'bi-hourglass-split', $stats['late_success'] > 0 ? $stats['late_success'].' thành công muộn cần hoàn tiền' : 'Không có giao dịch thành công muộn'],
-            ['Vé đã thanh toán hôm nay', number_format($stats['tickets_today']), 'bi-ticket-perforated', 'Vé thuộc giao dịch thành công'],
-            ['Đơn đặt hôm nay', number_format($stats['bookings_today']), 'bi-receipt', 'Tất cả trạng thái đơn'],
-            ['Phim đang chiếu', number_format($stats['movies_now_showing']), 'bi-film', 'Theo trạng thái hiện tại'],
-            ['Suất chiếu hôm nay', number_format($stats['showtimes_today']), 'bi-calendar2-week', 'Lịch đã lên trong ngày'],
-            ['Khách hàng', number_format($stats['customers']), 'bi-people', 'Tài khoản khách hàng'],
-            ['Lấp đầy ghế hôm nay', number_format($stats['occupancy'], 1) . '%', 'bi-grid-3x3', 'Ghế đặt/giữ trên sức chứa hoạt động'],
+            ['Giao dịch online đang chờ', number_format($stats['pending_payments'], 0, ',', '.'), 'bi-hourglass-split', $stats['late_success'] > 0 ? $stats['late_success'].' thành công muộn cần hoàn tiền' : 'Không có giao dịch thành công muộn'],
+            ['Vé đã thanh toán hôm nay', number_format($stats['tickets_today'], 0, ',', '.'), 'bi-ticket-perforated', 'Vé thuộc giao dịch thành công'],
+            ['Đơn đặt hôm nay', number_format($stats['bookings_today'], 0, ',', '.'), 'bi-receipt', 'Tất cả trạng thái đơn'],
+            ['Phim đang chiếu', number_format($stats['movies_now_showing'], 0, ',', '.'), 'bi-film', 'Theo trạng thái hiện tại'],
+            ['Suất chiếu hôm nay', number_format($stats['showtimes_today'], 0, ',', '.'), 'bi-calendar2-week', 'Lịch đã lên trong ngày'],
+            ['Khách hàng', number_format($stats['customers'], 0, ',', '.'), 'bi-people', 'Tài khoản khách hàng'],
+            ['Lấp đầy ghế hôm nay', number_format($stats['occupancy'], 1, ',', '.') . '%', 'bi-grid-3x3', 'Ghế đặt/giữ trên sức chứa hoạt động'],
         ] as [$label, $value, $icon, $note])
             <div class="col-6 col-xl-3">
                 <article class="admin-stat-card">

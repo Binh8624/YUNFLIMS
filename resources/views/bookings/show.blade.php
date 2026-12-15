@@ -157,6 +157,10 @@
                 @endif
                 @if ($booking->status === 'confirmed' && $booking->payment_status === 'paid')
                     <a href="{{ route('bookings.ticket-pdf', $booking) }}" class="btn btn-warning"><i class="bi bi-file-earmark-pdf"></i> Tải vé PDF</a>
+                    @if ($booking->showtime->starts_at->isFuture())
+                        <a href="{{ app(\App\Services\Ticket\CalendarInvite::class)->googleUrl($booking) }}" target="_blank" rel="noopener" class="btn btn-outline-light"><i class="bi bi-calendar-plus"></i> Thêm vào Google Lịch</a>
+                        <a href="{{ route('bookings.calendar', $booking) }}" class="btn btn-outline-light" title="Dùng cho iPhone, Outlook và lịch trên máy tính"><i class="bi bi-calendar-event"></i> Lưu vào lịch điện thoại</a>
+                    @endif
                     <form method="POST" action="{{ route('bookings.confirmation-email.resend', $booking) }}">
                         @csrf
                         <button type="submit" class="btn btn-outline-light">Gửi lại email xác nhận</button>

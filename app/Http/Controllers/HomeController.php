@@ -207,6 +207,17 @@ class HomeController extends Controller
         $movie->loadCount('reviews')
             ->loadAvg('reviews', 'rating');
 
+        // Số đánh giá theo từng mức sao (5 → 1) để vẽ thanh tỷ lệ.
+        $ratingCounts = $movie->reviews()
+            ->selectRaw('rating, COUNT(*) as total')
+            ->groupBy('rating')
+            ->pluck('total', 'rating');
+        $ratingBreakdown = collect([5, 4, 3, 2, 1])->map(fn (int $star) => [
+            'star' => $star,
+            'count' => (int) ($ratingCounts[$star] ?? 0),
+            'percent' => $movie->reviews_count > 0 ? round(((int) ($ratingCounts[$star] ?? 0)) * 100 / $movie->reviews_count) : 0,
+        ]);
+
         // Danh sách đánh giá có phân trang.
         $reviews = $movie->reviews()
             ->with('user')
@@ -250,7 +261,7 @@ class HomeController extends Controller
         ->where('bookings.user_id', auth()->id())
         ->where('bookings.status', 'confirmed')
         ->where('bookings.payment_status', 'paid')
-        ->where('bookings.ticket_status', 'used')
+        ->whereIn('bookings.ticket_status', ['used', 'partial'])
         ->exists();
 
         return view('movies.show', compact(
@@ -260,7 +271,8 @@ class HomeController extends Controller
             'relatedGenre',
             'date',
             'reviews',
-            'canReview'
+            'canReview',
+            'ratingBreakdown'
         ));
     }
 }

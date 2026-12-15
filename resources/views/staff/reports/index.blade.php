@@ -51,13 +51,13 @@
 
     <div class="row g-3 mb-4">
         @foreach ([
-            ['Số vé bán', number_format($ticketCount), 'bi-ticket-perforated'],
+            ['Số vé bán', number_format($ticketCount, 0, ',', '.'), 'bi-ticket-perforated'],
             ['Doanh thu vé', number_format($ticketRevenue, 0, ',', '.').' đ', 'bi-cash-stack'],
             ['Doanh thu đồ ăn', number_format($foodRevenue, 0, ',', '.').' đ', 'bi-cup-straw'],
             ['Giảm giá voucher', '-'.number_format($discountTotal, 0, ',', '.').' đ', 'bi-percent'],
             ['Thực thu', number_format($ticketRevenue + $foodRevenue - $discountTotal, 0, ',', '.').' đ', 'bi-graph-up-arrow'],
-            ['Đơn vé đã hủy', number_format($cancelledBookings), 'bi-x-circle'],
-            ['Đơn đồ ăn hủy', number_format($cancelledFoodOrders), 'bi-bag-x'],
+            ['Đơn vé đã hủy', number_format($cancelledBookings, 0, ',', '.'), 'bi-x-circle'],
+            ['Đơn đồ ăn hủy', number_format($cancelledFoodOrders, 0, ',', '.'), 'bi-bag-x'],
         ] as [$label, $value, $icon])
             <div class="col-6 col-lg-4 col-xxl">
                 <div class="cinema-panel p-3 h-100">
@@ -78,7 +78,7 @@
                     @forelse ($foodByProduct as $row)
                         <tr>
                             <td>{{ $row->product_name }}</td>
-                            <td class="text-end">{{ number_format((int) $row->quantity) }}</td>
+                            <td class="text-end">{{ number_format((int) $row->quantity, 0, ',', '.') }}</td>
                             <td class="text-end">{{ number_format((float) $row->revenue, 0, ',', '.') }} đ</td>
                             <td class="text-end">{{ $foodRevenue > 0 ? number_format((float) $row->revenue * 100 / $foodRevenue, 1, ',', '.') : 0 }}%</td>
                         </tr>

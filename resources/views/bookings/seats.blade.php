@@ -77,7 +77,7 @@
                         $seatGap = $previousSeatNumber === null ? 0 : max(0, $seat->seat_number - $previousSeatNumber - 1);
                     @endphp
 
-                    <label class="seat-label" style="--seat-gap: {{ $seatGap }}" title="Hàng {{ chr(64 + (int) $seat->row_number) }}, ghế {{ $seat->seat_number }} · {{ \App\Support\Labels::seatType($seat->seat_type) }} · {{ number_format($priceMap[$seat->id]) }} đ">
+                    <label class="seat-label" style="--seat-gap: {{ $seatGap }}" title="Hàng {{ chr(64 + (int) $seat->row_number) }}, ghế {{ $seat->seat_number }} · {{ \App\Support\Labels::seatType($seat->seat_type) }} · {{ number_format($priceMap[$seat->id], 0, ',', '.') }} đ">
                         <input
                             type="checkbox"
                             name="seats[]"
@@ -89,7 +89,7 @@
                             data-seat-type="{{ $seat->seat_type }}"
                             data-seat-label="{{ $seatLabel }}"
                             data-status="{{ $status }}"
-                            aria-label="Hàng {{ chr(64 + (int) $seat->row_number) }}, ghế {{ $seat->seat_number }}, {{ \App\Support\Labels::seatType($seat->seat_type) }}, {{ ['available' => 'còn trống', 'booked' => 'đã bán', 'held' => 'đang được giữ', 'inactive' => 'tạm ngưng'][$status] ?? $status }}, {{ number_format($priceMap[$seat->id]) }} đồng"
+                            aria-label="Hàng {{ chr(64 + (int) $seat->row_number) }}, ghế {{ $seat->seat_number }}, {{ \App\Support\Labels::seatType($seat->seat_type) }}, {{ ['available' => 'còn trống', 'booked' => 'đã bán', 'held' => 'đang được giữ', 'inactive' => 'tạm ngưng'][$status] ?? $status }}, {{ number_format($priceMap[$seat->id], 0, ',', '.') }} đồng"
                             {{ in_array($status, ['booked', 'inactive']) ? 'disabled' : '' }}
                             {{ in_array($seat->id, $ownHeldSeatIds) || in_array($seat->id, old('seats', [])) ? 'checked' : '' }}
                         >

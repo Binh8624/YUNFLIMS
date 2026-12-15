@@ -32,7 +32,7 @@
     <section class="admin-panel">
         <div class="admin-panel-heading">
             <h2>Hoạt động quản trị</h2>
-            <span class="small text-secondary">{{ number_format($logs->total()) }} bản ghi</span>
+            <span class="small text-secondary">{{ number_format($logs->total(), 0, ',', '.') }} bản ghi</span>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">

@@ -164,6 +164,52 @@ class LoyaltyService
         ];
     }
 
+    /**
+     * Tặng voucher sinh nhật nếu hôm nay thuộc tháng sinh nhật của khách. Mỗi năm một lần,
+     * hết hạn cuối tháng. Gọi lại bao nhiêu lần cũng không tặng trùng. Trả về voucher vừa tặng (hoặc null).
+     */
+    public function grantBirthdayVoucher(User $user): ?Promotion
+    {
+        $config = config('loyalty.birthday');
+        if (! is_array($config) || ! ($config['enabled'] ?? false)
+            || $user->role !== User::ROLE_CUSTOMER || ! $user->birth_date || ! $user->birth_date_set_at
+            || (int) $user->birth_date->month !== (int) now()->month
+            || $user->birth_date_set_at->gt(now()->subDays((int) ($config['min_days_after_set'] ?? 30)))) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($user, $config) {
+            User::whereKey($user->id)->lockForUpdate()->first();
+            $alreadyGiven = Promotion::where('owner_user_id', $user->id)
+                ->where('source', 'birthday')
+                ->whereYear('starts_at', now()->year)
+                ->exists();
+            if ($alreadyGiven) {
+                return null;
+            }
+
+            return Promotion::create([
+                'name' => $config['name'],
+                'code' => $this->uniqueVoucherCode(),
+                'description' => 'Quà sinh nhật năm '.now()->year,
+                'discount_type' => $config['discount_type'],
+                'discount_value' => $config['discount_value'],
+                'max_discount_amount' => $config['max_discount_amount'] ?? null,
+                'min_order_amount' => 0,
+                'usage_limit' => 1,
+                'usage_count' => 0,
+                'per_user_limit' => 1,
+                'starts_at' => now(),
+                'ends_at' => now()->endOfMonth(),
+                'applies_to' => $config['applies_to'],
+                'channel' => Promotion::CHANNEL_ONLINE,
+                'owner_user_id' => $user->id,
+                'source' => 'birthday',
+                'is_active' => true,
+            ]);
+        });
+    }
+
     private function uniqueVoucherCode(): string
     {
         do {
