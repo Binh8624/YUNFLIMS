@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.manage')
 
 @section('title', 'Quy tắc giá vé - YUNFLIMS')
 

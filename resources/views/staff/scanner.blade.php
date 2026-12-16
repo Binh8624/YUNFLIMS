@@ -1,4 +1,4 @@
-@extends('layouts.staff')
+@extends('layouts.manage')
 
 @section('title', 'Soát QR - YUNFLIMS')
 
@@ -9,7 +9,6 @@
             <span class="hero-kicker">KIỂM SOÁT VÉ VÀ NHẬN HÀNG</span>
             <h1 class="h2 mt-2 mb-0">Soát mã QR</h1>
         </div>
-        <a href="{{ route('staff.dashboard') }}" class="btn btn-outline-light">Khu vực nhân viên</a>
     </div>
 
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif

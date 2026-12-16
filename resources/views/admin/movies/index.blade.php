@@ -1,5 +1,5 @@
 
-@extends('layouts.app')
+@extends('layouts.manage')
 
 @section('title', 'Quản lý phim - YUNFLIMS')
 

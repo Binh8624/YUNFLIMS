@@ -1,4 +1,4 @@
-@extends('layouts.staff')
+@extends('layouts.manage')
 
 @section('title', 'Phiếu bàn giao ca - YUNFLIMS')
 

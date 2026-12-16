@@ -164,6 +164,20 @@ class User extends Authenticatable
         return in_array(self::normalizeRole($this->role), self::STAFF_ROLES, true);
     }
 
+    /**
+     * Trang đầu tiên của khu quản lý cho tài khoản này (dùng khi đăng nhập và nút "Trang quản lý").
+     * Người có quyền quản lý vào bảng điều khiển; nhân viên quầy vào trang "Hôm nay tại rạp".
+     */
+    public function managementHomeRoute(): string
+    {
+        return match (true) {
+            $this->hasPermission('manage_reports') => 'admin.dashboard',
+            $this->hasPermission('sell_tickets'), $this->hasPermission('check_tickets') => 'staff.dashboard',
+            $this->hasPermission('manage_content') => 'admin.movies.index',
+            default => 'home',
+        };
+    }
+
     public function worksAtAssignedCinemas(): bool
     {
         return in_array(self::normalizeRole($this->role), self::BRANCH_ROLES, true);

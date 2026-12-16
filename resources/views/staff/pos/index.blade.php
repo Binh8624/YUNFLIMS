@@ -1,4 +1,4 @@
-@extends('layouts.staff')
+@extends('layouts.manage')
 
 @section('title', 'Bán vé tại quầy - YUNFLIMS')
 
@@ -9,7 +9,6 @@
             <span class="hero-kicker">Bán vé tại quầy</span>
             <h1 class="h2 mt-2 mb-0">Bán vé tại quầy</h1>
         </div>
-        <a href="{{ route('staff.dashboard') }}" class="btn btn-outline-light">Khu vực nhân viên</a>
     </div>
 
     @if ($errors->any())
