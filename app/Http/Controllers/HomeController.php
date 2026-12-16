@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\CatalogCache;
 use App\Models\Movie;
+use App\Services\Booking\CustomerSchedule;
 use App\Support\MovieGenres;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -15,20 +16,21 @@ class HomeController extends Controller
 {
     public function index()
     {
+        $publicMovies = fn () => Movie::query()
+            ->where('age_rating', '<>', 'C')
+            ->whereNotNull('title')
+            ->where('title', '<>', '')
+            ->whereNotNull('poster')
+            ->where('poster', '<>', '');
+
         $hasPopularityData = Movie::query()
             ->whereHas('bookings', fn (Builder $bookings) => $bookings
                 ->where('bookings.status', 'confirmed'))
             ->exists()
             || DB::table('reviews')->exists();
 
-        $featuredQuery = Movie::query()
+        $withStats = fn (Builder $query) => $query
             ->with(['formats', 'format'])
-            ->where('status', 'now_showing')
-            ->where('age_rating', '<>', 'C')
-            ->whereNotNull('title')
-            ->where('title', '<>', '')
-            ->whereNotNull('poster')
-            ->where('poster', '<>', '')
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->withCount([
@@ -36,66 +38,51 @@ class HomeController extends Controller
                     ->where('bookings.status', 'confirmed'),
             ]);
 
+        // Ảnh lớn đầu trang: phim đang chiếu được đặt/đánh giá nhiều nhất,
+        // hoặc phim quản trị đánh dấu nổi bật khi chưa có dữ liệu.
+        $bannerQuery = $withStats($publicMovies()->where('status', 'now_showing'));
         if ($hasPopularityData) {
-            $featuredQuery
+            $bannerQuery
                 ->where(fn (Builder $query) => $query
                     ->whereHas('bookings', fn (Builder $bookings) => $bookings
                         ->where('bookings.status', 'confirmed'))
-                    ->orWhereHas('reviews'))
+                    ->orWhereHas('reviews')
+                    ->orWhere('is_featured', true))
                 ->orderByDesc('bookings_count')
                 ->orderByDesc('reviews_avg_rating');
         } else {
-            $featuredQuery->where('is_featured', true);
+            $bannerQuery->where('is_featured', true);
+        }
+        $bannerMovies = $bannerQuery->orderByDesc('created_at')->limit(5)->get();
+
+        if ($bannerMovies->isEmpty()) {
+            $bannerMovies = $withStats($publicMovies()->whereIn('status', ['now_showing', 'coming_soon']))
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get();
         }
 
-        $featured = $featuredQuery
-            ->orderByDesc('created_at')
-            ->limit(5)
-            ->get();
-
-        $movies = Movie::query()
-            ->with(['formats', 'format'])
-            ->where('status', 'now_showing')
-            ->where('age_rating', '<>', 'C')
-            ->whereNotNull('title')
-            ->where('title', '<>', '')
-            ->whereNotNull('poster')
-            ->where('poster', '<>', '')
-            ->whereNotIn('id', $featured->modelKeys())
-            ->withAvg('reviews', 'rating')
-            ->withCount('reviews')
+        $nowShowing = $withStats($publicMovies()->where('status', 'now_showing'))
+            ->orderByDesc('bookings_count')
             ->orderByDesc('reviews_avg_rating')
             ->orderByDesc('created_at')
-            ->limit(5)
+            ->limit(10)
             ->get();
 
-        $comingSoon = Movie::query()
-            ->with(['formats', 'format'])
-            ->where('status', 'coming_soon')
-            ->where('age_rating', '<>', 'C')
-            ->whereNotNull('title')
-            ->where('title', '<>', '')
-            ->whereNotNull('poster')
-            ->where('poster', '<>', '')
+        $comingSoon = $withStats($publicMovies()->where('status', 'coming_soon'))
+            ->orderByRaw('release_date IS NULL')
+            ->orderBy('release_date')
             ->latest()
             ->limit(5)
             ->get();
 
-        $bannerMovies = Movie::query()
-            ->with('format')
-            ->whereIn('status', ['now_showing', 'coming_soon'])
-            ->where('age_rating', '<>', 'C')
-            ->whereNotNull('title')
-            ->where('title', '<>', '')
-            ->whereNotNull('poster')
-            ->where('poster', '<>', '')
-            ->withAvg('reviews', 'rating')
-            ->withCount('reviews')
-            ->orderByDesc('created_at')
-            ->limit(5)
-            ->get();
+        // Thanh "Đặt vé nhanh": chỉ liệt kê phim đang có suất mở bán.
+        $quickMovies = Movie::query()
+            ->whereIn('id', CustomerSchedule::query()->select('movie_id'))
+            ->orderBy('title')
+            ->get(['id', 'title']);
 
-        return view('home', compact('movies', 'featured', 'comingSoon', 'bannerMovies'));
+        return view('home', compact('bannerMovies', 'nowShowing', 'comingSoon', 'quickMovies'));
     }
 
     public function movies(Request $request)

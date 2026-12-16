@@ -16,6 +16,7 @@ use App\Models\Showtime;
 use App\Services\Booking\BookingCancellationService;
 use App\Services\Booking\BookingConfirmationService;
 use App\Services\Booking\BookingReleaser;
+use App\Services\Booking\CustomerSchedule;
 use App\Services\Booking\SeatOccupancy;
 use App\Services\Payment\PaymentService;
 use App\Services\Promotion\PromotionService;
@@ -80,7 +81,7 @@ class BookingController extends Controller
             ]);
         }
 
-        $baseQuery = $this->customerScheduleQuery($filters);
+        $baseQuery = CustomerSchedule::query($filters);
         $showDates = (clone $baseQuery)
             ->where('starts_at', '>=', now())
             ->selectRaw('DATE(starts_at) as show_date')
@@ -120,7 +121,7 @@ class BookingController extends Controller
             ? Movie::query()->find($filters['movie_id'])
             : null;
         $hasSelectedMovieShowtimes = $selectedMovie
-            ? $this->customerScheduleQuery(['movie_id' => $selectedMovie->getKey()])->exists()
+            ? CustomerSchedule::query(['movie_id' => $selectedMovie->getKey()])->exists()
             : false;
 
         return view('bookings.index', compact(
@@ -135,53 +136,6 @@ class BookingController extends Controller
             'selectedMovie',
             'hasSelectedMovieShowtimes'
         ));
-    }
-
-    private function customerScheduleQuery(array $filters): Builder
-    {
-        return Showtime::query()
-            ->where('status', 'scheduled')
-            ->where('starts_at', '>', now())
-            ->where('ends_at', '>', now())
-            ->whereHas('movie', function ($movie) use ($filters) {
-                $movie->whereIn('status', ['now_showing', 'coming_soon'])
-                    ->where('age_rating', '<>', 'C')
-                    ->when(
-                        ! empty($filters['search']),
-                        fn ($movie) => $movie->where('title', 'like', '%'.trim($filters['search']).'%')
-                    )
-                    ->when(
-                        ! empty($filters['movie_id']),
-                        fn ($movie) => $movie->whereKey($filters['movie_id'])
-                    )
-                    ->when(
-                        ! empty($filters['genre']),
-                        fn ($movie) => MovieGenres::applyFilter($movie, $filters['genre'])
-                    )
-                    ->supportsShowtimeFormat();
-            })
-            ->whereHas('format', function ($format) use ($filters) {
-                $format->where('is_active', true)
-                    ->when(
-                        ! empty($filters['format']),
-                        fn ($format) => $format->where('slug', $filters['format'])
-                    );
-            })
-            ->whereHas('room', function ($room) use ($filters) {
-                $room->where('is_active', true)
-                    ->supportsShowtimeFormat()
-                    ->whereHas('cinema', function ($cinema) use ($filters) {
-                        $cinema->where('is_active', true)
-                            ->when(
-                                ! empty($filters['city']),
-                                fn ($cinema) => $cinema->where('city', $filters['city'])
-                            )
-                            ->when(
-                                ! empty($filters['cinema_id']),
-                                fn ($cinema) => $cinema->whereKey($filters['cinema_id'])
-                            );
-                    });
-            });
     }
 
     public function history(Request $request)

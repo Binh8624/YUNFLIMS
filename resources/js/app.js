@@ -99,7 +99,7 @@ document.querySelectorAll('[data-home-carousel]').forEach((element) => {
     }
 
     const carousel = Carousel.getOrCreateInstance(element, {
-        interval: 3000,
+        interval: 7000,
         pause: 'hover',
         touch: true,
         wrap: true,
@@ -153,4 +153,149 @@ document.querySelectorAll('img').forEach((img) => {
     if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
         useImageFallback(img);
     }
+});
+
+// Thanh "Đặt vé nhanh" ở trang chủ: phim → rạp → ngày → suất. Không có JS thì form
+// vẫn gửi tới trang lịch chiếu với phim/rạp/ngày đã chọn.
+document.querySelectorAll('[data-quick-booking]').forEach((form) => {
+    const endpoint = form.dataset.quickBooking;
+    const step = (name) => form.querySelector(`[data-qb-step="${name}"]`);
+    const movie = step('movie');
+    const cinema = step('cinema');
+    const date = step('date');
+    const showtime = step('showtime');
+    const submitText = form.querySelector('[data-qb-submit-text]');
+    const note = form.querySelector('[data-qb-note]');
+    let showtimeUrls = {};
+    let requestId = 0;
+
+    const fill = (select, placeholder, items, valueKey, labelFn) => {
+        select.replaceChildren(new Option(placeholder, ''));
+        items.forEach((item) => select.add(new Option(labelFn(item), item[valueKey])));
+        select.disabled = items.length === 0;
+    };
+
+    const reset = (select, placeholder) => fill(select, placeholder, [], 'id', () => '');
+
+    const updateSubmit = () => {
+        submitText.textContent = showtime.value ? 'Chọn ghế' : 'Xem suất chiếu';
+    };
+
+    const load = async () => {
+        const params = new URLSearchParams();
+        [['movie_id', movie], ['cinema_id', cinema], ['date', date]].forEach(([key, select]) => {
+            if (select.value) {
+                params.set(key, select.value);
+            }
+        });
+        const current = ++requestId;
+        note.textContent = 'Đang tải...';
+
+        try {
+            const response = await fetch(`${endpoint}?${params}`, { headers: { Accept: 'application/json' } });
+
+            if (! response.ok) {
+                throw new Error(String(response.status));
+            }
+
+            const data = await response.json();
+
+            if (current !== requestId) {
+                return null;
+            }
+
+            note.textContent = '';
+
+            return data;
+        } catch (error) {
+            if (current === requestId) {
+                note.textContent = 'Không tải được danh sách. Bạn bấm "Xem suất chiếu" để xem trên trang lịch chiếu nhé.';
+            }
+
+            return null;
+        }
+    };
+
+    movie.addEventListener('change', async () => {
+        reset(cinema, 'Chọn rạp');
+        reset(date, 'Chọn ngày');
+        reset(showtime, 'Chọn giờ chiếu');
+        updateSubmit();
+
+        if (! movie.value) {
+            return;
+        }
+
+        const data = await load();
+
+        if (data) {
+            fill(cinema, 'Chọn rạp', data.cinemas, 'id', (item) => item.name);
+
+            if (data.cinemas.length === 1) {
+                cinema.value = String(data.cinemas[0].id);
+                cinema.dispatchEvent(new Event('change'));
+            } else if (data.cinemas.length === 0) {
+                note.textContent = 'Phim này hiện chưa có suất chiếu.';
+            }
+        }
+    });
+
+    cinema.addEventListener('change', async () => {
+        reset(date, 'Chọn ngày');
+        reset(showtime, 'Chọn giờ chiếu');
+        updateSubmit();
+
+        if (! cinema.value) {
+            return;
+        }
+
+        const data = await load();
+
+        if (data) {
+            fill(date, 'Chọn ngày', data.dates, 'value', (item) => item.label);
+
+            if (data.dates.length > 0) {
+                date.value = data.dates[0].value;
+                date.dispatchEvent(new Event('change'));
+            }
+        }
+    });
+
+    date.addEventListener('change', async () => {
+        reset(showtime, 'Chọn giờ chiếu');
+        showtimeUrls = {};
+        updateSubmit();
+
+        if (! date.value) {
+            return;
+        }
+
+        const data = await load();
+
+        if (data) {
+            data.showtimes.forEach((item) => {
+                showtimeUrls[item.id] = item.url;
+            });
+            fill(showtime, 'Chọn giờ chiếu', data.showtimes, 'id', (item) => [item.time, item.format, item.room].filter(Boolean).join(' · '));
+
+            if (data.showtimes.length === 0) {
+                note.textContent = 'Ngày này đã hết suất. Bạn chọn ngày khác nhé.';
+            }
+        }
+    });
+
+    showtime.addEventListener('change', updateSubmit);
+
+    form.addEventListener('submit', (event) => {
+        const url = showtimeUrls[showtime.value];
+
+        if (url) {
+            event.preventDefault();
+            window.location.assign(url);
+        } else if (! movie.value) {
+            event.preventDefault();
+            note.textContent = 'Bạn chọn phim trước nhé.';
+            movie.focus();
+        }
+    });
 });
