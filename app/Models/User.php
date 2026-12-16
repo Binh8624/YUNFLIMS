@@ -148,6 +148,17 @@ class User extends Authenticatable
         return self::roleLabel($this->role);
     }
 
+    /**
+     * Tên gọi ngắn trên thanh menu: tên riêng (chữ cuối) của họ tên tiếng Việt,
+     * ví dụ "Nguyễn Văn Bình" → "Bình".
+     */
+    public function shortName(): string
+    {
+        $words = preg_split('/\s+/u', trim((string) $this->name)) ?: [];
+
+        return (string) (end($words) ?: 'Bạn');
+    }
+
     public function isAdminStaff(): bool
     {
         return in_array(self::normalizeRole($this->role), self::STAFF_ROLES, true);

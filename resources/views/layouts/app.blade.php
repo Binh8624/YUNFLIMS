@@ -66,10 +66,14 @@
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('showtimes.*', 'bookings.seats') ? 'active' : '' }}" @if (request()->routeIs('showtimes.*', 'bookings.seats')) aria-current="page" @endif href="{{ route('showtimes.index') }}">Lịch chiếu</a>
                 </li>
-                <li class="nav-item dropdown">
-                    <a class="nav-link {{ request()->routeIs('services.*') ? 'active' : '' }}" @if (request()->routeIs('services.*')) aria-current="page" @endif href="{{ route('services.index') }}">
-                        Dịch vụ
-                    </a>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('concessions.*') ? 'active' : '' }}" @if (request()->routeIs('concessions.*')) aria-current="page" @endif href="{{ route('concessions.index') }}">Bắp nước</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('services.vouchers', 'services.gift-cards') ? 'active' : '' }}" @if (request()->routeIs('services.vouchers', 'services.gift-cards')) aria-current="page" @endif href="{{ route('services.vouchers') }}">Ưu đãi</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('services.index') ? 'active' : '' }}" @if (request()->routeIs('services.index')) aria-current="page" @endif href="{{ route('services.index') }}">Rạp &amp; hỗ trợ</a>
                 </li>
             </ul>
 
@@ -83,11 +87,17 @@
 
                 @auth
                     <div class="dropdown">
-                        <button class="btn account-menu-toggle dropdown-toggle" type="button" id="accountMenu" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span class="profile-avatar profile-avatar--small">{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>
-                            <span class="account-menu-name">{{ Auth::user()->name }}</span>
+                        <button class="btn account-menu-toggle dropdown-toggle" type="button" id="accountMenu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tài khoản của {{ Auth::user()->name }}">
+                            <span class="account-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(Auth::user()->shortName(), 0, 1)) }}</span>
+                            <span class="account-menu-name">{{ Auth::user()->shortName() }}</span>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark" aria-labelledby="accountMenu">
+                            <li class="account-menu-head">
+                                <span class="account-menu-hello">Xin chào,</span>
+                                <strong>{{ Auth::user()->name }}</strong>
+                                <a href="{{ route('profile') }}">Đổi tên hiển thị</a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item" href="{{ route('profile') }}"><i class="bi bi-person me-2"></i>Hồ sơ cá nhân</a></li>
                             <li><a class="dropdown-item" href="{{ route('membership.index') }}"><i class="bi bi-gem me-2"></i>Thành viên &amp; điểm</a></li>
                             <li><a class="dropdown-item" href="{{ route('favorites.index') }}"><i class="bi bi-heart me-2"></i>Phim yêu thích</a></li>
@@ -113,9 +123,6 @@
                     <a href="{{ route('register') }}" class="btn btn-outline-light navbar-register">Đăng ký</a>
                 @endauth
 
-                <a href="{{ route('showtimes.index') }}" class="btn btn-red navbar-book">
-                    <i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>Đặt vé ngay
-                </a>
             </div>
         </div>
     </div>

@@ -14,9 +14,10 @@
         </div>
 
         <div class="col-lg-8 movie-detail-copy">
-            <span class="badge badge-red mb-3 px-3 py-2">
-                {{ $movie->label ?? 'PHIM' }}
-            </span>
+            <span class="badge badge-red mb-3 px-3 py-2">{{ $movie->statusLabel() }}</span>
+            @if ($movie->highlightLabel())
+                <span class="badge bg-warning text-dark mb-3 px-3 py-2">{{ $movie->highlightLabel() }}</span>
+            @endif
 
             <h1 class="display-6 fw-bold mb-3">{{ $movie->title }}</h1>
 
@@ -32,7 +33,7 @@
                     title="{{ $movie->age_rating_verified ? 'Phân loại đã xác minh' : 'Phân loại đang chờ xác minh' }}"
                 >
                     <i class="bi bi-person-badge me-1"></i>
-                    {{ $movie->ageRatingLabel() }}
+                    {{ $movie->ageRatingFullLabel() }}
                 </span>
 
                 <span>
