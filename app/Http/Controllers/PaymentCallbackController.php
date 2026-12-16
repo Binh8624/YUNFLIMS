@@ -97,7 +97,7 @@ class PaymentCallbackController extends Controller
 
     private function guardMock(Payment $payment): void
     {
-        abort_unless(in_array('mock', array_column($this->payments->enabledGateways(), 'name'), true), 404);
+        abort_unless(in_array('mock', array_column($this->payments->gatewaysFor(auth()->user()), 'name'), true), 404);
         abort_unless($payment->gateway === 'mock' && $payment->status === Payment::STATUS_PENDING, 404);
         $ownerId = $payment->booking?->user_id ?? $payment->concessionOrder?->user_id;
         abort_unless($ownerId === auth()->id(), 403);

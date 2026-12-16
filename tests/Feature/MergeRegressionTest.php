@@ -121,6 +121,17 @@ class MergeRegressionTest extends TestCase
     {
         $booking = $this->makeBooking();
 
+        // Khách hàng không thấy cổng mô phỏng.
+        $this->actingAs($booking->user)
+            ->get(route('bookings.payment', $booking))
+            ->assertOk()
+            ->assertDontSee('mô phỏng');
+        $this->actingAs($booking->user)
+            ->post(route('bookings.payment.process', $booking), ['gateway' => 'mock', 'method' => 'mock'])
+            ->assertSessionHasErrors('gateway');
+
+        // Nhân viên thử hệ thống thì thấy và dùng được.
+        $booking->user->forceFill(['role' => \App\Models\User::ROLE_TICKET_SELLER])->save();
         $this->actingAs($booking->user)
             ->get(route('bookings.payment', $booking))
             ->assertOk()

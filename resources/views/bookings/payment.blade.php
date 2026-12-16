@@ -187,7 +187,7 @@
                                             <input type="hidden" name="gateway" value="{{ $gateway['name'] }}">
                                             <input type="hidden" name="method" value="{{ $methodKey }}">
                                             <button type="submit" class="btn btn-outline-warning" data-hold-submit>
-                                                <i class="bi bi-credit-card me-2" aria-hidden="true"></i>{{ $gateway['label'] }} · {{ $methodLabel }}
+                                                <i class="bi {{ $gateway['name'] === 'vietqr' ? 'bi-qr-code' : (str_starts_with($methodKey, 'momo') ? 'bi-wallet2' : 'bi-credit-card') }} me-2" aria-hidden="true"></i>{{ $methodLabel }}
                                             </button>
                                         </form>
                                     @endforeach

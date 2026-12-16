@@ -176,7 +176,7 @@ class ConcessionOrderController extends Controller
         abort_unless($concessionOrder->user_id === auth()->id(), 403);
         $concessionOrder->load(['items', 'cinema', 'booking', 'payments' => fn ($query) => $query->latest('id')]);
         $paymentGateways = $concessionOrder->status === 'pending' && $concessionOrder->booking_id === null
-            ? $payments->enabledGateways()
+            ? $payments->gatewaysFor(auth()->user())
             : [];
 
         return view('concessions.orders.show', [
@@ -190,7 +190,7 @@ class ConcessionOrderController extends Controller
     {
         abort_unless($concessionOrder->user_id === auth()->id(), 403);
         $validated = $request->validate([
-            'gateway' => ['required', 'string', Rule::in(array_column($payments->enabledGateways(), 'name'))],
+            'gateway' => ['required', 'string', Rule::in(array_column($payments->gatewaysFor($request->user()), 'name'))],
             'method' => ['nullable', 'string', 'max:40'],
         ], [
             'gateway.required' => 'Vui lòng chọn cổng thanh toán.',
@@ -205,12 +205,13 @@ class ConcessionOrderController extends Controller
         $payment = $payments->initiateForConcessionOrder($concessionOrder, $validated['gateway'], $method);
 
         try {
-            return redirect()->away($payments->gateway($validated['gateway'])->createPaymentUrl($payment));
+            return redirect()->away($payments->checkoutUrl($payment));
         } catch (\RuntimeException $exception) {
             report($exception);
+            $label = config("payment.gateways.{$validated['gateway']}.label", 'Cổng thanh toán');
 
             return redirect()->route('concession-orders.show', $concessionOrder)->withErrors([
-                'payment' => 'Không kết nối được cổng thanh toán. Vui lòng thử lại hoặc thanh toán tại quầy.',
+                'payment' => $label.' đang bận nên chưa mở được trang thanh toán. Vui lòng bấm lại sau vài giây hoặc thanh toán tại quầy.',
             ]);
         }
     }

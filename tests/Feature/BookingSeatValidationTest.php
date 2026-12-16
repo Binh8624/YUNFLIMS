@@ -144,7 +144,8 @@ class BookingSeatValidationTest extends TestCase
     public function test_booking_uses_server_price_and_mock_payment_confirms_that_amount(): void
     {
         $user = User::factory()->create();
-        $user->forceFill(['is_active' => true]);
+        // Cổng mô phỏng chỉ dành cho nhân viên thử hệ thống.
+        $user->forceFill(['is_active' => true, 'role' => User::ROLE_TICKET_SELLER]);
         $format = Format::where('slug', '2d')->firstOrFail();
         $cinema = Cinema::create([
             'name' => 'Test cinema '.Str::random(8),

@@ -52,6 +52,7 @@ class ConcessionOrderingTest extends TestCase
     public function test_booking_concession_is_priced_separately_and_settled_with_booking(): void
     {
         [$user, $booking] = $this->bookingFixture();
+        $user->forceFill(['role' => User::ROLE_TICKET_SELLER])->save(); // thanh toán mô phỏng chỉ cho nhân viên thử
         $product = $this->product('Nước ngọt', '3.25');
         Mail::fake();
 
@@ -79,6 +80,7 @@ class ConcessionOrderingTest extends TestCase
     public function test_expired_booking_cancels_attached_concession_order(): void
     {
         [$user, $booking] = $this->bookingFixture();
+        $user->forceFill(['role' => User::ROLE_TICKET_SELLER])->save(); // thanh toán mô phỏng chỉ cho nhân viên thử
         $product = $this->product('Nước', '2.00');
         $order = $this->pendingOrder($user, $booking, $product);
         $booking->update(['hold_expires_at' => now()->subSecond()]);
