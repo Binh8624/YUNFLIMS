@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.manage')
 
 @section('title', 'Chi tiết đơn ' . $booking->booking_code . ' - YUNFLIMS')
 

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.manage')
 
 @section('title', ($promotion->exists ? 'Sửa' : 'Tạo').' mã giảm giá - YUNFLIMS')
 

@@ -1,11 +1,11 @@
-@extends('layouts.staff')
+@extends('layouts.manage')
 
-@section('title', 'Khu vực nhân viên - YUNFLIMS')
+@section('title', 'Hôm nay tại rạp - YUNFLIMS')
 
 @section('content')
 <div class="container py-5">
     <div class="mb-4">
-        <span class="hero-kicker">KHU VỰC NHÂN VIÊN</span>
+        <span class="hero-kicker">HÔM NAY TẠI RẠP</span>
         <h1 class="display-6 fw-bold mt-2">Xin chào, {{ auth()->user()->name }}</h1>
         <p class="text-secondary mb-0">{{ auth()->user()->role_label }}</p>
     </div>

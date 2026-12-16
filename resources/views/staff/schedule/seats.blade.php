@@ -1,6 +1,6 @@
-@extends('layouts.staff')
+@extends('layouts.manage')
 
-@section('title', 'Sơ đồ ghế - Khu vực nhân viên')
+@section('title', 'Sơ đồ ghế - YUNFLIMS')
 
 @section('content')
 <div class="container py-5">

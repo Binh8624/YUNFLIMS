@@ -3153,17 +3153,30 @@ form:has(> .booking-total-bar) {
     }
 }
 
-/* ---- Khu vực nhân viên (layouts/staff) ---- */
-.staff-navbar { background: #08080b; border-bottom: 2px solid var(--ys-red, #e50914); }
-.staff-navbar .brand { font-size: 22px; }
-.staff-navbar .nav-link { margin: 0 2px; padding: .5rem .7rem; border-radius: 6px; }
-.staff-navbar .nav-link.active { background: rgba(229, 9, 20, .18); color: #fff !important; }
-.staff-badge { font-size: 11px; letter-spacing: 1px; background: #ffc107; color: #111; padding: 2px 6px; border-radius: 4px; }
-.staff-main { min-height: calc(100vh - 64px); }
 .staff-seat-table td, .staff-seat-table th { white-space: nowrap; }
 .staff-seat-table .ticket-code { font-family: monospace; font-size: 12px; word-break: break-all; white-space: normal; min-width: 160px; }
+
+/* ---- Khung quản lý chung (layouts/manage): ô rạp đang làm, vai trò, bản in ---- */
+.admin-pro-cinema { display: flex; align-items: center; gap: .5rem; min-width: 0; max-width: 520px; flex: 1 1 auto; color: #b9b9c3; font-size: .85rem; font-weight: 600; }
+.admin-pro-cinema span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.admin-pro-cinema { margin: 0 auto 0 1.5rem; }
+/* Ô chức năng lớn ở trang "Hôm nay tại rạp": chữ trắng, không dùng màu liên kết mặc định */
+.admin-pro-main a.cinema-panel { color: #eeeef2; }
+.admin-pro-main a.cinema-panel h2 { color: #fff; }
+.admin-pro-main a.cinema-panel:hover { border-color: var(--ys-red, #e50914); }
+.admin-pro-account-name small { display: block; color: #8a8a95; font-size: .7rem; font-weight: 600; }
+/* Điện thoại: menu trượt ra nằm dưới thanh trên cùng để không che mục đầu tiên */
+@media (max-width: 991.98px) {
+    .admin-pro-sidebar { top: 62px; height: calc(100dvh - 62px); }
+    .admin-pro-cinema { margin-left: .5rem; font-size: .78rem; }
+}
+@media (max-width: 575.98px) {
+    .admin-pro-cinema span { display: none; }
+}
 @media print {
-    .staff-navbar { display: none !important; }
+    .admin-pro-topbar, .admin-pro-sidebar, .admin-pro-backdrop, .admin-pro-footer { display: none !important; }
+    .admin-pro-shell { display: block; }
+    .admin-pro-main { padding: 0; }
 }
 
 /* Biểu đồ doanh thu xếp chồng vé + đồ ăn (admin/reports) */
@@ -3174,14 +3187,6 @@ form:has(> .booking-total-bar) {
 .admin-legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 .admin-scroll-x { overflow-x: auto; }
 .admin-scroll-x .admin-revenue-chart { min-width: max(100%, calc(var(--bars, 7) * 26px)); }
-.staff-navbar .nav-link { white-space: nowrap; font-size: .92rem; }
-.staff-navbar .staff-user-info { white-space: nowrap; }
-@media (max-width: 1599.98px) { .staff-navbar .staff-cinema-info { display: none; } }
-@media (min-width: 1200px) and (max-width: 1399.98px) {
-    .staff-navbar .nav-link i { display: none; }
-    .staff-navbar .nav-link { padding: .5rem .5rem; }
-    .staff-navbar .staff-user-info { display: none; }
-}
 
 /* Biểu đồ thanh ngang trên dashboard (phim bán chạy, tỷ lệ lấp ghế) */
 .admin-hour-chart { gap: .2rem; }

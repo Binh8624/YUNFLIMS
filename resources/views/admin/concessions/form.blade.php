@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.manage')
 
 @section('title', $product->exists ? 'Cập nhật sản phẩm - YUNFLIMS' : 'Thêm sản phẩm - YUNFLIMS')
 

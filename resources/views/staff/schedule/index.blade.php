@@ -1,15 +1,14 @@
-@extends('layouts.staff')
+@extends('layouts.manage')
 
-@section('title', 'Lịch chiếu - Khu vực nhân viên')
+@section('title', 'Lịch chiếu - YUNFLIMS')
 
 @section('content')
 <div class="container py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <span class="hero-kicker">KHU VỰC NHÂN VIÊN</span>
+            <span class="hero-kicker">LỊCH CHIẾU TẠI RẠP</span>
             <h1 class="h3 mt-2 mb-0">Lịch chiếu {{ $date->format('d/m/Y') }}</h1>
         </div>
-        <a href="{{ route('staff.dashboard') }}" class="btn btn-outline-light">Về khu nhân viên</a>
     </div>
 
     <form method="GET" class="row g-2 align-items-end mb-4">

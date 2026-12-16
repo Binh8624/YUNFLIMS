@@ -1,4 +1,4 @@
-@extends('layouts.staff')
+@extends('layouts.manage')
 
 @section('title', 'Đơn đồ ăn tại quầy - YUNFLIMS')
 
@@ -11,7 +11,6 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('staff.scanner') }}" class="btn btn-outline-success"><i class="bi bi-qr-code-scan me-1"></i>Soát QR</a>
-            <a href="{{ route('staff.dashboard') }}" class="btn btn-outline-light">Khu vực nhân viên</a>
         </div>
     </div>
 
