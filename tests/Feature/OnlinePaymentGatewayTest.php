@@ -295,7 +295,10 @@ class OnlinePaymentGatewayTest extends TestCase
 
         $this->actingAs($other)->post(route('concession-orders.pay', $order), ['gateway' => 'mock'])->assertForbidden();
 
-        $this->actingAs($user)->get(route('concession-orders.show', $order))->assertOk()->assertSee('Ví MoMo');
+        $this->actingAs($user)->get(route('concession-orders.show', $order))->assertOk()->assertSee('Ví MoMo')->assertDontSee('mô phỏng');
+        // Khách hàng không dùng được cổng mô phỏng; nhân viên thử hệ thống thì được.
+        $this->actingAs($user)->post(route('concession-orders.pay', $order), ['gateway' => 'mock'])->assertSessionHasErrors('gateway');
+        $user->forceFill(['role' => User::ROLE_TICKET_SELLER])->save();
         $response = $this->actingAs($user)->post(route('concession-orders.pay', $order), ['gateway' => 'mock']);
         $payment = Payment::where('concession_order_id', $order->id)->firstOrFail();
         $response->assertRedirect(route('payment.mock.checkout', $payment));

@@ -182,8 +182,9 @@ class MockPaymentSecurityTest extends TestCase
 
     private function bookingFixture(): array
     {
+        // Thanh toán mô phỏng chỉ dành cho nhân viên thử hệ thống (khách hàng không bao giờ thấy).
         $user = User::factory()->create();
-        $user->forceFill(['is_active' => true])->save();
+        $user->forceFill(['is_active' => true, 'role' => User::ROLE_TICKET_SELLER])->save();
         $format = Format::where('slug', '2d')->firstOrFail();
         $cinema = Cinema::create([
             'name' => 'Mock payment cinema '.Str::random(8),

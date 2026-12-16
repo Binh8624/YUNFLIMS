@@ -86,6 +86,13 @@ class RefundService
                 ]);
             }
 
+            if ($selfService && $payment->gateway === BankTransferGateway::NAME) {
+                // Rạp không biết tài khoản của khách để chuyển trả: khách liên hệ quầy để được hoàn tiền.
+                throw ValidationException::withMessages([
+                    'booking' => 'Vé đã trả bằng chuyển khoản ngân hàng nên không tự hoàn tiền được. Vui lòng liên hệ quầy vé để rạp chuyển trả tiền cho bạn.',
+                ]);
+            }
+
             $activeRefund = PaymentRefund::where('payment_id', $payment->id)
                 ->whereIn('status', [
                     PaymentRefund::STATUS_REQUESTED,

@@ -5,6 +5,7 @@ namespace App\Services\Payment;
 use App\Models\Payment;
 use App\Models\PaymentEvent;
 use App\Models\PaymentRefund;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -193,7 +194,13 @@ class MomoGateway implements PaymentGateway
     private function post(string $path, array $body): ?array
     {
         try {
-            $response = Http::acceptJson()->asJson()->timeout(30)
+            // Máy chủ thử của MoMo hay chậm hoặc rớt kết nối: chờ lâu hơn và thử lại khi chưa
+            // kết nối được (chưa gửi được yêu cầu nên thử lại không tạo trùng giao dịch).
+            $response = Http::acceptJson()->asJson()
+                ->connectTimeout(10)
+                ->timeout(max(10, (int) config('payment.gateways.momo.timeout', 40)))
+                ->retry(3, 800, fn ($exception) => $exception instanceof ConnectionException
+                    && ! str_contains(strtolower($exception->getMessage()), 'operation timed out after'), throw: false)
                 ->post(rtrim($this->config('endpoint'), '/') . $path, $body)
                 ->json();
         } catch (Throwable $exception) {

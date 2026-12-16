@@ -19,6 +19,7 @@
         ['route' => 'staff.concessions.index', 'match' => 'staff.concessions.*', 'icon' => 'bi-cup-straw', 'label' => 'Đồ ăn', 'can' => 'manage-concessions'],
         ['route' => 'staff.scanner', 'match' => 'staff.scanner*', 'icon' => 'bi-qr-code-scan', 'label' => 'Soát vé', 'can' => 'check-tickets'],
         ['route' => 'staff.bookings.index', 'match' => 'staff.bookings.*', 'icon' => 'bi-receipt', 'label' => 'Đơn vé', 'can' => 'sell-tickets'],
+        ['route' => 'staff.transfers.index', 'match' => 'staff.transfers.*', 'icon' => 'bi-bank', 'label' => 'Chuyển khoản', 'can' => 'handle-cash'],
         ['route' => 'staff.schedule', 'match' => 'staff.schedule*', 'icon' => 'bi-calendar3', 'label' => 'Lịch chiếu', 'can' => 'view-schedule'],
         ['route' => 'staff.reports', 'match' => 'staff.reports', 'icon' => 'bi-bar-chart-line', 'label' => 'Báo cáo ca', 'can' => 'staff-reports'],
         ['route' => 'staff.shifts.index', 'match' => 'staff.shifts.*', 'icon' => 'bi-arrow-left-right', 'label' => 'Giao ca', 'can' => 'handle-cash'],

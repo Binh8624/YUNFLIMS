@@ -620,7 +620,7 @@ class BookingController extends Controller
             : $ticketTypes->choicesForSeats($booking->showtime, $activeSeats);
 
         $mockPaymentEnabled = $this->mockPaymentEnabled();
-        $paymentGateways = app(PaymentService::class)->enabledGateways();
+        $paymentGateways = app(PaymentService::class)->gatewaysFor(auth()->user());
 
         return view('bookings.payment', compact(
             'booking',
@@ -650,9 +650,9 @@ class BookingController extends Controller
 
     /**
      * Có hai cách thanh toán:
-     * - Gửi "gateway": tạo giao dịch qua PaymentService rồi chuyển sang cổng (mock / VNPay).
+     * - Gửi "gateway": tạo giao dịch qua PaymentService rồi chuyển sang cổng (QR chuyển khoản / MoMo / VNPay).
      *   Kết quả chỉ được ghi nhận khi cổng gọi lại có chữ ký hợp lệ.
-     * - Không gửi "gateway": thanh toán mô phỏng tức thì, chỉ bật ở môi trường local/testing.
+     * - Không gửi "gateway": thanh toán mô phỏng tức thì, chỉ cho nhân viên/quản trị ở môi trường local/testing.
      */
     public function processPayment(
         Request $request,
@@ -705,7 +705,7 @@ class BookingController extends Controller
 
     private function startGatewayPayment(Request $request, Booking $booking, PaymentService $payments)
     {
-        $gatewayNames = array_column($payments->enabledGateways(), 'name');
+        $gatewayNames = array_column($payments->gatewaysFor($request->user()), 'name');
         $validated = $request->validate([
             'payment_result' => ['prohibited'],
             'payment_status' => ['prohibited'],
@@ -716,7 +716,6 @@ class BookingController extends Controller
             'gateway.in' => 'Cổng thanh toán không khả dụng.',
         ]);
 
-        $gateway = $payments->gateway($validated['gateway']);
         $methods = config("payment.gateways.{$validated['gateway']}.methods", []);
         $method = $validated['method'] ?? array_key_first($methods);
         if ($method !== null && ! array_key_exists($method, $methods)) {
@@ -726,12 +725,13 @@ class BookingController extends Controller
         $payment = $payments->initiate($booking, $validated['gateway'], $method);
 
         try {
-            return redirect()->away($gateway->createPaymentUrl($payment));
+            return redirect()->away($payments->checkoutUrl($payment));
         } catch (\RuntimeException $exception) {
             report($exception);
+            $label = config("payment.gateways.{$validated['gateway']}.label", 'thanh toán');
 
             return redirect()->route('bookings.payment', $booking)->withErrors([
-                'payment' => 'Không kết nối được cổng '.$validated['gateway'].'. Vui lòng thử lại hoặc chọn phương thức khác.',
+                'payment' => $label.' đang bận nên chưa mở được trang thanh toán. Vui lòng bấm lại sau vài giây hoặc chọn cách thanh toán khác.',
             ]);
         }
     }
@@ -757,9 +757,10 @@ class BookingController extends Controller
                 : 'Đã gửi yêu cầu gửi lại email xác nhận đến '.$log->recipient.'.');
     }
 
+    /** Nút "Thanh toán mô phỏng" chỉ cho nhân viên/quản trị thử trên máy, khách hàng không bao giờ thấy. */
     private function mockPaymentEnabled(): bool
     {
-        return app()->environment(['local', 'testing']) && PaymentService::mockAllowed();
+        return app()->environment(['local', 'testing']) && PaymentService::mockAllowedFor(auth()->user());
     }
 
     public function ticketPdf(Booking $booking, \App\Services\Ticket\TicketPdfService $pdf)

@@ -35,5 +35,6 @@
         <env name="PAYMENT_MOCK_ENABLED" value="true" force="true"/>
         <env name="VNPAY_ENABLED" value="false" force="true"/>
         <env name="MOMO_ENABLED" value="false" force="true"/>
+        <env name="VIETQR_ENABLED" value="false" force="true"/>
     </php>
 </phpunit>

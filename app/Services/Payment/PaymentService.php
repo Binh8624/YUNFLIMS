@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\ConcessionOrder;
 use App\Models\Payment;
 use App\Models\PaymentEvent;
+use App\Models\User;
 use App\Services\Booking\BookingConfirmationService;
 use App\Services\Booking\BookingReleaser;
 use App\Services\Mail\ConfirmationMailer;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Điểm vào duy nhất cho thanh toán online: tạo giao dịch, xử lý callback/IPN
@@ -45,11 +47,6 @@ class PaymentService
     }
 
     /**
-     * Cổng đang bật VÀ đủ cấu hình bắt buộc.
-     *
-     * @return array<int, array{name: string, label: string, methods: array<string, string>}>
-     */
-    /**
      * Cổng/thanh toán mô phỏng chỉ được phép ngoài production.
      */
     public static function mockAllowed(): bool
@@ -57,6 +54,30 @@ class PaymentService
         return ! app()->environment('production');
     }
 
+    /** Cổng mô phỏng chỉ dành cho tài khoản nhân viên/quản trị thử hệ thống, khách hàng không bao giờ thấy. */
+    public static function mockAllowedFor(?User $user): bool
+    {
+        return self::mockAllowed() && $user !== null && $user->isAdminStaff();
+    }
+
+    /**
+     * Cổng hiển thị cho một người dùng cụ thể (trang thanh toán của khách).
+     *
+     * @return array<int, array{name: string, label: string, methods: array<string, string>}>
+     */
+    public function gatewaysFor(?User $user): array
+    {
+        return array_values(array_filter(
+            $this->enabledGateways(),
+            fn (array $gateway) => $gateway['name'] !== 'mock' || self::mockAllowedFor($user)
+        ));
+    }
+
+    /**
+     * Cổng đang bật VÀ đủ cấu hình bắt buộc.
+     *
+     * @return array<int, array{name: string, label: string, methods: array<string, string>}>
+     */
     public function enabledGateways(): array
     {
         $gateways = [];
@@ -83,6 +104,12 @@ class PaymentService
 
     public function initiate(Booking $booking, string $gatewayName, ?string $method = null): Payment
     {
+        $this->settleBeforeSwitch(
+            Payment::where('booking_id', $booking->id)->where('status', Payment::STATUS_PENDING)->latest('id')->first(),
+            $gatewayName,
+            $method
+        );
+
         return DB::transaction(function () use ($booking, $gatewayName, $method) {
             $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
 
@@ -104,9 +131,8 @@ class PaymentService
                 ->lockForUpdate()
                 ->first();
 
-            return $existing
-                ? $this->reuse($existing, $gatewayName, $method, $amount)
-                : $this->createPayment(['booking_id' => $lockedBooking->id], $gatewayName, $method, $amount, [
+            return $this->reuse($existing, $gatewayName, $method, $amount)
+                ?? $this->createPayment(['booking_id' => $lockedBooking->id], $gatewayName, $method, $amount, [
                     'booking_code' => $lockedBooking->booking_code,
                 ]);
         });
@@ -114,6 +140,12 @@ class PaymentService
 
     public function initiateForConcessionOrder(ConcessionOrder $order, string $gatewayName, ?string $method = null): Payment
     {
+        $this->settleBeforeSwitch(
+            Payment::where('concession_order_id', $order->id)->where('status', Payment::STATUS_PENDING)->latest('id')->first(),
+            $gatewayName,
+            $method
+        );
+
         return DB::transaction(function () use ($order, $gatewayName, $method) {
             $locked = ConcessionOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
@@ -134,9 +166,8 @@ class PaymentService
                 ->lockForUpdate()
                 ->first();
 
-            return $existing
-                ? $this->reuse($existing, $gatewayName, $method, $amount)
-                : $this->createPayment(['concession_order_id' => $locked->id], $gatewayName, $method, $amount, [
+            return $this->reuse($existing, $gatewayName, $method, $amount)
+                ?? $this->createPayment(['concession_order_id' => $locked->id], $gatewayName, $method, $amount, [
                     'order_code' => $locked->order_code,
                 ]);
         });
@@ -189,18 +220,120 @@ class PaymentService
         return round(max(0, (float) $booking->total_amount + $concessions - (float) ($booking->discount_amount ?? 0)), 2);
     }
 
-    private function reuse(Payment $existing, string $gatewayName, ?string $method, float $amount): Payment
+    /**
+     * Dùng lại giao dịch đang chờ nếu khách bấm lại đúng cách thanh toán cũ.
+     * Đổi cách thanh toán (hoặc số tiền đổi, hoặc lần trước chưa mở được cổng) thì giao dịch cũ
+     * bị thay thế: đánh dấu thất bại, không trả ghế. Nếu sau đó cổng cũ vẫn báo đã trừ tiền,
+     * processEvent ghi nhận "late_success" để rạp hoàn tiền.
+     */
+    private function reuse(?Payment $existing, string $gatewayName, ?string $method, float $amount): ?Payment
     {
-        if ($existing->gateway !== $gatewayName || abs((float) $existing->amount - $amount) > 0.009) {
-            throw ValidationException::withMessages([
-                'payment' => 'Đơn đang có một giao dịch khác chờ cổng thanh toán xử lý. Vui lòng hoàn tất giao dịch đó hoặc chờ giao dịch hết hạn.',
-            ]);
+        if (! $existing) {
+            return null;
         }
-        if ($method && $existing->method !== $method) {
-            $existing->update(['method' => $method]);
+        if ($this->canReuse($existing, $gatewayName, $method, $amount)) {
+            return $existing;
         }
 
-        return $existing;
+        $existing->update([
+            'status' => Payment::STATUS_FAILED,
+            'gateway_response' => ['reason' => 'replaced', 'replaced_at' => now()->toIso8601String()],
+        ]);
+
+        return null;
+    }
+
+    private function canReuse(Payment $existing, string $gatewayName, ?string $method, float $amount): bool
+    {
+        return $existing->gateway === $gatewayName
+            && ($method === null || $existing->method === $method)
+            && abs((float) $existing->amount - $amount) <= 0.009
+            // Cổng ngoài (MoMo/VNPay) không cho tạo lại cùng mã đơn: chỉ dùng lại khi đã có sẵn đường dẫn.
+            && ($this->isSelfHosted($gatewayName) || ! empty(($existing->request_payload ?? [])['pay_url']));
+    }
+
+    /**
+     * Trước khi thay giao dịch cũ bằng cách thanh toán khác, hỏi cổng cũ một lần
+     * (ngoài khóa CSDL vì có gọi mạng) để không bỏ sót tiền khách vừa trả.
+     */
+    private function settleBeforeSwitch(?Payment $existing, string $gatewayName, ?string $method): void
+    {
+        if (! $existing || $existing->gateway === $gatewayName && ($method === null || $existing->method === $method)) {
+            return;
+        }
+        if ($this->isSelfHosted($existing->gateway)) {
+            return;
+        }
+
+        try {
+            $this->reconcile($existing);
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+    }
+
+    /** Cổng có trang thanh toán nằm ngay trên website (mã QR chuyển khoản, mô phỏng). */
+    private function isSelfHosted(string $gatewayName): bool
+    {
+        return in_array($gatewayName, [BankTransferGateway::NAME, 'mock'], true);
+    }
+
+    /**
+     * Đường dẫn trang thanh toán của cổng. Lưu lại để khách bấm lại không tạo trùng mã đơn
+     * (MoMo từ chối mã đơn đã dùng). Nếu cổng từ chối/không phản hồi, giao dịch bị đánh dấu
+     * thất bại để lần bấm sau tạo mã đơn mới.
+     *
+     * @throws RuntimeException
+     */
+    public function checkoutUrl(Payment $payment): string
+    {
+        $cached = ($payment->request_payload ?? [])['pay_url'] ?? null;
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        try {
+            $url = $this->gateway($payment->gateway)->createPaymentUrl($payment);
+        } catch (RuntimeException $exception) {
+            $payment->update([
+                'status' => Payment::STATUS_FAILED,
+                'gateway_response' => ['reason' => 'create_failed', 'message' => Str::limit($exception->getMessage(), 250)],
+            ]);
+
+            throw $exception;
+        }
+
+        if (! $this->isSelfHosted($payment->gateway)) {
+            $payment->update(['request_payload' => ($payment->request_payload ?? []) + ['pay_url' => $url]]);
+        }
+
+        return $url;
+    }
+
+    /**
+     * Nhân viên xác nhận đã thấy tiền chuyển khoản vào tài khoản rạp.
+     * Đi qua cùng luồng với webhook để vẫn khớp số tiền, chống xử lý lặp và ghi nhật ký.
+     */
+    public function confirmBankTransfer(Payment $payment, User $staff): PaymentEvent
+    {
+        if ($payment->gateway !== BankTransferGateway::NAME) {
+            throw ValidationException::withMessages(['payment' => 'Chỉ xác nhận tay được giao dịch chuyển khoản ngân hàng.']);
+        }
+
+        $payload = [
+            'order_ref' => $payment->order_ref,
+            'confirmed_by' => $staff->id,
+            'confirmed_at' => now()->toIso8601String(),
+        ];
+
+        return $this->processEvent(BankTransferGateway::NAME, $payload, [
+            'signature_valid' => true,
+            'status' => Payment::STATUS_SUCCEEDED,
+            'order_ref' => $payment->order_ref,
+            'transaction_code' => 'XACNHANTAY-' . $staff->id . '-' . now()->format('YmdHis'),
+            'amount' => (float) $payment->amount,
+            'message' => 'Nhân viên xác nhận đã nhận tiền chuyển khoản',
+        ], 'manual');
     }
 
     private function createPayment(array $owner, string $gatewayName, ?string $method, float $amount, array $payload): Payment

@@ -201,6 +201,13 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->middleware('throttle:3,1,bookings.confirmation-email.resend')
         ->name('bookings.confirmation-email.resend');
 
+    // Chuyển khoản ngân hàng bằng mã QR (VietQR)
+    Route::get('/payment/vietqr/{payment}', [\App\Http\Controllers\BankTransferController::class, 'show'])
+        ->name('payment.vietqr.show');
+    Route::get('/payment/vietqr/{payment}/status', [\App\Http\Controllers\BankTransferController::class, 'status'])
+        ->middleware('throttle:40,1,payment.vietqr.status')
+        ->name('payment.vietqr.status');
+
     // Cổng thanh toán mô phỏng
     Route::get('/payment/mock/{payment}/checkout', [PaymentCallbackController::class, 'mockCheckout'])
         ->name('payment.mock.checkout');
@@ -259,6 +266,15 @@ Route::prefix('staff')
             Route::post('/bookings/{booking}/reprint', [StaffBookingController::class, 'reprint'])
                 ->middleware('throttle:20,1,bookings.reprint')
                 ->name('bookings.reprint');
+        });
+
+        // Xác nhận tay tiền chuyển khoản (quyền theo loại đơn và rạp được kiểm tra trong controller).
+        Route::middleware('can:handle-cash')->group(function () {
+            Route::get('/transfers', [\App\Http\Controllers\Staff\BankTransferController::class, 'index'])
+                ->name('transfers.index');
+            Route::post('/transfers/{payment}/confirm', [\App\Http\Controllers\Staff\BankTransferController::class, 'confirm'])
+                ->middleware('throttle:30,1,staff.transfers.confirm')
+                ->name('transfers.confirm');
         });
 
         Route::middleware('can:manage-concessions')->group(function () {

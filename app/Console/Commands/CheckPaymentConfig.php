@@ -13,7 +13,7 @@ class CheckPaymentConfig extends Command
 {
     protected $signature = 'payments:check-config';
 
-    protected $description = 'Kiểm tra cấu hình VNPay/MoMo/mock và URL nhận callback';
+    protected $description = 'Kiểm tra cấu hình chuyển khoản QR/VNPay/MoMo/mock và URL nhận callback';
 
     public function handle(PaymentService $payments): int
     {
@@ -48,6 +48,15 @@ class CheckPaymentConfig extends Command
                 continue;
             }
             if (! ($gateway['enabled'] ?? false)) {
+                continue;
+            }
+            if ($name === 'vietqr') {
+                foreach (['bank_bin' => 'ngân hàng (VIETQR_BANK)', 'account_no' => 'số tài khoản (VIETQR_ACCOUNT_NO)', 'account_name' => 'tên chủ tài khoản (VIETQR_ACCOUNT_NAME)'] as $key => $label) {
+                    empty($gateway[$key]) ? $warn("Thiếu {$label}") : $ok("Có {$label}: ".($key === 'bank_bin' ? ($gateway['bank_name'] ?? '').' - ' : '').$gateway[$key]);
+                }
+                empty($gateway['webhook_key'])
+                    ? $this->line('  · Chưa có VIETQR_WEBHOOK_KEY: nhân viên xác nhận tay ở mục "Chuyển khoản" trong khu nhân viên.')
+                    : $ok('Tự xác nhận qua SePay, địa chỉ nhận báo tiền vào: '.route('payment.webhook', $name));
                 continue;
             }
             foreach ($gateway['required'] ?? [] as $key) {
