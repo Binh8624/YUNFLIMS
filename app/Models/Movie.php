@@ -70,6 +70,67 @@ class Movie extends Model
             : 'Chưa xác nhận';
     }
 
+    /**
+     * Giải thích ký hiệu độ tuổi bằng lời cho khách: "Mọi lứa tuổi", "Từ 13 tuổi"...
+     */
+    public function ageRatingDescription(): ?string
+    {
+        if (! $this->age_rating_verified) {
+            return null;
+        }
+
+        return match ((string) $this->age_rating) {
+            'P' => 'Mọi lứa tuổi',
+            'K' => 'Dưới 13 tuổi cần người lớn đi cùng',
+            'T13' => 'Từ 13 tuổi',
+            'T16' => 'Từ 16 tuổi',
+            'T18' => 'Từ 18 tuổi',
+            default => null,
+        };
+    }
+
+    /**
+     * Ký hiệu kèm lời giải thích, ví dụ "P · Mọi lứa tuổi".
+     */
+    public function ageRatingFullLabel(): string
+    {
+        $description = $this->ageRatingDescription();
+
+        return $description
+            ? $this->ageRatingLabel().' · '.$description
+            : ($this->age_rating_verified ? $this->ageRatingLabel() : 'Chưa xác nhận độ tuổi');
+    }
+
+    /**
+     * Nhãn trạng thái ngắn cho poster: "Đang chiếu" / "Sắp chiếu".
+     */
+    public function statusLabel(): string
+    {
+        return $this->status === 'coming_soon' ? 'Sắp chiếu' : 'Đang chiếu';
+    }
+
+    /**
+     * Nhãn nổi bật do quản trị đặt ("BOM TẤN", "ĐÁNG XEM"...). Bỏ các nhãn chung chung
+     * như "PHIM RẠP" vì phim nào ở rạp cũng vậy, khách không được thêm thông tin gì.
+     */
+    public function highlightLabel(): ?string
+    {
+        $label = trim((string) $this->label);
+        $generic = ['', 'PHIM', 'PHIM RẠP', 'PHIM MỚI', 'ĐANG CHIẾU', 'SẮP CHIẾU'];
+
+        return in_array(mb_strtoupper($label), $generic, true) ? null : mb_strtoupper($label);
+    }
+
+    /**
+     * Ngày khởi chiếu cho khách, ví dụ "Khởi chiếu 20/12/2026".
+     */
+    public function releaseDateLabel(): string
+    {
+        return $this->release_date
+            ? 'Khởi chiếu '.$this->release_date->format('d/m/Y')
+            : 'Ngày khởi chiếu đang cập nhật';
+    }
+
     public function showtimes(): HasMany
     {
         return $this->hasMany(Showtime::class);

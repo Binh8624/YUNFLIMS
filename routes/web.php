@@ -20,6 +20,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ConcessionOrderController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\QuickBookingController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PaymentCallbackController;
@@ -52,6 +53,9 @@ Route::get('/movies/suggestions', [HomeController::class, 'suggestions'])
 Route::get('/movies/{movie}', [HomeController::class, 'show'])->name('movies.show');
 
 Route::get('/showtimes', [BookingController::class, 'index'])->name('showtimes.index');
+Route::get('/quick-booking/options', [QuickBookingController::class, 'options'])
+    ->middleware('throttle:120,1,quick-booking.options')
+    ->name('quick-booking.options');
 
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
 Route::get('/services/vouchers', [ServiceController::class, 'vouchers'])->name('services.vouchers');

@@ -98,7 +98,8 @@ class CinemaDiscoveryTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('data-home-carousel', false)
-            ->assertSee('Phim đang được quan tâm')
+            ->assertSee('Phim đang chiếu')
+            ->assertSee('Đặt vé nhanh')
             ->assertSee($movie->title)
             ->assertSee(route('showtimes.index', ['movie_id' => $movie->id]));
 
@@ -155,6 +156,73 @@ class CinemaDiscoveryTest extends TestCase
             'user_id' => $customer->id,
             'showtime_id' => $showtime->id,
         ]);
+    }
+
+    public function test_quick_booking_walks_movie_cinema_date_and_showtime(): void
+    {
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $movie = $this->movie($format, 'Hành động');
+        $startsAt = Carbon::tomorrow()->setTime(19, 45);
+        $showtime = $this->showtime($movie, 'Hà Nội', $format, $startsAt);
+        $otherMovie = $this->movie($format, 'Hành động');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('<option value="'.$movie->id.'">', false)
+            ->assertDontSee('<option value="'.$otherMovie->id.'">', false);
+
+        $this->getJson(route('quick-booking.options', ['movie_id' => $movie->id]))
+            ->assertOk()
+            ->assertJsonPath('cinemas.0.id', $showtime->room->cinema_id)
+            ->assertJsonCount(0, 'dates');
+
+        $this->getJson(route('quick-booking.options', [
+            'movie_id' => $movie->id,
+            'cinema_id' => $showtime->room->cinema_id,
+        ]))
+            ->assertOk()
+            ->assertJsonPath('dates.0.value', $startsAt->toDateString())
+            ->assertJsonPath('dates.0.label', 'Ngày mai, '.$startsAt->format('d/m'));
+
+        $this->getJson(route('quick-booking.options', [
+            'movie_id' => $movie->id,
+            'cinema_id' => $showtime->room->cinema_id,
+            'date' => $startsAt->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertJsonPath('showtimes.0.time', '19:45')
+            ->assertJsonPath('showtimes.0.url', route('bookings.seats', $showtime));
+
+        $this->getJson(route('quick-booking.options', ['movie_id' => $otherMovie->id]))
+            ->assertOk()
+            ->assertJsonCount(0, 'cinemas');
+    }
+
+    public function test_movie_cards_explain_age_rating_and_hide_generic_labels(): void
+    {
+        $movie = $this->movie(Format::where('slug', '2d')->firstOrFail(), 'Hoạt hình');
+        $movie->update(['age_rating' => 'P', 'age_rating_verified' => true, 'label' => 'PHIM RẠP']);
+
+        $this->assertSame('P · Mọi lứa tuổi', $movie->fresh()->ageRatingFullLabel());
+        $this->assertNull($movie->fresh()->highlightLabel());
+
+        $this->get(route('movies.index'))
+            ->assertOk()
+            ->assertSee('P · Mọi lứa tuổi')
+            ->assertSee('Đang chiếu')
+            ->assertDontSee('PHIM RẠP');
+    }
+
+    public function test_navbar_shows_short_name_and_clear_menu_items(): void
+    {
+        $user = User::factory()->create(['name' => 'Nguyễn Văn Bình']);
+
+        $this->actingAs($user)->get(route('home'))
+            ->assertOk()
+            ->assertSee('<span class="account-menu-name">Bình</span>', false)
+            ->assertSee('Bắp nước')
+            ->assertSee('Rạp &amp; hỗ trợ', false)
+            ->assertDontSee('>Dịch vụ<', false);
     }
 
     private function movie(Format $format, string $genre): Movie

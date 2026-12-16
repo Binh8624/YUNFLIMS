@@ -3,8 +3,21 @@
     <div class="position-relative">
         <a href="{{ route('movies.show', $movie) }}" class="movie-poster-link text-decoration-none" aria-label="Xem thông tin phim {{ $movie->title }}">
             <img src="{{ $movie->poster ?? 'https://placehold.co/600x900/1b1b22/e50914?text=YUNFLIMS' }}" alt="{{ $movie->title }}" class="movie-poster" loading="lazy">
-            <span class="badge badge-red">{{ $movie->label ?? ($movie->status === 'coming_soon' ? 'SẮP CHIẾU' : 'ĐANG CHIẾU') }}</span>
-            <span class="movie-age {{ $movie->age_rating_verified ? 'age-'.($movie->age_rating ?: 'K') : 'age-unverified' }}" title="{{ $movie->age_rating_verified ? 'Phân loại đã xác minh' : 'Phân loại đang chờ xác minh' }}">{{ $movie->ageRatingLabel() }}</span>
+            <span class="movie-card-tags">
+                <span class="badge {{ $movie->status === 'coming_soon' ? 'badge-soon' : 'badge-red' }}">{{ $movie->statusLabel() }}</span>
+                @if ($movie->highlightLabel())
+                    <span class="badge badge-highlight">{{ $movie->highlightLabel() }}</span>
+                @endif
+            </span>
+            @if ($movie->age_rating_verified)
+                <span class="movie-age age-{{ $movie->age_rating ?: 'K' }}" title="{{ $movie->ageRatingFullLabel() }}">{{ $movie->ageRatingLabel() }}</span>
+            @endif
+            @if (($movie->reviews_count ?? 0) > 0)
+                <span class="movie-poster-score" title="Điểm khán giả chấm">
+                    <i class="bi bi-star-fill" aria-hidden="true"></i>
+                    {{ number_format((float) $movie->reviews_avg_rating, 1, ',', '.') }}
+                </span>
+            @endif
 
         </a>
 
@@ -57,17 +70,14 @@
                 {{ $movie->duration }} phút
             @endif
 
+            <br>
+            <i class="bi bi-person-check"></i>
+            {{ $movie->ageRatingFullLabel() }}
+
             @if ($movie->status === 'coming_soon')
                 <br>
-                <span>Ngày khởi chiếu chưa cập nhật</span>
-            @endif
-
-            @if (($movie->reviews_count ?? 0) > 0)
-                <br>
-                <span class="movie-rating">
-                    <i class="bi bi-star-fill" aria-hidden="true"></i>
-                    {{ number_format((float) $movie->reviews_avg_rating, 1, ',', '.') }}/5
-                </span>
+                <i class="bi bi-calendar3"></i>
+                <span>{{ $movie->releaseDateLabel() }}</span>
             @endif
         </p>
 
