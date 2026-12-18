@@ -589,7 +589,9 @@ class BookingController extends Controller
 
         $booking->load([
             'showtime.movie',
+            'showtime.format',
             'showtime.room.cinema',
+            'showtime.room.format',
             'bookingSeats.seat',
             'promotion',
         ]);
@@ -794,7 +796,9 @@ class BookingController extends Controller
         $booking->refresh();
         $booking->load([
             'showtime.movie',
+            'showtime.format',
             'showtime.room.cinema',
+            'showtime.room.format',
             'bookingSeats.seat',
             'concessionOrders.items',
             'emailLogs' => fn ($query) => $query->latest('id')->limit(5),

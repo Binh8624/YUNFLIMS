@@ -1,0 +1,1071 @@
+/* ===== Đợt nâng cấp giao diện 1 (12/2026): bộ mẫu dùng chung + luồng đặt vé =====
+ * Mẫu dùng chung có tiền tố "ys-" (thanh bước, thẻ suất chiếu, cặp tên mục/giá trị).
+ * Các phần còn lại làm mới trang chọn ghế, thanh toán và vé điện tử.
+ */
+
+:root {
+    --ys-surface-2: #222229;
+    --ys-success: #1f9d61;
+    --ys-success-border: #43bd82;
+    --ys-text-soft: #c9c9d1;
+    --ys-radius-sm: .65rem;
+    --ys-bar-height: 4.75rem;
+}
+
+/* ---------- Mẫu dùng chung ---------- */
+
+.ys-info {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    min-width: 0;
+}
+
+.ys-info-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    color: var(--ys-muted);
+    font-size: .74rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.ys-info-value {
+    color: var(--ys-text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ys-panel {
+    padding: 1.25rem;
+    background: var(--ys-card);
+    border: 1px solid var(--ys-border);
+    border-radius: var(--ys-radius);
+}
+
+.ys-panel + .ys-panel {
+    margin-top: 1rem;
+}
+
+.ys-panel-title {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.ys-panel-title > i {
+    color: var(--ys-red);
+}
+
+.ys-seat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .3rem .65rem;
+    color: #fff;
+    background: var(--ys-success);
+    border: 1px solid var(--ys-success-border);
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+/* Thanh bước đặt vé */
+.ys-steps {
+    margin-bottom: 1.5rem;
+}
+
+.ys-steps ol {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ys-step {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: .4rem;
+    min-width: 0;
+    color: var(--ys-muted);
+    font-size: .82rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* Đường nối giữa các bước */
+.ys-step + .ys-step::before {
+    position: absolute;
+    top: 1rem;
+    right: calc(50% + 1.3rem);
+    left: calc(-50% + 1.3rem);
+    height: 2px;
+    background: var(--ys-border);
+    border-radius: 2px;
+    content: "";
+}
+
+.ys-step.is-done + .ys-step::before,
+.ys-step.is-current::before {
+    background: var(--ys-red);
+}
+
+.ys-step-dot {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    color: var(--ys-muted);
+    background: var(--ys-surface);
+    border: 2px solid var(--ys-border);
+    border-radius: 50%;
+    font-size: .85rem;
+    font-weight: 800;
+}
+
+.ys-step.is-done .ys-step-dot {
+    color: #fff;
+    background: var(--ys-red-dark);
+    border-color: var(--ys-red-dark);
+}
+
+.ys-step.is-current {
+    color: var(--ys-text);
+}
+
+.ys-step.is-current .ys-step-dot {
+    color: #fff;
+    background: var(--ys-red);
+    border-color: var(--ys-red);
+    box-shadow: 0 0 0 5px rgb(229 9 20 / 20%);
+}
+
+/* Thẻ tóm tắt suất chiếu */
+.ys-showtime-card {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1rem;
+    background: var(--ys-card);
+    border: 1px solid var(--ys-border);
+    border-radius: var(--ys-radius);
+}
+
+.ys-showtime-poster {
+    width: 72px;
+    height: 108px;
+    flex: 0 0 auto;
+    object-fit: cover;
+    background: var(--ys-surface-2);
+    border-radius: var(--ys-radius-sm);
+}
+
+.ys-showtime-body {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.ys-showtime-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .4rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.3;
+}
+
+.ys-showtime-title .movie-age {
+    display: inline-grid;
+    min-width: 1.9rem;
+    padding: .1rem .4rem;
+    place-items: center;
+    border-radius: .4rem;
+    font-size: .72rem;
+    font-weight: 800;
+}
+
+.ys-showtime-meta {
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+    margin: 0;
+    padding: 0;
+    color: var(--ys-text-soft);
+    font-size: .88rem;
+    list-style: none;
+}
+
+.ys-showtime-meta li {
+    display: flex;
+    align-items: baseline;
+    gap: .45rem;
+}
+
+.ys-showtime-meta i {
+    color: var(--ys-muted);
+}
+
+.ys-showtime-time strong {
+    color: var(--ys-gold);
+    font-size: 1rem;
+}
+
+.ys-showtime-card.is-compact {
+    padding: .75rem;
+}
+
+.ys-showtime-card.is-compact .ys-showtime-poster {
+    width: 52px;
+    height: 78px;
+}
+
+.ys-showtime-card.is-compact .ys-showtime-title {
+    font-size: 1rem;
+}
+
+/* ---------- Trang chọn ghế ---------- */
+
+.seat-page {
+    padding-bottom: 2rem;
+}
+
+.seat-stage {
+    padding: 1.25rem 0 .75rem;
+    background:
+        radial-gradient(ellipse 70% 50% at 50% 0, rgb(229 9 20 / 9%), transparent 70%),
+        var(--ys-surface);
+    border: 1px solid var(--ys-border);
+    border-radius: var(--ys-radius);
+}
+
+.seat-stage-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    padding: 0 1rem .75rem;
+}
+
+.seat-stage-hint {
+    color: var(--ys-muted);
+    font-size: .82rem;
+}
+
+.seat-zoom {
+    display: inline-flex;
+    overflow: hidden;
+    border: 1px solid var(--ys-border);
+    border-radius: 999px;
+}
+
+.seat-zoom button {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    min-width: 2.5rem;
+    height: 2.25rem;
+    justify-content: center;
+    padding: 0 .7rem;
+    color: var(--ys-text);
+    background: var(--ys-card);
+    border: 0;
+    font-size: .82rem;
+    font-weight: 600;
+}
+
+.seat-zoom button + button {
+    border-left: 1px solid var(--ys-border);
+}
+
+.seat-zoom button:hover,
+.seat-zoom button:focus-visible {
+    background: var(--ys-surface-2);
+}
+
+.seat-zoom button:disabled {
+    color: #6c6c76;
+}
+
+/* Màn hình: một vệt cong phát sáng thay cho khối trắng lớn. */
+.seat-page .seat-screen {
+    max-width: 640px;
+    padding: 0 1rem;
+    color: var(--ys-muted);
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+}
+
+.seat-page .seat-screen::before {
+    display: block;
+    height: 26px;
+    border-top: 4px solid rgb(255 255 255 / 88%);
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    filter: drop-shadow(0 -4px 12px rgb(229 9 20 / 75%));
+    content: "";
+}
+
+.seat-page .seat-screen-logo {
+    display: none;
+}
+
+.seat-page .seat-screen-label {
+    margin-top: -.6rem;
+    padding-top: 0;
+    color: var(--ys-muted);
+    border-top: 0;
+    font-size: .7rem;
+    letter-spacing: .3em;
+}
+
+.seat-page .seat-map-scroll {
+    padding: 0 .5rem 1rem;
+    overscroll-behavior-x: contain;
+}
+
+/* Phóng to / thu nhỏ bằng thuộc tính zoom để thanh cuộn tính đúng kích thước thật. */
+.seat-page .seat-map {
+    margin: 0 auto;
+    zoom: var(--seat-zoom, 1);
+}
+
+.seat-page .seat-row-label {
+    width: 1.5rem;
+    margin-right: .25rem !important;
+    font-weight: 700;
+    text-align: center;
+}
+
+.seat-page .seat-checkbox:checked + .seat {
+    background: var(--ys-success);
+    border-color: var(--ys-success-border);
+    box-shadow: 0 0 0 3px rgb(67 189 130 / 25%);
+}
+
+.seat-page .seat.booked {
+    color: rgb(255 255 255 / 55%);
+}
+
+.seat-page .seat-legend-bar {
+    margin-bottom: 1rem;
+}
+
+/* Thanh tổng tiền: luôn nằm ở đáy màn hình, có ghế đã chọn và đồng hồ giữ ghế. */
+.seat-page .booking-total-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+}
+
+.booking-bar-summary {
+    min-width: 0;
+}
+
+.booking-bar-summary p {
+    margin-bottom: .1rem;
+}
+
+.booking-bar-seats {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: .35rem;
+    overflow-x: auto;
+    margin-top: .3rem;
+    scrollbar-width: none;
+}
+
+.booking-bar-seats .ys-seat-chip {
+    flex: 0 0 auto;
+    padding: .15rem .55rem;
+    font-size: .75rem;
+}
+
+.booking-bar-seats .text-secondary {
+    font-size: .82rem;
+}
+
+/* Đồng hồ giữ ghế dạng nhỏ (nằm trong thanh tổng tiền) */
+.hold-timer-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 4.75rem;
+    padding: .35rem .6rem;
+    color: var(--ys-gold);
+    background: rgb(245 196 81 / 10%);
+    border: 1px solid rgb(245 196 81 / 35%);
+    border-radius: var(--ys-radius-sm);
+    line-height: 1.1;
+}
+
+.hold-timer-pill[hidden] {
+    display: none;
+}
+
+.hold-timer-pill .hold-timer-pill-label {
+    color: var(--ys-muted);
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.hold-timer-pill .hold-timer-clock {
+    font-size: 1.15rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.hold-timer-pill .progress {
+    width: 100%;
+    height: 3px;
+    margin-top: .3rem;
+    background: rgb(255 255 255 / 12%);
+}
+
+.hold-timer-pill .progress-bar {
+    background: var(--ys-gold);
+}
+
+.hold-timer-pill.is-warning {
+    color: #ff6b6b;
+    background: rgb(229 9 20 / 14%);
+    border-color: rgb(229 9 20 / 50%);
+    animation: hold-timer-pulse 1s ease-in-out infinite alternate;
+}
+
+.hold-timer-pill.is-warning .progress-bar {
+    background: var(--ys-red);
+}
+
+.hold-timer-pill .hold-timer-expired {
+    max-width: 9rem;
+    color: #ff6b6b;
+    font-size: .7rem;
+    text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hold-timer-pill.is-warning {
+        animation: none;
+    }
+}
+
+/* ---------- Trang thanh toán ---------- */
+
+.checkout-summary {
+    position: sticky;
+    top: 6rem;
+}
+
+.checkout-summary .ys-showtime-card {
+    padding: 0 0 1rem;
+    background: none;
+    border: 0;
+    border-bottom: 1px dashed var(--ys-border);
+    border-radius: 0;
+}
+
+.checkout-lines {
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.checkout-lines li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .3rem 0;
+    color: var(--ys-text-soft);
+}
+
+.checkout-lines .is-discount {
+    color: #5fd39a;
+}
+
+.checkout-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin-top: .75rem;
+    padding-top: .75rem;
+    border-top: 1px solid var(--ys-border);
+}
+
+.checkout-total strong {
+    color: var(--ys-gold);
+    font-size: 1.6rem;
+    line-height: 1.1;
+}
+
+.checkout-summary .hold-timer-panel {
+    margin: 1rem 0 0 !important;
+    padding: .85rem 1rem;
+}
+
+.checkout-summary .hold-timer-panel .hold-timer-copy {
+    display: none;
+}
+
+/* Ô chọn cách thanh toán: to, dễ bấm, có biểu tượng */
+.pay-methods {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: .75rem;
+}
+
+.pay-methods form {
+    margin: 0;
+}
+
+.pay-method {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    width: 100%;
+    min-height: 4.25rem;
+    padding: .75rem 1rem;
+    color: var(--ys-text);
+    background: var(--ys-surface-2);
+    border: 1px solid var(--ys-border);
+    border-radius: var(--ys-radius-sm);
+    font-weight: 600;
+    text-align: left;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+}
+
+.pay-method:hover,
+.pay-method:focus-visible {
+    background: #2a2a33;
+    border-color: var(--ys-gold);
+    transform: translateY(-1px);
+}
+
+.pay-method:disabled {
+    opacity: .55;
+    transform: none;
+}
+
+.pay-method-icon {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 auto;
+    place-items: center;
+    color: var(--ys-gold);
+    background: rgb(245 196 81 / 12%);
+    border-radius: 50%;
+    font-size: 1.15rem;
+}
+
+.pay-method-label {
+    flex: 1 1 auto;
+    line-height: 1.3;
+}
+
+.pay-method > .bi-chevron-right {
+    color: var(--ys-muted);
+}
+
+/* Đồ ăn: thẻ sản phẩm có nút cộng / trừ */
+.snack-item {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    height: 100%;
+    padding: .6rem;
+    background: var(--ys-surface-2);
+    border: 1px solid var(--ys-border);
+    border-radius: var(--ys-radius-sm);
+    transition: border-color .15s ease;
+}
+
+.snack-item.has-quantity {
+    border-color: var(--ys-gold);
+}
+
+.snack-item-thumb {
+    display: grid;
+    width: 60px;
+    height: 60px;
+    flex: 0 0 auto;
+    place-items: center;
+    object-fit: cover;
+    color: var(--ys-gold);
+    background: var(--ys-card);
+    border-radius: .5rem;
+    font-size: 1.4rem;
+}
+
+.snack-item-info {
+    min-width: 0;
+    flex: 1 1 auto;
+    line-height: 1.3;
+}
+
+.qty-stepper {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    overflow: hidden;
+    background: var(--ys-card);
+    border: 1px solid var(--ys-border);
+    border-radius: 999px;
+}
+
+.qty-stepper button {
+    width: 2.1rem;
+    height: 2.1rem;
+    color: var(--ys-text);
+    background: none;
+    border: 0;
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.qty-stepper button:hover,
+.qty-stepper button:focus-visible {
+    background: var(--ys-surface-2);
+}
+
+.qty-stepper input {
+    width: 2.4rem;
+    padding: 0;
+    color: var(--ys-text);
+    background: none;
+    border: 0;
+    font-weight: 700;
+    text-align: center;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.qty-stepper input::-webkit-inner-spin-button,
+.qty-stepper input::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+/* ---------- Vé điện tử ---------- */
+
+.e-ticket {
+    overflow: hidden;
+    max-width: 860px;
+    margin: 0 auto;
+    background: var(--ys-card);
+    border: 1px solid var(--ys-border);
+    border-radius: 1.25rem;
+    box-shadow: var(--ys-shadow);
+}
+
+.e-ticket-head {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    gap: 1.25rem;
+    align-items: flex-end;
+    padding: 1.5rem;
+    isolation: isolate;
+}
+
+.e-ticket-backdrop {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(28px) saturate(1.2);
+    opacity: .45;
+    transform: scale(1.2);
+}
+
+.e-ticket-head::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(27 27 34 / 30%), var(--ys-card));
+    content: "";
+}
+
+.e-ticket-poster {
+    width: 96px;
+    height: 144px;
+    flex: 0 0 auto;
+    object-fit: cover;
+    background: var(--ys-surface-2);
+    border-radius: var(--ys-radius-sm);
+    box-shadow: 0 10px 24px rgb(0 0 0 / 45%);
+}
+
+.e-ticket-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: .5rem;
+    padding: .25rem .7rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.e-ticket-status.is-confirmed {
+    color: #5fd39a;
+    background: rgb(31 157 97 / 16%);
+}
+
+.e-ticket-status.is-pending {
+    color: var(--ys-gold);
+    background: rgb(245 196 81 / 14%);
+}
+
+.e-ticket-status.is-cancelled {
+    color: #ff6b6b;
+    background: rgb(229 9 20 / 14%);
+}
+
+.e-ticket-title {
+    margin: 0 0 .25rem;
+    font-size: clamp(1.35rem, 3vw, 1.9rem);
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.e-ticket-code {
+    color: var(--ys-muted);
+    font-size: .9rem;
+}
+
+.e-ticket-code strong {
+    color: var(--ys-gold);
+    white-space: nowrap;
+    letter-spacing: .06em;
+}
+
+.e-ticket-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+    padding: 0 1.5rem 1.5rem;
+}
+
+.e-ticket-grid .ys-info-value.is-big {
+    color: var(--ys-gold);
+    font-size: 1.35rem;
+    line-height: 1.2;
+}
+
+/* Đường răng cưa ngăn cách phần thông tin và phần mã QR, như cuống vé giấy. */
+.e-ticket-divider {
+    position: relative;
+    height: 0;
+    margin: 0 1.5rem;
+    border-top: 2px dashed var(--ys-border);
+}
+
+.e-ticket-divider::before,
+.e-ticket-divider::after {
+    position: absolute;
+    top: -14px;
+    width: 26px;
+    height: 26px;
+    background: var(--ys-bg);
+    border: 1px solid var(--ys-border);
+    border-radius: 50%;
+    content: "";
+}
+
+.e-ticket-divider::before {
+    left: calc(-1.5rem - 14px);
+}
+
+.e-ticket-divider::after {
+    right: calc(-1.5rem - 14px);
+}
+
+.e-ticket-body {
+    padding: 1.5rem;
+}
+
+.e-ticket-qr-hint {
+    margin-bottom: 1rem;
+    color: var(--ys-text-soft);
+    text-align: center;
+}
+
+.e-ticket-qr-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    justify-content: safe center;
+    gap: 1rem;
+    overflow-x: auto;
+    padding-bottom: .5rem;
+    scroll-snap-type: x mandatory;
+}
+
+.e-ticket-qr {
+    flex: 0 0 auto;
+    padding: .75rem .75rem .6rem;
+    color: #101014;
+    background: #fff;
+    border-radius: 1rem;
+    text-align: center;
+    scroll-snap-align: center;
+}
+
+.e-ticket-qr svg {
+    display: block;
+    width: 220px;
+    height: 220px;
+}
+
+.e-ticket-qr-seat {
+    margin-top: .35rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+}
+
+.e-ticket-qr-seat small {
+    display: block;
+    color: #5b5b66;
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.e-ticket-money {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: var(--ys-surface);
+    border-radius: var(--ys-radius-sm);
+}
+
+.e-ticket-money strong {
+    color: var(--ys-gold);
+    font-size: 1.5rem;
+    line-height: 1.1;
+}
+
+.e-ticket-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: 1.25rem;
+}
+
+.e-ticket-actions form {
+    margin: 0;
+}
+
+/* ---------- Điện thoại và máy tính bảng ---------- */
+
+@media (max-width: 767.98px) {
+    .ys-steps {
+        margin-bottom: 1rem;
+    }
+
+    .ys-step {
+        font-size: .7rem;
+    }
+
+    /* Trên điện thoại chỉ hiện tên bước đang làm để không bị chật chữ. */
+    .ys-step:not(.is-current) .ys-step-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
+
+    .ys-step-dot {
+        width: 1.75rem;
+        height: 1.75rem;
+        font-size: .78rem;
+    }
+
+    .ys-step + .ys-step::before {
+        top: .875rem;
+    }
+
+    .seat-page {
+        padding-top: 1.25rem !important;
+        padding-bottom: calc(var(--ys-bar-height) + 2.5rem + env(safe-area-inset-bottom));
+    }
+
+    .seat-page .seat-stage {
+        margin-right: -.75rem;
+        margin-left: -.75rem;
+        border-right: 0;
+        border-left: 0;
+        border-radius: 0;
+    }
+
+    .seat-page .seat-legend-bar {
+        gap: .3rem .8rem;
+        font-size: .75rem;
+    }
+
+    /* Thanh tổng tiền bám sát đáy màn hình điện thoại. */
+    .seat-page .booking-total-bar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1030;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: .65rem;
+        margin: 0;
+        padding: .7rem .75rem calc(.7rem + env(safe-area-inset-bottom));
+        border-width: 1px 0 0;
+        border-radius: 1rem 1rem 0 0;
+    }
+
+    .seat-page .booking-total-bar .btn {
+        padding: .7rem .9rem;
+    }
+
+    .hold-timer-pill {
+        min-width: 4rem;
+        padding: .3rem .45rem;
+    }
+
+    .hold-timer-pill .hold-timer-clock {
+        font-size: 1rem;
+    }
+
+    .checkout-summary {
+        position: static;
+    }
+
+    .e-ticket-head {
+        padding: 1.25rem;
+    }
+
+    .e-ticket-poster {
+        width: 72px;
+        height: 108px;
+    }
+
+    .e-ticket-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 0 1.25rem 1.25rem;
+    }
+
+    .e-ticket-divider {
+        margin: 0 1.25rem;
+    }
+
+    .e-ticket-divider::before {
+        left: calc(-1.25rem - 14px);
+    }
+
+    .e-ticket-divider::after {
+        right: calc(-1.25rem - 14px);
+    }
+
+    .e-ticket-body {
+        padding: 1.25rem;
+    }
+
+    /* Điện thoại: vuốt ngang để xem mã QR của từng ghế. */
+    .e-ticket-qr-list {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+    }
+
+    .e-ticket-qr svg {
+        width: min(64vw, 240px);
+        height: min(64vw, 240px);
+    }
+}
+
+@media (max-width: 389.98px) {
+    .seat-page .booking-total-bar strong {
+        font-size: 1.05rem;
+    }
+
+    .seat-page .booking-total-bar .btn {
+        padding-right: .65rem;
+        padding-left: .65rem;
+        font-size: .8rem;
+    }
+}
+
+/* Vị trí cố định của từng phần trong thanh tổng tiền (dù đồng hồ đang ẩn). */
+.seat-page .booking-total-bar > .hold-timer-pill {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.seat-page .booking-total-bar > .booking-bar-summary {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.seat-page .booking-total-bar > .btn {
+    grid-column: 3;
+    grid-row: 2;
+}
+
+.booking-bar-feedback {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin: 0;
+    padding: .5rem .75rem;
+    font-size: .85rem;
+}
+
+/* Thanh đáy trang thanh toán trên điện thoại */
+.checkout-mobile-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1030;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    padding: .7rem .9rem calc(.7rem + env(safe-area-inset-bottom));
+    background: rgb(24 24 30 / 97%);
+    border-top: 1px solid rgb(255 255 255 / 10%);
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -12px 32px rgb(0 0 0 / 35%);
+    backdrop-filter: blur(14px);
+}
+
+.checkout-mobile-bar strong {
+    color: var(--ys-gold);
+    font-size: 1.2rem;
+}
+
+@media (max-width: 991.98px) {
+    .checkout-page {
+        padding-bottom: 6.5rem !important;
+    }
+
+    #payment-gateway-title {
+        scroll-margin-top: 6rem;
+    }
+}

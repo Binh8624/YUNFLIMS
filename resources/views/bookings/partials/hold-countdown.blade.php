@@ -1,3 +1,25 @@
+@php($variant = $variant ?? 'panel')
+@if ($variant === 'pill')
+    {{-- Bản nhỏ nằm trong thanh tổng tiền ở đáy màn hình (trang chọn ghế). --}}
+    <div
+        class="hold-timer-pill"
+        data-hold-timer
+        data-active="{{ $active ? 'true' : 'false' }}"
+        data-remaining-seconds="{{ $remainingSeconds }}"
+        data-total-seconds="{{ (int) config('cinema.hold_minutes', 10) * 60 }}"
+        role="status"
+        aria-live="polite"
+        title="Thời gian giữ ghế còn lại"
+        @unless ($active) hidden @endunless
+    >
+        <span class="hold-timer-pill-label">Giữ ghế</span>
+        <strong class="hold-timer-clock" data-hold-countdown>--:--</strong>
+        <div class="progress" role="progressbar" aria-label="Thời gian giữ ghế còn lại" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" data-hold-progress></div>
+        </div>
+        <span class="hold-timer-expired" data-hold-expired hidden>Hết giờ giữ ghế</span>
+    </div>
+@else
 <section
     class="hold-timer-panel mb-4"
     data-hold-timer
@@ -20,6 +42,7 @@
     </div>
     <p class="hold-timer-expired mb-0 mt-2" data-hold-expired hidden>Thời gian giữ ghế đã hết. Đang cập nhật trạng thái ghế…</p>
 </section>
+@endif
 
 @push('scripts')
     <script>
