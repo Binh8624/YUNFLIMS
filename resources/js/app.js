@@ -1,5 +1,9 @@
-import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import * as bootstrap from 'bootstrap';
 import './bootstrap';
+
+// Bản đóng gói qua Vite không tự gắn "bootstrap" vào window như bản tải từ CDN,
+// nên trước đây window.bootstrap không có và ảnh lớn trang chủ không tự chuyển. Gắn lại ở đây.
+window.bootstrap = bootstrap;
 
 const adminSidebarToggle = document.querySelectorAll('[data-admin-sidebar-toggle]');
 const adminSidebar = document.getElementById('adminProSidebar');
@@ -297,5 +301,161 @@ document.querySelectorAll('[data-quick-booking]').forEach((form) => {
             note.textContent = 'Bạn chọn phim trước nhé.';
             movie.focus();
         }
+    });
+});
+
+// Đoạn giới thiệu phim: mở trong khung nổi thay vì rời trang. Đóng khung là dừng video.
+(() => {
+    const modalElement = document.getElementById('trailerModal');
+    if (!modalElement || !window.bootstrap?.Modal) return;
+    const frame = modalElement.querySelector('[data-trailer-frame]');
+    const title = modalElement.querySelector('.modal-title');
+    const modal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-trailer-src]');
+        if (!trigger) return;
+        event.preventDefault();
+        title.textContent = trigger.dataset.trailerTitle
+            ? `Giới thiệu phim ${trigger.dataset.trailerTitle}`
+            : 'Đoạn giới thiệu phim';
+        frame.src = trigger.dataset.trailerSrc;
+        modal.show();
+    });
+
+    modalElement.addEventListener('hidden.bs.modal', () => {
+        frame.removeAttribute('src');
+    });
+})();
+
+// Nút lọc thể loại trên trang chủ: ẩn/hiện thẻ phim ngay, không tải lại trang.
+document.querySelectorAll('[data-genre-filter]').forEach((group) => {
+    const grid = document.querySelector(group.dataset.genreFilter);
+    const emptyMessage = grid?.parentElement.querySelector('[data-genre-empty]');
+    if (!grid) return;
+
+    group.addEventListener('click', (event) => {
+        const chip = event.target.closest('[data-genre]');
+        if (!chip) return;
+        const genre = chip.dataset.genre;
+        let visible = 0;
+
+        group.querySelectorAll('[data-genre]').forEach((button) => {
+            const isActive = button === chip;
+            button.classList.toggle('active', isActive);
+            button.setAttribute('aria-pressed', String(isActive));
+        });
+        grid.querySelectorAll(':scope > [data-genres]').forEach((card) => {
+            const show = genre === '' || card.dataset.genres.split('|').includes(genre);
+            card.hidden = !show;
+            if (show) visible += 1;
+        });
+        emptyMessage?.classList.toggle('d-none', visible > 0);
+    });
+});
+
+// Ảnh phim: hiện khung chờ lấp lánh cho tới khi ảnh tải xong (ảnh lỗi thì giữ nền tối).
+document.querySelectorAll('img.movie-poster, .hero-poster img, .ys-showtime-poster, .e-ticket-poster').forEach((image) => {
+    if (image.complete && image.naturalWidth > 0) return;
+    image.classList.add('is-loading');
+    const done = () => image.classList.remove('is-loading');
+    image.addEventListener('load', done, { once: true });
+    image.addEventListener('error', done, { once: true });
+});
+
+// Dải ngày lịch chiếu: cuộn sẵn tới ngày đang chọn (điện thoại không thấy hết 7 ngày).
+document.querySelectorAll('.date-strip').forEach((strip) => {
+    const active = strip.querySelector('.active');
+    if (!active) return;
+    strip.scrollLeft += active.getBoundingClientRect().left - strip.getBoundingClientRect().left - 8;
+});
+
+// Chống bấm hai lần: sau khi gửi biểu mẫu, nút bấm chuyển thành "Đang xử lý…" và lần bấm sau bị bỏ qua.
+// Chỉ áp dụng cho biểu mẫu gửi dữ liệu (không áp dụng ô lọc, ô tìm kiếm, biểu mẫu mở tab mới
+// hoặc biểu mẫu có data-no-busy). Nghe ở mức trang để chạy sau mọi kiểm tra riêng của từng trang.
+(() => {
+    const busyForms = new WeakSet();
+    const restore = (button) => {
+        if (!button?.dataset.busyHtml) return;
+        button.innerHTML = button.dataset.busyHtml;
+        delete button.dataset.busyHtml;
+        button.classList.remove('is-busy');
+        button.removeAttribute('aria-disabled');
+    };
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        if (busyForms.has(form)) {
+            event.preventDefault();
+            return;
+        }
+        if (event.defaultPrevented) return;
+        const submitter = event.submitter;
+        const method = (submitter?.getAttribute('formmethod') || form.getAttribute('method') || 'get').toLowerCase();
+        const target = submitter?.getAttribute('formtarget') || form.getAttribute('target') || '';
+        if (method === 'get' || target === '_blank' || 'noBusy' in form.dataset) return;
+
+        busyForms.add(form);
+        if (submitter instanceof HTMLButtonElement && submitter.textContent.trim() !== '') {
+            submitter.style.minWidth = `${submitter.offsetWidth}px`;
+            submitter.dataset.busyHtml = submitter.innerHTML;
+            submitter.classList.add('is-busy');
+            submitter.setAttribute('aria-disabled', 'true');
+            submitter.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang xử lý…';
+        }
+        // Trường hợp trang không đổi (tải tệp về, máy chủ chậm trả lời): mở lại sau 10 giây.
+        window.setTimeout(() => {
+            busyForms.delete(form);
+            restore(submitter);
+        }, 10000);
+    });
+
+    // Quay lại bằng nút "trở về" của trình duyệt: trang được lấy từ bộ nhớ, trả nút về như cũ.
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        document.querySelectorAll('button.is-busy').forEach(restore);
+    });
+})();
+
+// Ô mật khẩu ở trang đăng nhập, đăng ký, tài khoản: nút con mắt để xem lại mật khẩu vừa gõ.
+document.querySelectorAll('.account-card input[type="password"], .account-main input[type="password"]').forEach((input) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'password-field';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'password-toggle';
+    toggle.setAttribute('aria-label', 'Hiện mật khẩu');
+    toggle.innerHTML = '<i class="bi bi-eye" aria-hidden="true"></i>';
+    toggle.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        toggle.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+        toggle.innerHTML = `<i class="bi ${show ? 'bi-eye-slash' : 'bi-eye'}" aria-hidden="true"></i>`;
+    });
+    wrap.appendChild(toggle);
+});
+
+// Bảng danh sách ở khu quản lý: trên điện thoại mỗi dòng hiện thành một thẻ dọc.
+// Ghi tên cột vào từng ô để thẻ hiện "Tên cột: giá trị" mà không phải sửa từng trang.
+document.querySelectorAll('table.table-cards').forEach((table) => {
+    const headers = Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+    table.querySelectorAll('tbody tr').forEach((row) => {
+        let column = 0;
+        Array.from(row.children).forEach((cell) => {
+            const span = Number(cell.getAttribute('colspan') || 1);
+            if (span === 1 && !cell.querySelector(':scope > .table-cell-value')) {
+                // Gói nội dung ô vào một khối để nhãn cột và nội dung luôn nằm thành hai cột gọn gàng.
+                const value = document.createElement('div');
+                value.className = 'table-cell-value';
+                while (cell.firstChild) value.appendChild(cell.firstChild);
+                cell.appendChild(value);
+                if (headers[column]) cell.dataset.label = headers[column];
+            }
+            if (span > 1) cell.classList.add('is-full-row');
+            column += span;
+        });
     });
 });

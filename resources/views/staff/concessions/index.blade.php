@@ -49,7 +49,7 @@
                         <div class="col-sm-6 col-lg-4 col-xl-3">
                             <label class="d-flex justify-content-between align-items-center gap-2 border border-secondary rounded p-2 h-100">
                                 <span><strong class="d-block">{{ $product->name }}</strong><small class="text-secondary">{{ number_format((float) $product->price, 0, ',', '.') }} đ</small></span>
-                                <input type="number" class="form-control form-control-sm staff-food-quantity" style="width:76px" name="items[{{ $product->id }}]" min="0" max="20" value="{{ old('items.'.$product->id, 0) }}" data-price="{{ $product->price }}" aria-label="Số lượng {{ $product->name }}">
+                                <input type="number" class="form-control form-control-sm staff-food-quantity ys-qty-input" name="items[{{ $product->id }}]" min="0" max="20" value="{{ old('items.'.$product->id, 0) }}" data-price="{{ $product->price }}" aria-label="Số lượng {{ $product->name }}">
                             </label>
                         </div>
                     @endforeach
@@ -104,7 +104,7 @@
     </form>
 
     <div class="table-responsive cinema-panel p-3">
-        <table class="table table-dark table-hover align-middle mb-0">
+        <table class="table table-cards table-dark table-hover align-middle mb-0">
             <thead><tr><th>Mã đơn</th><th>Rạp</th><th>Khách / loại đơn</th><th>Tạo lúc</th><th>Thanh toán</th><th>Nhận hàng</th><th class="text-end">Tổng đồ ăn</th><th></th></tr></thead>
             <tbody>
                 @forelse ($orders as $order)

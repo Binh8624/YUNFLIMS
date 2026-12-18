@@ -1,0 +1,485 @@
+/* =========================================================
+   Đợt 5: Vé của tôi, trang tài khoản, ô mật khẩu, nút đang xử lý,
+   bảng danh sách thành thẻ trên điện thoại.
+   ========================================================= */
+
+/* ---------- Mục lọc vé ---------- */
+
+.ticket-tabs {
+    display: flex;
+    gap: .5rem;
+    overflow-x: auto;
+    padding-bottom: .35rem;
+    scrollbar-width: none;
+}
+
+.ticket-tabs a {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: .45rem;
+    padding: .5rem .95rem;
+    border: 1px solid rgb(255 255 255 / 9%);
+    border-radius: 999px;
+    background: #19191f;
+    color: #c2c2cb;
+    font-size: .87rem;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.ticket-tabs a:hover,
+.ticket-tabs a.active {
+    border-color: rgb(229 9 20 / 65%);
+    background: rgb(229 9 20 / 17%);
+    color: #fff;
+}
+
+.ticket-tab-count {
+    min-width: 1.5rem;
+    padding: .05rem .4rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 10%);
+    font-size: .74rem;
+    text-align: center;
+}
+
+/* ---------- Thẻ vé ---------- */
+
+.ticket-list {
+    display: grid;
+    gap: .85rem;
+}
+
+.ticket-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 86px 1fr auto;
+    gap: 1rem;
+    padding: .9rem;
+    border: 1px solid #2c2c35;
+    border-radius: 1rem;
+    background: linear-gradient(145deg, #1c1c23, #16161b);
+    overflow: hidden;
+}
+
+.ticket-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--ticket-accent, #3f3f46);
+}
+
+.ticket-card.is-upcoming { --ticket-accent: var(--ys-red); }
+.ticket-card.is-pending { --ticket-accent: #fbbf24; }
+.ticket-card.is-used { --ticket-accent: #52525b; }
+.ticket-card.is-cancelled { --ticket-accent: #7f1d1d; }
+
+.ticket-card.is-used .ticket-card-poster img,
+.ticket-card.is-cancelled .ticket-card-poster img {
+    filter: grayscale(.7);
+    opacity: .75;
+}
+
+.ticket-card-poster img {
+    display: block;
+    width: 86px;
+    aspect-ratio: 2 / 3;
+    border-radius: .6rem;
+    background: #24242b;
+    object-fit: cover;
+}
+
+.ticket-card-body {
+    min-width: 0;
+}
+
+.ticket-state {
+    padding: .15rem .55rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 8%);
+    color: #d4d4d8;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.is-upcoming .ticket-state { background: rgb(229 9 20 / 18%); color: #ff8a90; }
+.is-pending .ticket-state { background: rgb(251 191 36 / 15%); color: #fcd34d; }
+.is-cancelled .ticket-state { background: rgb(127 29 29 / 35%); color: #fca5a5; }
+
+.ticket-until {
+    color: #4ade80;
+    font-size: .78rem;
+    font-weight: 600;
+}
+
+.ticket-card-title {
+    margin: .2rem 0 .35rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.ticket-card-title a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.ticket-card-title a:hover {
+    color: #ff8a90;
+}
+
+.ticket-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem 1rem;
+    color: #a1a1aa;
+    font-size: .84rem;
+}
+
+.ticket-card-meta i {
+    margin-right: .2rem;
+    color: #71717a;
+}
+
+.ticket-card-seats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem;
+    margin-top: .55rem;
+}
+
+.ticket-card-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .4rem;
+    text-align: right;
+}
+
+.ticket-card-code {
+    color: #71717a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .78rem;
+}
+
+.ticket-card-total {
+    color: var(--ys-gold);
+    font-size: 1.1rem;
+}
+
+@media (max-width: 575.98px) {
+    .ticket-card {
+        grid-template-columns: 64px 1fr;
+        gap: .75rem;
+    }
+
+    .ticket-card-poster img {
+        width: 64px;
+    }
+
+    .ticket-card-side {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        padding-top: .6rem;
+        border-top: 1px dashed #33333c;
+    }
+
+    .ticket-card-total {
+        margin-right: auto;
+        order: -1;
+    }
+
+    .ticket-card-code {
+        display: none;
+    }
+}
+
+/* ---------- Lời nhắc khi danh sách trống ---------- */
+
+.ys-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .6rem;
+    padding: 2.5rem 1rem;
+    border: 1px dashed #33333c;
+    border-radius: 1rem;
+    color: #a1a1aa;
+    text-align: center;
+}
+
+.ys-empty-state > i {
+    color: #52525b;
+    font-size: 2.4rem;
+}
+
+.ys-empty-state p {
+    margin: 0;
+}
+
+/* Dòng "chưa có dữ liệu" trong bảng quản lý: thêm biểu tượng hộp trống cho dễ nhận ra. */
+.table tbody td[colspan].text-center.text-secondary::before {
+    content: "\f42d";
+    display: block;
+    margin-bottom: .35rem;
+    color: #52525b;
+    font-family: bootstrap-icons !important;
+    font-size: 1.8rem;
+    line-height: 1;
+}
+
+/* ---------- Trang tài khoản ---------- */
+
+.account-side {
+    position: sticky;
+    top: 90px;
+    padding: 1.1rem;
+    border-radius: 1rem;
+}
+
+.account-side-head {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    margin-bottom: 1rem;
+}
+
+.account-side-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+.account-side-stats a {
+    display: flex;
+    flex-direction: column;
+    padding: .6rem .75rem;
+    border: 1px solid #2f2f38;
+    border-radius: .75rem;
+    background: #15151a;
+    color: #fff;
+    text-decoration: none;
+}
+
+.account-side-stats a:hover {
+    border-color: #52525b;
+}
+
+.account-side-stats span {
+    color: #a1a1aa;
+    font-size: .74rem;
+}
+
+.account-side-stats strong {
+    color: var(--ys-gold);
+}
+
+.account-nav {
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+}
+
+.account-nav a {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .6rem .75rem;
+    border-radius: .65rem;
+    color: #d4d4d8;
+    text-decoration: none;
+}
+
+.account-nav a i {
+    color: #71717a;
+    font-size: 1.05rem;
+}
+
+.account-nav a:hover {
+    background: rgb(255 255 255 / 5%);
+    color: #fff;
+}
+
+.account-nav a.active {
+    background: rgb(229 9 20 / 15%);
+    color: #fff;
+}
+
+.account-nav a.active i {
+    color: #ff6b73;
+}
+
+.account-logout {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #2a2a32;
+}
+
+@media (max-width: 991.98px) {
+    .account-side {
+        position: static;
+    }
+
+    .account-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .account-nav a {
+        flex: 0 0 auto;
+        border: 1px solid #2f2f38;
+        border-radius: 999px;
+        font-size: .86rem;
+    }
+
+    .account-logout {
+        display: none;
+    }
+}
+
+/* ---------- Ô mật khẩu có nút xem ---------- */
+
+.password-field {
+    position: relative;
+}
+
+.password-field .form-control {
+    padding-right: 2.75rem;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: .35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: #a1a1aa;
+    transform: translateY(-50%);
+}
+
+.password-toggle:hover,
+.password-toggle:focus-visible {
+    background: rgb(255 255 255 / 8%);
+    color: #fff;
+}
+
+/* ---------- Nút đang xử lý ---------- */
+
+button.is-busy {
+    cursor: progress;
+    opacity: .8;
+    pointer-events: none;
+}
+
+/* ---------- Bảng danh sách thành thẻ trên điện thoại ---------- */
+
+@media (max-width: 767.98px) {
+    .table-responsive:has(> .table-cards) {
+        overflow: visible;
+    }
+
+    .table-cards thead {
+        display: none;
+    }
+
+    .table-cards,
+    .table-cards tbody,
+    .table-cards tr,
+    .table-cards td {
+        display: block;
+        width: 100%;
+    }
+
+    .table-cards tr {
+        margin-bottom: .7rem;
+        padding: .4rem .2rem;
+        border: 1px solid #2f2f38;
+        border-radius: .8rem;
+        background: #17171c;
+        overflow: hidden;
+    }
+
+    .table-cards > :not(caption) > * > * {
+        border-bottom: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .table-cards td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: .4rem .8rem;
+        text-align: right;
+    }
+
+    .table-cards td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 38%;
+        color: #8b8b95;
+        font-size: .78rem;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    .table-cards td:not([data-label]):not(.is-full-row) {
+        justify-content: flex-end;
+    }
+
+    .table-cards td.is-full-row {
+        display: block;
+        text-align: center;
+    }
+
+    .table-cards td > * {
+        max-width: 100%;
+    }
+
+    .table-cards td .d-flex {
+        justify-content: flex-end;
+    }
+}
+
+.table-cell-value {
+    min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+    .table-cards .table-cell-value {
+        flex: 1 1 auto;
+        overflow-wrap: anywhere;
+    }
+
+    .table-cards .table-cell-value .d-flex {
+        flex-wrap: wrap;
+    }
+}
+
+/* Ghế trên thẻ vé: màu trung tính, vé sắp xem mới dùng màu nổi. */
+.ticket-card .ys-seat-chip {
+    background: rgb(255 255 255 / 8%);
+    border-color: rgb(255 255 255 / 12%);
+    color: #e4e4e7;
+}
+
+.ticket-card.is-upcoming .ys-seat-chip,
+.ticket-card.is-pending .ys-seat-chip {
+    background: rgb(229 9 20 / 14%);
+    border-color: rgb(229 9 20 / 40%);
+    color: #fff;
+}

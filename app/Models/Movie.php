@@ -122,6 +122,32 @@ class Movie extends Model
     }
 
     /**
+     * Địa chỉ nhúng đoạn giới thiệu phim để mở trong khung nổi trên trang.
+     * Chỉ hỗ trợ YouTube (dùng tên miền youtube-nocookie để không gắn theo dõi);
+     * đường dẫn khác trả về null và giao diện sẽ mở ở thẻ mới như trước.
+     */
+    public function trailerEmbedUrl(): ?string
+    {
+        $url = trim((string) $this->trailer_url);
+        if ($url === '') {
+            return null;
+        }
+
+        $patterns = [
+            '~^https?://(?:www\.|m\.)?youtube\.com/watch\?(?:.*&)?v=([A-Za-z0-9_-]{11})~',
+            '~^https?://(?:www\.)?youtube(?:-nocookie)?\.com/(?:embed|shorts|live)/([A-Za-z0-9_-]{11})~',
+            '~^https?://youtu\.be/([A-Za-z0-9_-]{11})~',
+        ];
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $url, $matches) === 1) {
+                return 'https://www.youtube-nocookie.com/embed/'.$matches[1].'?autoplay=1&rel=0';
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Ngày khởi chiếu cho khách, ví dụ "Khởi chiếu 20/12/2026".
      */
     public function releaseDateLabel(): string

@@ -1,0 +1,177 @@
+@media (max-width: 991.98px) {
+    .navbar {
+        min-height: 68px;
+    }
+
+    .navbar .navbar-collapse {
+        padding: .75rem 0 1rem;
+    }
+
+    .navbar .navbar-nav {
+        align-items: stretch;
+    }
+
+    .navbar .navbar-collapse > .navbar-tools {
+        align-items: stretch !important;
+    }
+
+    .navbar .navbar-collapse > .navbar-tools > * {
+        flex: 0 0 auto;
+    }
+
+    .navbar-search {
+        width: min(100%, 380px);
+    }
+
+    .movie-detail-poster {
+        position: static;
+        max-height: 560px;
+        max-width: 360px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .cinema-hero {
+        min-height: 490px;
+    }
+
+    .cinema-hero::after {
+        background: none;
+    }
+
+    .cinema-hero .carousel-item::after {
+        background:
+            linear-gradient(90deg, rgb(16 16 20 / 88%), rgb(16 16 20 / 56%)),
+            linear-gradient(0deg, #101014 0%, transparent 52%);
+    }
+
+    .cinema-hero .carousel-item .container {
+        padding-top: 4.25rem;
+        padding-bottom: 4rem;
+    }
+
+    .hero-content {
+        max-width: 600px;
+    }
+
+    .showtime-card {
+        grid-template-columns: 90px minmax(0, 1fr);
+        gap: .9rem;
+    }
+
+    .showtime-card .showtime-card-action {
+        grid-column: 1 / -1;
+    }
+
+    .showtime-card .showtime-card-action .btn {
+        width: 100%;
+    }
+
+    .cinema-hero .carousel-control-prev,
+    .cinema-hero .carousel-control-next {
+        width: 10%;
+    }
+
+    .showtime-card h2 {
+        font-size: 1rem;
+    }
+
+    .movie-detail-poster {
+        width: min(100%, 300px);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .container {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .navbar .navbar-collapse > .navbar-tools {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .navbar .navbar-collapse > .navbar-tools > .navbar-search {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .navbar .navbar-collapse > .navbar-tools > .navbar-login,
+    .navbar .navbar-collapse > .navbar-tools > .navbar-register {
+        width: 100%;
+    }
+
+    .navbar .navbar-collapse > .navbar-tools > .dropdown {
+        grid-column: 1 / -1;
+    }
+
+    .navbar .navbar-collapse > .navbar-tools > .dropdown > .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .cinema-hero {
+        min-height: 450px;
+    }
+
+    .hero-actions .btn {
+        flex: 1 1 100%;
+    }
+
+    .section-title {
+        font-size: 1.35rem;
+    }
+
+    .promotion-empty {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 1.2rem;
+    }
+
+    .movie-info {
+        padding: .75rem;
+    }
+
+    .movie-title {
+        min-height: 2.7em;
+        font-size: .9rem;
+    }
+
+    .movie-meta {
+        min-height: 2.5em;
+        font-size: .72rem;
+    }
+
+    .movie-card .btn {
+        padding: .4rem .5rem;
+        font-size: .75rem;
+    }
+
+    .show-date-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .booking-total-bar {
+        bottom: .5rem;
+        padding: .8rem;
+    }
+
+    .booking-total-bar strong {
+        font-size: 1.15rem;
+    }
+
+    .booking-total-bar .btn {
+        padding-right: .8rem;
+        padding-left: .8rem;
+        font-size: .82rem;
+    }
+
+    .booking-history-card .card-body {
+        padding: 1rem;
+    }
+
+    footer {
+        padding-top: 2.5rem !important;
+    }
+}

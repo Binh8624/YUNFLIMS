@@ -20,7 +20,7 @@
     @endif
 
     <form method="GET" class="d-flex flex-wrap gap-2 mb-4">
-        <select name="category" class="form-select" style="max-width:240px" aria-label="Lọc loại sản phẩm">
+        <select name="category" class="form-select ys-maxw-240" aria-label="Lọc loại sản phẩm">
             <option value="">Tất cả sản phẩm</option>
             <option value="food" @selected(($filters['category'] ?? '') === 'food')>Đồ ăn</option>
             <option value="drink" @selected(($filters['category'] ?? '') === 'drink')>Thức uống</option>
@@ -42,7 +42,7 @@
             @csrf
             <div class="cinema-panel p-3 mb-3">
                 <label for="pickup-cinema" class="form-label">Rạp nhận hàng</label>
-                <select id="pickup-cinema" name="cinema_id" class="form-select" style="max-width:480px" required>
+                <select id="pickup-cinema" name="cinema_id" class="form-select ys-maxw-480" required>
                     <option value="">Chọn rạp nhận đồ ăn</option>
                     @foreach ($cinemas as $cinema)
                         <option value="{{ $cinema->id }}" @selected(old('cinema_id') == $cinema->id)>{{ $cinema->name }} · {{ $cinema->city }}</option>
@@ -57,19 +57,19 @@
                     <div class="col-sm-6 col-lg-4 col-xl-3">
                         <article class="cinema-panel h-100 overflow-hidden">
                             @if ($product->image_path)
-                                <img loading="lazy" decoding="async" src="{{ Storage::disk('public')->url($product->image_path) }}" alt="{{ $product->name }}" class="w-100" style="height:190px;object-fit:cover">
+                                <img loading="lazy" decoding="async" src="{{ Storage::disk('public')->url($product->image_path) }}" alt="{{ $product->name }}" class="w-100 ys-food-photo">
                             @else
-                                <div class="d-flex align-items-center justify-content-center bg-dark text-secondary" style="height:190px"><i class="bi bi-cup-straw fs-1" aria-hidden="true"></i></div>
+                                <div class="d-flex align-items-center justify-content-center bg-dark text-secondary ys-food-photo"><i class="bi bi-cup-straw fs-1" aria-hidden="true"></i></div>
                             @endif
                             <div class="p-3">
                                 <span class="badge bg-secondary">{{ ['food' => 'Đồ ăn', 'drink' => 'Thức uống', 'combo' => 'Combo'][$product->category] }}</span>
                                 <h2 class="h5 mt-2 mb-1">{{ $product->name }}</h2>
-                                <p class="small text-secondary" style="min-height:42px">{{ $product->description }}</p>
+                                <p class="small text-secondary ys-minh-42">{{ $product->description }}</p>
                                 <div class="d-flex justify-content-between align-items-center gap-2">
                                     <strong class="text-warning">{{ number_format((float) $product->price, 0, ',', '.') }} đ</strong>
                                     <label class="d-flex align-items-center gap-2">
                                         <span class="small">SL</span>
-                                        <input type="number" name="items[{{ $product->id }}]" value="{{ old('items.'.$product->id, 0) }}" min="0" max="20" class="form-control form-control-sm concession-quantity" style="width:76px" data-price="{{ $product->price }}" aria-label="Số lượng {{ $product->name }}">
+                                        <input type="number" name="items[{{ $product->id }}]" value="{{ old('items.'.$product->id, 0) }}" min="0" max="20" class="form-control form-control-sm concession-quantity ys-qty-input" data-price="{{ $product->price }}" aria-label="Số lượng {{ $product->name }}">
                                     </label>
                                 </div>
                             </div>

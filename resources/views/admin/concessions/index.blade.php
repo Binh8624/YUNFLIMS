@@ -44,7 +44,7 @@
     </form>
 
     <div class="table-responsive cinema-panel p-3">
-        <table class="table table-dark table-hover align-middle mb-0">
+        <table class="table table-cards table-dark table-hover align-middle mb-0">
             <thead>
                 <tr>
                     <th>Sản phẩm</th>
@@ -62,7 +62,7 @@
                                 @if ($product->image_path)
                                     <img loading="lazy" decoding="async" src="{{ Storage::disk('public')->url($product->image_path) }}" alt="" width="56" height="56" class="rounded object-fit-cover">
                                 @else
-                                    <span class="d-inline-flex align-items-center justify-content-center rounded bg-secondary" style="width:56px;height:56px" aria-hidden="true"><i class="bi bi-cup-straw"></i></span>
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded bg-secondary ys-thumb-56" aria-hidden="true"><i class="bi bi-cup-straw"></i></span>
                                 @endif
                                 <div>
                                     <strong>{{ $product->name }}</strong>

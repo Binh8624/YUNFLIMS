@@ -5,7 +5,7 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="mx-auto" style="max-width:1000px;">
+    <div class="mx-auto ys-page-xwide">
         <div class="text-center mb-5">
             <span class="badge bg-primary mb-3">LIÊN HỆ</span>
             <h1 class="text-white fw-bold">Liên hệ với YUNFLIMS</h1>
@@ -14,7 +14,7 @@
 
         <div class="row g-4">
             <div class="col-md-5">
-                <div class="card h-100 border-0" style="background:#171525;color:#e5e3ee;">
+                <div class="card h-100 border-0 ys-info-card">
                     <div class="card-body p-4">
                         <h4 class="fw-bold mb-4">Thông tin hỗ trợ</h4>
 
@@ -46,24 +46,24 @@
             </div>
 
             <div class="col-md-7">
-                <div class="card h-100 border-0" style="background:#171525;color:#e5e3ee;">
+                <div class="card h-100 border-0 ys-info-card">
                     <div class="card-body p-4">
                         <h4 class="fw-bold mb-3">Bạn cần hỗ trợ?</h4>
                         <p class="text-secondary">Hãy tham khảo các nội dung hỗ trợ bên dưới để tìm hướng giải quyết phù hợp.</p>
 
-                        <div class="p-3 rounded mb-3" style="background:#211d35;">
+                        <div class="p-3 rounded mb-3 ys-info-card is-accent">
                             <h6 class="fw-bold">Tra cứu thông tin phim</h6>
                             <p class="text-secondary mb-2">Xem thông tin phim, thể loại, thời lượng và phân loại độ tuổi.</p>
                             <a href="{{ route('movies.index') }}" class="text-info text-decoration-none">Xem danh sách phim →</a>
                         </div>
 
-                        <div class="p-3 rounded mb-3" style="background:#211d35;">
+                        <div class="p-3 rounded mb-3 ys-info-card is-accent">
                             <h6 class="fw-bold">Tra cứu lịch chiếu</h6>
                             <p class="text-secondary mb-2">Kiểm tra rạp, ngày chiếu và suất chiếu đang được cung cấp.</p>
                             <a href="{{ route('showtimes.index') }}" class="text-info text-decoration-none">Xem lịch chiếu →</a>
                         </div>
 
-                        <div class="p-3 rounded" style="background:#211d35;">
+                        <div class="p-3 rounded ys-info-card is-accent">
                             <h6 class="fw-bold">Câu hỏi thường gặp</h6>
                             <p class="text-secondary mb-2">Tìm hiểu cách đặt vé, thanh toán và quản lý đơn hàng.</p>
                             <a href="{{ route('pages.support') }}" class="text-info text-decoration-none">Đến trang hỗ trợ →</a>

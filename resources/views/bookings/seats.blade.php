@@ -2,30 +2,16 @@
 
 @section('title', 'Chọn ghế - YUNFLIMS')
 
+@section('hide_bottom_nav', '1')
+
 @section('content')
-<div class="container py-5">
-    <div class="booking-step">
-        <span class="booking-step-number">02</span>
-        <div>
-            <span class="hero-kicker">ĐẶT VÉ</span>
-            <h1 class="h3 mb-0 mt-1">Chọn ghế yêu thích</h1>
-        </div>
-    </div>
+<div class="container py-4 py-md-5 seat-page">
+    <x-booking.steps :current="2" />
 
     {{-- Thông tin suất chiếu gọn để sơ đồ ghế hiện ngay trong màn hình đầu, nhất là trên điện thoại. --}}
-    <div class="seat-showtime-summary cinema-panel mb-3">
-        <div class="fw-bold seat-showtime-title">{{ $showtime->movie->title }}</div>
-        <div class="small text-secondary">
-            {{ $showtime->room->cinema->name ?? 'YUNFLIMS' }} · {{ $showtime->room->name }}
-            · <span class="text-white">{{ $showtime->starts_at->format('H:i d/m/Y') }}</span>
-            · {{ $showtime->format?->name ?? $showtime->room->format?->name ?? '2D' }}
-        </div>
-    </div>
-
-    @include('bookings.partials.hold-countdown', [
-        'active' => (bool) $activeHold,
-        'remainingSeconds' => $holdRemainingSeconds,
-    ])
+    <x-booking.showtime-card :showtime="$showtime" compact class="mb-3">
+        <h1 class="visually-hidden">Chọn ghế</h1>
+    </x-booking.showtime-card>
 
     @if ($errors->any())
         <div class="alert alert-danger">
@@ -47,18 +33,28 @@
         <span class="seat-legend-item"><span class="seat seat-swatch inactive"></span>Khóa / hỏng</span>
     </div>
 
-    <div class="text-center mb-4 px-3">
-        <div class="seat-screen mx-auto">
-            <div class="seat-screen-logo" aria-label="YUNFLIMS">
-                YUNFLIMS<span>.</span>
-            </div>
-            <div class="seat-screen-label">MÀN HÌNH</div>
-        </div>
-    </div>
-
     <form method="POST"
           action="{{ route('bookings.store', $showtime) }}">
         @csrf
+
+        <div class="seat-stage mb-3">
+            <div class="seat-stage-toolbar">
+                <span class="seat-stage-hint"><i class="bi bi-hand-index me-1" aria-hidden="true"></i>Bấm vào ghế trống để chọn, bấm lần nữa để bỏ.</span>
+                <div class="seat-zoom" role="group" aria-label="Phóng to hoặc thu nhỏ sơ đồ ghế">
+                    <button type="button" data-seat-zoom="out" aria-label="Thu nhỏ sơ đồ ghế"><i class="bi bi-dash-lg" aria-hidden="true"></i></button>
+                    <button type="button" data-seat-zoom="fit" title="Hiện đủ cả phòng trong màn hình"><i class="bi bi-arrows-angle-contract" aria-hidden="true"></i>Vừa màn hình</button>
+                    <button type="button" data-seat-zoom="in" aria-label="Phóng to sơ đồ ghế"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+                </div>
+            </div>
+
+            <div class="text-center mb-3">
+                <div class="seat-screen mx-auto">
+                    <div class="seat-screen-logo" aria-label="YUNFLIMS">
+                        YUNFLIMS<span>.</span>
+                    </div>
+                    <div class="seat-screen-label">MÀN HÌNH</div>
+                </div>
+            </div>
 
         <div id="seat-map" class="seat-map-scroll" aria-label="Sơ đồ ghế, có thể cuộn ngang trên màn hình nhỏ">
             <div class="seat-map">
@@ -105,19 +101,24 @@
             </div>
         </div>
 
-        <div id="selection-feedback" class="alert d-none" role="status" aria-live="polite"></div>
-        <div id="selected-seats" class="selected-seats mb-3" aria-live="polite">
-            <span class="text-secondary">Chưa chọn ghế</span>
         </div>
 
         <div class="booking-total-bar">
-            <div>
-                <p>Tổng tiền</p>
+            <div id="selection-feedback" class="alert d-none booking-bar-feedback" role="status" aria-live="polite"></div>
+            @include('bookings.partials.hold-countdown', [
+                'variant' => 'pill',
+                'active' => (bool) $activeHold,
+                'remainingSeconds' => $holdRemainingSeconds,
+            ])
+            <div class="booking-bar-summary">
+                <p>Tổng tiền <span id="selected-count" class="small text-secondary ms-1">0 ghế</span></p>
                 <strong id="total">0 đ</strong>
-                <span id="selected-count" class="small text-secondary ms-2">0 ghế</span>
+                <div id="selected-seats" class="booking-bar-seats" aria-live="polite">
+                    <span class="text-secondary">Chưa chọn ghế</span>
+                </div>
             </div>
-            <button type="submit" class="btn btn-danger px-5" id="submit-booking" data-hold-submit>
-                Xác nhận đặt vé
+            <button type="submit" class="btn btn-danger px-4" id="submit-booking" data-hold-submit>
+                Tiếp tục<i class="bi bi-arrow-right ms-2" aria-hidden="true"></i>
             </button>
         </div>
     </form>
@@ -167,7 +168,7 @@
 
         selected.forEach(function (checkbox) {
             const seat = document.createElement('span');
-            seat.className = 'badge bg-success px-3 py-2';
+            seat.className = 'ys-seat-chip';
             seat.textContent = checkbox.dataset.seatLabel;
             selectedList.append(seat);
         });
@@ -175,7 +176,7 @@
 
     function showFeedback(message) {
         feedbackElement.replaceChildren();
-        feedbackElement.className = 'alert alert-warning';
+        feedbackElement.className = 'alert alert-warning booking-bar-feedback';
         const text = document.createElement('span');
         text.textContent = message;
         feedbackElement.append(text);
@@ -193,7 +194,7 @@
 
     function clearFeedback() {
         feedbackElement.replaceChildren();
-        feedbackElement.className = 'alert d-none';
+        feedbackElement.className = 'alert d-none booking-bar-feedback';
     }
 
     function setSelection(seatIds) {
@@ -422,5 +423,49 @@
     // Đồng bộ gần thời gian thực: 5 giây/lần khi tab đang mở.
     window.setInterval(refreshSeatMap, 5000);
     document.addEventListener('visibilitychange', refreshSeatMap);
+
+    // Phóng to / thu nhỏ sơ đồ ghế. Mặc định tự thu cho vừa bề ngang màn hình (điện thoại không bị cắt ghế).
+    (() => {
+        const scroller = document.getElementById('seat-map');
+        const map = scroller.querySelector('.seat-map');
+        const buttons = {
+            in: document.querySelector('[data-seat-zoom="in"]'),
+            out: document.querySelector('[data-seat-zoom="out"]'),
+            fit: document.querySelector('[data-seat-zoom="fit"]'),
+        };
+        const MIN = 0.5;
+        const MAX = 1.6;
+        const STEP = 0.15;
+        let zoom = 1;
+        let userZoomed = false;
+
+        function apply(value) {
+            zoom = Math.min(MAX, Math.max(MIN, Math.round(value * 100) / 100));
+            map.style.setProperty('--seat-zoom', zoom);
+            buttons.out.disabled = zoom <= MIN;
+            buttons.in.disabled = zoom >= MAX;
+        }
+
+        function fitZoom() {
+            // Đo bề ngang thật của sơ đồ ở cỡ gốc rồi tính tỉ lệ cho vừa khung.
+            map.style.setProperty('--seat-zoom', 1);
+            const naturalWidth = Math.max(...Array.from(map.querySelectorAll('.seat-row'), (row) => row.scrollWidth));
+            map.style.setProperty('--seat-zoom', zoom);
+            const available = scroller.clientWidth - 28;
+            return naturalWidth > available ? available / naturalWidth : 1;
+        }
+
+        buttons.in.addEventListener('click', () => { userZoomed = true; apply(zoom + STEP); });
+        buttons.out.addEventListener('click', () => { userZoomed = true; apply(zoom - STEP); });
+        buttons.fit.addEventListener('click', () => { userZoomed = false; apply(fitZoom()); });
+
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(() => { if (!userZoomed) apply(fitZoom()); }, 150);
+        });
+
+        apply(fitZoom());
+    })();
 </script>
 @endsection

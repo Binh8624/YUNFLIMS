@@ -49,7 +49,7 @@
             <p class="text-secondary">{{ $row['empty'] }}</p>
         @else
             <div class="table-responsive cinema-panel">
-                <table class="table table-dark table-hover align-middle mb-0">
+                <table class="table table-cards table-dark table-hover align-middle mb-0">
                     <thead>
                         <tr>
                             <th>Nội dung chuyển khoản</th>

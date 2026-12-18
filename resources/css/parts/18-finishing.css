@@ -1,0 +1,324 @@
+/* =========================================================
+   Đợt 4: biểu đồ nhỏ trong ô số liệu, trang "Hôm nay tại rạp"
+   và các lớp dùng chung thay cho kiểu viết trực tiếp trong trang.
+   ========================================================= */
+
+/* ---------- Biểu đồ nhỏ 7 ngày trong ô số liệu ---------- */
+
+.ys-sparkline {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: .5rem;
+    margin: .65rem 0 0;
+}
+
+.ys-sparkline svg {
+    display: block;
+    overflow: visible;
+}
+
+.ys-sparkline rect {
+    fill: rgba(229, 9, 20, .45);
+    transition: fill .15s ease;
+}
+
+.ys-sparkline rect.is-today {
+    fill: var(--ys-red);
+}
+
+.ys-sparkline rect.is-empty {
+    fill: #3a3a44;
+}
+
+.ys-sparkline rect:hover {
+    fill: #ff4d57;
+}
+
+.ys-sparkline figcaption {
+    color: #71717a;
+    font-size: .68rem;
+    white-space: nowrap;
+}
+
+.ys-sparkline.is-flat rect {
+    fill: #3a3a44;
+}
+
+@media (max-width: 575.98px) {
+    .ys-sparkline figcaption {
+        display: none;
+    }
+}
+
+/* ---------- Hôm nay tại rạp (nhân viên) ---------- */
+
+.staff-today-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.staff-today-date {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding: .55rem .9rem;
+    border: 1px solid #303039;
+    border-radius: .75rem;
+    background: #18181e;
+    line-height: 1.2;
+}
+
+.staff-today-date span {
+    color: #a1a1aa;
+    font-size: .78rem;
+}
+
+.staff-today-date strong {
+    font-size: 1.15rem;
+}
+
+.staff-shift-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: 1.25rem;
+    padding: .75rem 1rem;
+    border: 1px solid rgba(255, 193, 7, .45);
+    border-radius: .75rem;
+    background: rgba(255, 193, 7, .08);
+    color: #fde68a;
+}
+
+.staff-shift-banner.is-open {
+    border-color: rgba(25, 135, 84, .5);
+    background: rgba(25, 135, 84, .1);
+    color: #bbf7d0;
+}
+
+.staff-action-grid {
+    display: grid;
+    gap: .6rem;
+}
+
+.staff-action {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    min-height: 64px;
+    padding: .75rem .9rem;
+    border: 1px solid #303039;
+    border-radius: .8rem;
+    background: linear-gradient(145deg, #1d1d24, #18181e);
+    color: #f4f4f5;
+    text-decoration: none;
+    transition: border-color .15s ease, transform .15s ease;
+}
+
+.staff-action:hover,
+.staff-action:focus-visible {
+    border-color: #52525b;
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.staff-action-icon {
+    display: inline-flex;
+    flex: 0 0 2.6rem;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: .7rem;
+    font-size: 1.2rem;
+    background: rgba(255, 255, 255, .06);
+}
+
+.staff-action.tone-red .staff-action-icon { background: rgba(229, 9, 20, .16); color: #ff6b73; }
+.staff-action.tone-green .staff-action-icon { background: rgba(25, 135, 84, .18); color: #4ade80; }
+.staff-action.tone-amber .staff-action-icon { background: rgba(255, 193, 7, .15); color: #fbbf24; }
+.staff-action.tone-blue .staff-action-icon { background: rgba(13, 110, 253, .16); color: #7cb4ff; }
+.staff-action.tone-slate .staff-action-icon { color: #d4d4d8; }
+
+.staff-action-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.staff-action-text small {
+    color: #a1a1aa;
+}
+
+.staff-action-arrow {
+    color: #71717a;
+}
+
+.staff-upcoming-row {
+    display: grid;
+    grid-template-columns: 4.6rem 1fr auto;
+    align-items: center;
+    gap: .9rem;
+    padding: .8rem 0;
+    border-bottom: 1px solid #2a2a32;
+}
+
+.staff-upcoming-row:first-child {
+    padding-top: 0;
+}
+
+.staff-upcoming-row:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.staff-upcoming-time {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.staff-upcoming-time strong {
+    font-size: 1.2rem;
+}
+
+.staff-upcoming-time span {
+    color: #a1a1aa;
+    font-size: .74rem;
+}
+
+.staff-upcoming-time.is-started span {
+    color: #4ade80;
+}
+
+.staff-upcoming-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.staff-upcoming-info strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.staff-upcoming-info > span {
+    color: #a1a1aa;
+    font-size: .8rem;
+}
+
+.staff-upcoming-bar {
+    height: 6px;
+    margin-top: .4rem;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #2a2a32;
+}
+
+.staff-upcoming-bar span {
+    display: block;
+    width: var(--fill, 0%);
+    height: 100%;
+    border-radius: inherit;
+    background: #4ade80;
+}
+
+.staff-upcoming-bar span.is-full {
+    background: #fbbf24;
+}
+
+.staff-upcoming-seats {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.2;
+}
+
+.staff-upcoming-seats strong {
+    font-size: 1.15rem;
+}
+
+.staff-upcoming-seats span {
+    color: #a1a1aa;
+    font-size: .72rem;
+}
+
+/* ---------- Độ rộng khung trang dùng chung ---------- */
+
+.ys-page-narrow { max-width: 640px; }
+.ys-page-medium { max-width: 780px; }
+.ys-page-wide { max-width: 900px; }
+.ys-page-xwide { max-width: 1080px; }
+
+/* ---------- Thẻ nội dung các trang thông tin ---------- */
+
+.ys-info-card {
+    background: #171525;
+    color: #e5e3ee;
+}
+
+.ys-info-card.is-accent {
+    background: #211d35;
+    color: #fff;
+}
+
+.ys-info-card.is-soft {
+    background: #1d1a2d;
+}
+
+.accordion-button.ys-info-card,
+.accordion-button.ys-info-card:not(.collapsed) {
+    background: #171525;
+    color: #fff;
+    box-shadow: none;
+}
+
+.ys-text-violet { color: #a78bfa; }
+
+/* ---------- Chi tiết nhỏ ---------- */
+
+.ys-poster-fit { aspect-ratio: 2 / 3; object-fit: cover; }
+.ys-food-photo { height: 190px; object-fit: cover; }
+.ys-thumb-56 { width: 56px; height: 56px; }
+.ys-qr-box { width: 260px; max-width: 100%; }
+.ys-qty-input { width: 5rem; }
+.ys-pre-wrap { white-space: pre-wrap; }
+.ys-z-2 { z-index: 2; }
+.ys-minw-270 { min-width: 270px; }
+.ys-minw-3 { min-width: 3.25rem; }
+.ys-w-3 { width: 3.4rem; flex: 0 0 auto; }
+.ys-maxw-220 { max-width: 220px; }
+.ys-maxw-240 { max-width: 240px; }
+.ys-maxw-480 { max-width: 480px; }
+.ys-minh-42 { min-height: 42px; }
+.ys-progress-8 { height: 8px; }
+.ys-progress-10 { height: 10px; }
+.min-w-0 { min-width: 0; }
+.admin-legend-dot.is-ticket { background: var(--ys-red); }
+.admin-legend-dot.is-food { background: #ffc107; }
+.e-ticket-grid .e-ticket-seats { grid-column: span 2; }
+
+.staff-today .admin-panel { height: auto; }
+
+.staff-shift-banner > span { flex: 1 1 14rem; }
+
+@media (max-width: 575.98px) {
+    .staff-today-date {
+        flex-direction: row;
+        align-items: baseline;
+        gap: .4rem;
+        padding: .35rem .7rem;
+    }
+
+    .staff-today-date strong { font-size: 1rem; }
+
+    .staff-shift-banner { flex-wrap: nowrap; align-items: flex-start; }
+    .staff-shift-banner .btn { flex: 0 0 auto; }
+}

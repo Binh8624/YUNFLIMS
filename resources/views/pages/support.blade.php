@@ -5,7 +5,7 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="mx-auto" style="max-width:1000px;">
+    <div class="mx-auto ys-page-xwide">
         <div class="text-center mb-5">
             <span class="badge bg-primary mb-3">TRUNG TÂM HỖ TRỢ</span>
             <h1 class="text-white fw-bold">Trung tâm hỗ trợ</h1>
@@ -29,18 +29,17 @@
             @endphp
 
             @foreach($faqs as $index => $faq)
-                <div class="accordion-item border-0 mb-3 rounded overflow-hidden" style="background:#171525;">
+                <div class="accordion-item border-0 mb-3 rounded overflow-hidden ys-info-card">
                     <h2 class="accordion-header">
-                        <button class="accordion-button collapsed fw-semibold"
+                        <button class="accordion-button collapsed fw-semibold ys-info-card"
                                 type="button"
                                 data-bs-toggle="collapse"
-                                data-bs-target="#faq{{ $index }}"
-                                style="background:#171525;color:#fff;box-shadow:none;">
+                                data-bs-target="#faq{{ $index }}">
                             {{ $index + 1 }}. {{ $faq[0] }}
                         </button>
                     </h2>
                     <div id="faq{{ $index }}" class="accordion-collapse collapse" data-bs-parent="#supportAccordion">
-                        <div class="accordion-body text-secondary" style="background:#1d1a2d;">
+                        <div class="accordion-body text-secondary ys-info-card is-soft">
                             {{ $faq[1] }}
                         </div>
                     </div>
@@ -48,7 +47,7 @@
             @endforeach
         </div>
 
-        <div class="card border-0 mt-5 text-center" style="background:#211d35;color:#fff;">
+        <div class="card border-0 mt-5 text-center ys-info-card is-accent">
             <div class="card-body p-4">
                 <h4 class="fw-bold">Bạn vẫn cần trợ giúp?</h4>
                 <p class="text-secondary">Tham khảo trang liên hệ để biết thêm thông tin hỗ trợ.</p>

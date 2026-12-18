@@ -5,12 +5,12 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="mx-auto" style="max-width:1000px;">
+    <div class="mx-auto ys-page-xwide">
         <span class="badge bg-primary mb-3">YUNFLIMS</span>
         <h1 class="text-white fw-bold mb-3">Chính sách hủy vé và hoàn tiền</h1>
         <p class="text-secondary mb-4">Quy định về việc hủy đặt vé, xử lý đơn hàng và hoàn tiền.</p>
 
-        <div class="card border-0 shadow-lg" style="background:#171525;color:#e5e3ee;">
+        <div class="card border-0 shadow-lg ys-info-card">
             <div class="card-body p-4 p-md-5">
                 <h5 class="fw-bold">1. Nguyên tắc chung</h5>
                 <p>Mỗi đơn đặt vé được quản lý theo mã đơn và trạng thái giao dịch. Người dùng cần kiểm tra thông tin trước khi thanh toán. Việc hủy vé và hoàn tiền được xử lý theo trạng thái đơn hàng và khả năng hỗ trợ của hệ thống.</p>

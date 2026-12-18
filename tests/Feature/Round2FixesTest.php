@@ -160,7 +160,7 @@ class Round2FixesTest extends TestCase
 
         $this->actingAs($this->user('customer'))->get(route('bookings.seats', $booking->showtime))
             ->assertOk()
-            ->assertSee('seat-showtime-summary', false)
+            ->assertSee('ys-showtime-card is-compact', false)
             ->assertSee('seat seat-swatch held', false)
             ->assertSee('Người khác đang giữ');
     }

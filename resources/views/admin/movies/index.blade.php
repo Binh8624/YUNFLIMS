@@ -53,7 +53,7 @@
     </form>
 
     <div class="table-responsive">
-        <table class="table table-dark table-striped table-hover align-middle">
+        <table class="table table-cards table-dark table-striped table-hover align-middle">
             <thead>
                 <tr>
                     <th>Ảnh phim</th>
@@ -73,10 +73,9 @@
                     <tr>
                         <td>
                             @if ($movie->poster)
-                                <img loading="lazy" decoding="async" src="{{ $movie->poster }}"
+                                <img class="ys-poster-fit rounded" loading="lazy" decoding="async" src="{{ $movie->poster }}"
                                      alt="{{ $movie->title }}"
-                                     width="55"
-                                     style="aspect-ratio: 2/3; object-fit: cover;">
+                                     width="55">
                             @else
                                 Chưa có ảnh
                             @endif

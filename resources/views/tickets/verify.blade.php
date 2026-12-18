@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="card bg-dark border-success text-white mx-auto" style="max-width: 640px">
+    <div class="card bg-dark border-success text-white mx-auto ys-page-narrow">
         <div class="card-body p-4 text-center">
 
             @if ($ticket?->ticket_status === 'used' || (! $ticket && ($booking->ticket_status ?? 'available') === 'used'))

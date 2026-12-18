@@ -39,6 +39,8 @@ class SecurityHeaders
             "font-src 'self' data:",
             "connect-src 'self'{$hot}",
             "media-src 'self' blob:",
+            // Khung xem đoạn giới thiệu phim (YouTube, chế độ không theo dõi).
+            "frame-src 'self' https://www.youtube-nocookie.com",
             "frame-ancestors 'self'",
             "form-action 'self'".$this->gatewayOrigins(),
             "base-uri 'self'",

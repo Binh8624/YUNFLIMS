@@ -3,7 +3,7 @@
 @section('title', 'Sửa quy tắc giá - YUNFLIMS')
 
 @section('content')
-<div class="container py-4" style="max-width: 1000px">
+<div class="container py-4 ys-page-xwide">
     <h1 class="h2 fw-bold mb-3">Sửa quy tắc giá</h1>
 
     @if ($errors->any())

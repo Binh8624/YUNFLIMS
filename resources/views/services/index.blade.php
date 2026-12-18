@@ -7,7 +7,7 @@
     <section class="service-hero mb-5">
         <span class="hero-kicker">ĐỒNG HÀNH CÙNG YUNFLIMS</span>
         <h1 class="display-6 fw-bold mt-2 mb-3">Dịch vụ điện ảnh</h1>
-        <p class="text-secondary mb-0" style="max-width: 700px;">
+        <p class="text-secondary mb-0 ys-page-medium">
             Khám phá định dạng phòng chiếu và thông tin đặt vé. Các sản phẩm hay chương trình chưa có dữ liệu sẽ được thông báo rõ ràng thay vì hiển thị giá hoặc ưu đãi mẫu.
         </p>
     </section>
@@ -122,7 +122,7 @@
                     </div>
                     <div class="accordion-item">
                         <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqTicket" aria-expanded="false" aria-controls="faqTicket">Tôi xem vé đã xác nhận ở đâu?</button></h3>
-                        <div id="faqTicket" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Vé đã thanh toán được lưu trong Lịch sử đặt vé và hiển thị mã QR để xác minh.</div></div>
+                        <div id="faqTicket" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Vé đã thanh toán được lưu trong mục Vé của tôi và hiển thị mã QR để xác minh.</div></div>
                     </div>
                 </div>
             </div>

@@ -5,11 +5,11 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="mx-auto" style="max-width:1100px;">
+    <div class="mx-auto ys-page-xwide">
         <div class="text-center py-5">
             <span class="badge bg-primary mb-3">CHÀO MỪNG ĐẾN VỚI YUNFLIMS</span>
-            <h1 class="display-4 fw-bold text-white">Thế giới điện ảnh<br><span style="color:#a78bfa;">trong tầm tay bạn</span></h1>
-            <p class="text-secondary mx-auto mt-3" style="max-width:700px;">
+            <h1 class="display-4 fw-bold text-white">Thế giới điện ảnh<br><span class="ys-text-violet">trong tầm tay bạn</span></h1>
+            <p class="text-secondary mx-auto mt-3 ys-page-medium">
                 YUNFLIMS mang đến trải nghiệm tra cứu phim, lựa chọn lịch chiếu
                 và đặt vé trực tuyến thuận tiện trên cùng một nền tảng.
             </p>
@@ -17,7 +17,7 @@
 
         <div class="row g-4 mb-5">
             <div class="col-md-4">
-                <div class="card h-100 border-0 text-center" style="background:#171525;color:#fff;">
+                <div class="card h-100 border-0 text-center ys-info-card">
                     <div class="card-body p-4">
                         <div class="fs-1 mb-3">🎬</div>
                         <h5 class="fw-bold">Khám phá phim</h5>
@@ -26,7 +26,7 @@
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 border-0 text-center" style="background:#171525;color:#fff;">
+                <div class="card h-100 border-0 text-center ys-info-card">
                     <div class="card-body p-4">
                         <div class="fs-1 mb-3">🎟️</div>
                         <h5 class="fw-bold">Đặt vé tiện lợi</h5>
@@ -35,7 +35,7 @@
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 border-0 text-center" style="background:#171525;color:#fff;">
+                <div class="card h-100 border-0 text-center ys-info-card">
                     <div class="card-body p-4">
                         <div class="fs-1 mb-3">🍿</div>
                         <h5 class="fw-bold">Dịch vụ đi kèm</h5>
@@ -45,7 +45,7 @@
             </div>
         </div>
 
-        <div class="card border-0 mb-4" style="background:#171525;color:#e5e3ee;">
+        <div class="card border-0 mb-4 ys-info-card">
             <div class="card-body p-4 p-md-5">
                 <h3 class="fw-bold mb-3">Về YUNFLIMS</h3>
                 <p>YUNFLIMS được xây dựng với mục tiêu tạo ra một nền tảng đặt vé xem phim trực tuyến thân thiện, dễ sử dụng và có đầy đủ các chức năng cần thiết cho người yêu điện ảnh.</p>

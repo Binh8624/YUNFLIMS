@@ -1,0 +1,155 @@
+.account-shell {
+    max-width: 560px;
+    padding-top: clamp(2.5rem, 7vw, 5rem);
+    padding-bottom: clamp(2.5rem, 7vw, 5rem);
+}
+
+.catalog-heading {
+    background: linear-gradient(110deg, rgb(229 9 20 / 9%), transparent 58%);
+    border-bottom: 1px solid rgb(255 255 255 / 6%);
+}
+
+.catalog-filter .input-group-text {
+    color: var(--ys-muted);
+    background: #16161c;
+    border-color: #383840;
+    border-radius: .65rem 0 0 .65rem;
+}
+
+.catalog-filter .input-group .form-control {
+    border-radius: 0 .65rem .65rem 0;
+}
+
+.catalog-tabs {
+    display: flex;
+    gap: .5rem;
+    overflow-x: auto;
+    padding-bottom: .35rem;
+}
+
+.catalog-tabs a {
+    flex: 0 0 auto;
+    padding: .55rem 1rem;
+    color: #c2c2cb;
+    text-decoration: none;
+    background: #19191f;
+    border: 1px solid rgb(255 255 255 / 9%);
+    border-radius: 999px;
+    font-size: .87rem;
+    font-weight: 650;
+}
+
+.catalog-tabs a:hover,
+.catalog-tabs a.active {
+    color: #fff;
+    background: rgb(229 9 20 / 17%);
+    border-color: rgb(229 9 20 / 65%);
+}
+
+.schedule-filter {
+    position: relative;
+}
+
+.cinema-location-card {
+    transition: transform .2s ease, border-color .2s ease;
+}
+
+.cinema-location-card:hover {
+    border-color: rgb(229 9 20 / 45%);
+    transform: translateY(-3px);
+}
+
+.cinema-location-icon {
+    display: inline-grid;
+    width: 2.6rem;
+    height: 2.6rem;
+    place-items: center;
+    color: #fff;
+    background: rgb(229 9 20 / 16%);
+    border: 1px solid rgb(229 9 20 / 38%);
+    border-radius: .7rem;
+}
+
+.promotion-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.5rem 1.75rem;
+    background:
+        radial-gradient(ellipse at 86% 20%, rgb(229 9 20 / 16%), transparent 28rem),
+        #17171d;
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-radius: .95rem;
+}
+
+.service-hero {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(2rem, 5vw, 3.5rem);
+    background:
+        radial-gradient(ellipse at 82% 10%, rgb(229 9 20 / 23%), transparent 34rem),
+        linear-gradient(120deg, #1d171b, #15151a 70%);
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-radius: 1.1rem;
+}
+
+.service-shortcut {
+    display: flex;
+    min-height: 92px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    color: #e4e4e9;
+    text-align: center;
+    text-decoration: none;
+    background: #19191f;
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-radius: .8rem;
+}
+
+.service-shortcut i {
+    color: #ff4a54;
+    font-size: 1.35rem;
+}
+
+.service-shortcut:hover {
+    color: white;
+    background: rgb(229 9 20 / 12%);
+    border-color: rgb(229 9 20 / 45%);
+    transform: translateY(-2px);
+}
+
+.service-empty-state {
+    padding: 1rem;
+    color: #c1c1ca;
+    background: rgb(255 255 255 / 3%);
+    border: 1px dashed rgb(255 255 255 / 15%);
+    border-radius: .7rem;
+}
+
+.service-faq .accordion-item {
+    color: #ddd;
+    background: transparent;
+    border-color: rgb(255 255 255 / 10%);
+}
+
+.service-faq .accordion-button {
+    color: #f3f3f5;
+    background: transparent;
+    box-shadow: none;
+    font-weight: 650;
+}
+
+.service-faq .accordion-button:not(.collapsed) {
+    color: #ff7b82;
+}
+
+.service-faq .accordion-button::after {
+    filter: invert(1);
+}
+
+.service-faq .accordion-body {
+    color: var(--ys-muted);
+}

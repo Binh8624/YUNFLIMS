@@ -45,7 +45,7 @@
         <div class="col-auto"><button class="btn btn-outline-light">Lọc</button></div>
     </form>
     <div class="card bg-dark border-secondary"><div class="table-responsive">
-        <table class="table table-dark table-hover align-middle mb-0"><thead><tr><th>Người dùng</th><th>Ngày tham gia</th><th>Đơn / đã chi</th><th>Quyền</th><th>Trạng thái</th><th>Cập nhật quyền</th><th>Tài khoản</th></tr></thead>
+        <table class="table table-cards table-dark table-hover align-middle mb-0"><thead><tr><th>Người dùng</th><th>Ngày tham gia</th><th>Đơn / đã chi</th><th>Quyền</th><th>Trạng thái</th><th>Cập nhật quyền</th><th>Tài khoản</th></tr></thead>
             <tbody>@forelse ($users as $user)
                 <tr><td><a href="{{ route('admin.users.show', $user) }}" class="link-light text-decoration-none">{{ $user->name }}</a><div class="small text-secondary">{{ $user->email }}</div></td><td>{{ $user->created_at->format('d/m/Y') }}</td><td>{{ $user->bookings_count }}<div class="small text-secondary">{{ number_format((float) ($user->paid_total ?? 0), 0, ',', '.') }} đ</div></td><td>{{ $user->role_label }}</td><td><span class="badge {{ $user->is_active ? 'bg-success' : 'bg-danger' }}">{{ $user->is_active ? 'Hoạt động' : 'Đã khóa' }}</span></td>
                     <td>

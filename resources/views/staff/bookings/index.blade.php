@@ -55,7 +55,7 @@
     </form>
 
     <div class="table-responsive cinema-panel p-3">
-        <table class="table table-dark table-hover align-middle mb-0">
+        <table class="table table-cards table-dark table-hover align-middle mb-0">
             <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Phim / suất</th><th>Rạp</th><th>Ngày đặt</th><th>Tiền vé</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
                 @forelse ($bookings as $booking)

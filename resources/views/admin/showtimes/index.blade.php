@@ -70,7 +70,7 @@
     </form>
 
     <div class="table-responsive">
-        <table class="table table-dark table-striped table-hover align-middle">
+        <table class="table table-cards table-dark table-striped table-hover align-middle">
             <thead>
                 <tr>
                     <th>Phim</th>

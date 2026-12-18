@@ -10,7 +10,7 @@
             <h1 class="section-title mt-2 mb-0">Lịch sử giao dịch</h1>
         </div>
         <div class="d-flex gap-2">
-            <a href="{{ route('bookings.history') }}" class="btn btn-outline-light">Lịch sử đặt vé</a>
+            <a href="{{ route('bookings.history') }}" class="btn btn-outline-light">Vé của tôi</a>
             <a href="{{ route('concession-orders.index') }}" class="btn btn-outline-light">Đơn đồ ăn</a>
         </div>
     </div>

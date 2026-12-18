@@ -61,6 +61,15 @@
         <a href="{{ route('movies.index', array_merge(request()->except('status'), ['status' => 'coming_soon'])) }}" class="{{ request('status') === 'coming_soon' ? 'active' : '' }}" @if (request('status') === 'coming_soon') aria-current="page" @endif>Sắp chiếu</a>
     </nav>
 
+    @if (! empty($genres))
+        <nav class="genre-chips mb-4" aria-label="Lọc theo thể loại">
+            <a href="{{ route('movies.index', request()->except(['genre', 'page'])) }}" class="genre-chip{{ request('genre') ? '' : ' active' }}" @unless (request('genre')) aria-current="page" @endunless>Tất cả thể loại</a>
+            @foreach ($genres as $genre)
+                <a href="{{ route('movies.index', array_merge(request()->except(['genre', 'page']), ['genre' => $genre])) }}" class="genre-chip{{ request('genre') === $genre ? ' active' : '' }}" @if (request('genre') === $genre) aria-current="page" @endif>{{ $genre }}</a>
+            @endforeach
+        </nav>
+    @endif
+
     <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
         <h2 class="h5 mb-0">Danh sách phim</h2>
         <span class="text-secondary small">{{ $movies->total() }} phim</span>

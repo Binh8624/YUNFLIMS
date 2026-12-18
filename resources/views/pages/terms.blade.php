@@ -5,12 +5,12 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="mx-auto" style="max-width: 1000px;">
+    <div class="mx-auto ys-page-xwide">
         <span class="badge bg-primary mb-3">YUNFLIMS</span>
         <h1 class="text-white fw-bold mb-3">Điều khoản sử dụng</h1>
         <p class="text-secondary mb-4">Vui lòng đọc kỹ các điều khoản trước khi sử dụng dịch vụ.</p>
 
-        <div class="card border-0 shadow-lg" style="background:#171525;color:#e5e3ee;">
+        <div class="card border-0 shadow-lg ys-info-card">
             <div class="card-body p-4 p-md-5">
                 <h5 class="fw-bold">1. Giới thiệu</h5>
                 <p>YUNFLIMS là nền tảng hỗ trợ người dùng tra cứu thông tin phim, lịch chiếu, lựa chọn rạp, đặt vé xem phim và sử dụng các dịch vụ đi kèm. Khi truy cập website, bạn xác nhận đã đọc và đồng ý với các điều khoản này.</p>

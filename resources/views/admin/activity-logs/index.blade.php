@@ -35,7 +35,7 @@
             <span class="small text-secondary">{{ number_format($logs->total(), 0, ',', '.') }} bản ghi</span>
         </div>
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-cards table-hover align-middle mb-0">
                 <thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Thao tác</th><th>Đối tượng</th><th>Kết quả</th></tr></thead>
                 <tbody>
                     @forelse ($logs as $log)

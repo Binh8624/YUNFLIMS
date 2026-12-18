@@ -110,7 +110,7 @@
     <section class="admin-panel mb-3">
         <div class="admin-panel-heading">
             <h2>Doanh thu theo {{ mb_strtolower($groups[$group]) }}</h2>
-            <span class="small text-secondary"><span class="admin-legend-dot" style="background:#e50914"></span>Vé <span class="admin-legend-dot ms-2" style="background:#ffc107"></span>Đồ ăn</span>
+            <span class="small text-secondary"><span class="admin-legend-dot is-ticket"></span>Vé <span class="admin-legend-dot ms-2 is-food"></span>Đồ ăn</span>
         </div>
         <div class="admin-panel-body admin-scroll-x">
             @if ($trend->sum(fn ($row) => $row['tickets'] + $row['food']) > 0)

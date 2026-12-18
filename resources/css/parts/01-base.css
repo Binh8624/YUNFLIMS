@@ -1,0 +1,223 @@
+:root {
+    color-scheme: dark;
+    --ys-red: #e50914;
+    --ys-red-dark: #b80710;
+    --ys-bg: #101014;
+    --ys-surface: #18181e;
+    --ys-card: #1b1b22;
+    --ys-border: #303039;
+    --ys-text: #f5f5f7;
+    --ys-muted: #a4a4ae;
+    --ys-gold: #f5c451;
+    --ys-radius: 1rem;
+    --ys-shadow: 0 1.25rem 3.5rem rgb(0 0 0 / 28%);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+}
+
+body {
+    min-width: 320px;
+    background:
+        radial-gradient(ellipse at 50% -18rem, rgb(229 9 20 / 10%), transparent 58rem),
+        var(--ys-bg);
+    color: var(--ys-text);
+    font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+.text-secondary,
+.text-muted {
+    color: var(--ys-muted) !important;
+}
+
+::selection {
+    color: #fff;
+    background: var(--ys-red);
+}
+
+a {
+    transition: color .2s ease, border-color .2s ease, background-color .2s ease;
+}
+
+.navbar {
+    min-height: 76px;
+    background: rgb(12 12 16 / 92%);
+    border-bottom: 1px solid rgb(255 255 255 / 7%);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
+    backdrop-filter: blur(18px);
+}
+
+.navbar > .container {
+    gap: 1rem;
+}
+
+.brand,
+.navbar .brand {
+    color: var(--ys-red) !important;
+    font-size: 1.55rem;
+    font-weight: 950;
+    letter-spacing: .075em;
+}
+
+.navbar .nav-link {
+    position: relative;
+    margin: 0 .25rem;
+    padding: .65rem .8rem !important;
+    color: #d3d3da !important;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.navbar .nav-link::after {
+    position: absolute;
+    right: .8rem;
+    bottom: .35rem;
+    left: .8rem;
+    height: 2px;
+    background: var(--ys-red);
+    content: "";
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .2s ease;
+}
+
+.navbar .nav-link:hover::after,
+.navbar .nav-link:focus-visible::after {
+    transform: scaleX(1);
+}
+
+.navbar .nav-link.active {
+    color: #fff !important;
+}
+
+.navbar .nav-link.active::after {
+    transform: scaleX(1);
+}
+
+.navbar .navbar-toggler {
+    border-color: rgb(255 255 255 / 18%);
+}
+
+.navbar .navbar-collapse > .navbar-tools {
+    flex-wrap: wrap;
+}
+
+.navbar-search {
+    position: relative;
+    width: 170px;
+}
+
+.navbar-search .form-control {
+    min-height: 38px;
+    padding-right: 2.4rem;
+    font-size: .82rem;
+}
+
+.navbar-search .btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    width: 2.4rem;
+    place-items: center;
+    padding: 0;
+    color: #bcbcc5;
+}
+
+.navbar-search .btn:hover {
+    color: #fff;
+    transform: none;
+}
+
+.account-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .2rem .55rem .2rem .2rem;
+    color: #fff;
+    background: transparent;
+    border: 1px solid rgb(255 255 255 / 18%);
+}
+
+.account-menu-toggle:hover,
+.account-menu-toggle:focus-visible {
+    color: #fff;
+    background: rgb(255 255 255 / 6%);
+}
+
+.profile-avatar--small {
+    width: 32px;
+    height: 32px;
+    border-width: 1px;
+    font-size: .85rem;
+}
+
+.account-menu-name {
+    max-width: 110px;
+    overflow: hidden;
+    font-size: .82rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.navbar .dropdown-menu {
+    min-width: 220px;
+    padding: .5rem;
+    background: #19191f;
+    border-color: rgb(255 255 255 / 10%);
+    border-radius: .8rem;
+    box-shadow: var(--ys-shadow);
+}
+
+.navbar .dropdown-item {
+    padding: .6rem .75rem;
+    border-radius: .45rem;
+}
+
+.navbar .dropdown-item:hover,
+.navbar .dropdown-item:focus {
+    color: #fff;
+    background: rgb(229 9 20 / 18%);
+}
+
+.btn {
+    --bs-btn-border-radius: .65rem;
+    font-weight: 700;
+    transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+}
+
+.btn-red,
+.btn-danger {
+    color: #fff;
+    background: var(--ys-red);
+    border-color: var(--ys-red);
+    box-shadow: 0 7px 20px rgb(229 9 20 / 17%);
+}
+
+.btn-red:hover,
+.btn-danger:hover,
+.btn-red:focus-visible,
+.btn-danger:focus-visible {
+    color: #fff;
+    background: var(--ys-red-dark);
+    border-color: var(--ys-red-dark);
+}
+
+.btn-outline-light {
+    border-color: rgb(255 255 255 / 28%);
+}
+
+.btn-outline-light:hover {
+    color: #101014;
+}

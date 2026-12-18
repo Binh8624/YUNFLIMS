@@ -3,7 +3,7 @@
 @section('title', $product->exists ? 'Cập nhật sản phẩm - YUNFLIMS' : 'Thêm sản phẩm - YUNFLIMS')
 
 @section('content')
-<div class="container py-5" style="max-width: 760px;">
+<div class="container py-5 ys-page-medium">
     <div class="mb-4">
         <span class="hero-kicker">QUẢN LÝ BẮP NƯỚC</span>
         <h1 class="h2 mt-2">{{ $product->exists ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm' }}</h1>
@@ -51,7 +51,7 @@
             <label for="product-image" class="form-label">Ảnh sản phẩm (JPG, PNG, WebP; tối đa 5 MB)</label>
             <input id="product-image" type="file" name="image" class="form-control" accept="image/jpeg,image/png,image/webp">
             @if ($product->image_path)
-                <img src="{{ Storage::disk('public')->url($product->image_path) }}" alt="Ảnh hiện tại của {{ $product->name }}" class="img-thumbnail mt-3" style="max-width:220px">
+                <img src="{{ Storage::disk('public')->url($product->image_path) }}" alt="Ảnh hiện tại của {{ $product->name }}" class="img-thumbnail mt-3 ys-maxw-220">
             @endif
         </div>
 

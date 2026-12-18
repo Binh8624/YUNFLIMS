@@ -15,7 +15,7 @@
 @endphp
 
 <div class="container-fluid py-4 px-lg-4">
-    <div class="card bg-dark border-secondary mx-auto" style="max-width: 760px;">
+    <div class="card bg-dark border-secondary mx-auto ys-page-medium">
         <div class="card-body p-4">
 
             <h1 class="h3 fw-bold mb-4">

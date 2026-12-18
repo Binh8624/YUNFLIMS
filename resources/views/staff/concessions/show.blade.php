@@ -11,7 +11,7 @@
         $cinemaName = $order->cinema?->name ?? $order->booking?->showtime?->room?->cinema?->name ?? '—';
     @endphp
 
-    <article class="card bg-dark text-white border-secondary mx-auto" style="max-width:980px" id="food-receipt">
+    <article class="card bg-dark text-white border-secondary mx-auto ys-page-xwide" id="food-receipt">
         <div class="card-body p-4">
             <div class="d-flex flex-wrap justify-content-between gap-3">
                 <div>

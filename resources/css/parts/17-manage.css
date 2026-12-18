@@ -1,0 +1,371 @@
+/* ===== Đợt nâng cấp giao diện 3 (12/2026): khu quản lý =====
+ * Lối tắt và ô số liệu trên bảng điều khiển, màn hình bán vé tại quầy cho màn cảm ứng,
+ * kết quả soát vé toàn màn hình.
+ */
+
+/* ---------- Bảng điều khiển ---------- */
+
+.admin-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: .75rem;
+}
+
+.admin-quick-action {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    min-height: 3.5rem;
+    padding: .75rem 1rem;
+    color: var(--ys-text);
+    background: var(--ys-card);
+    border: 1px solid var(--ys-border);
+    border-radius: var(--ys-radius-sm);
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color .15s ease, transform .15s ease, background-color .15s ease;
+}
+
+.admin-quick-action i {
+    display: grid;
+    width: 2.2rem;
+    height: 2.2rem;
+    flex: 0 0 auto;
+    place-items: center;
+    color: var(--ys-red);
+    background: rgb(229 9 20 / 12%);
+    border-radius: .6rem;
+    font-size: 1.1rem;
+}
+
+.admin-quick-action:hover,
+.admin-quick-action:focus-visible {
+    color: #fff;
+    background: var(--ys-surface-2);
+    border-color: var(--ys-red);
+    transform: translateY(-1px);
+}
+
+.admin-quiet-day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1rem;
+    padding: .9rem 1.1rem;
+    color: var(--ys-text-soft);
+    background: rgb(245 196 81 / 7%);
+    border: 1px dashed rgb(245 196 81 / 40%);
+    border-radius: var(--ys-radius-sm);
+}
+
+.admin-quiet-day > i {
+    color: var(--ys-gold);
+    font-size: 1.5rem;
+}
+
+.admin-quiet-day strong {
+    display: block;
+    color: var(--ys-text);
+}
+
+/* Ô số liệu đang bằng 0: làm nhạt để mắt tập trung vào ô có số. */
+.admin-stat-card.is-zero .admin-stat-value {
+    color: #6f6f7a;
+}
+
+.admin-stat-card.is-zero .admin-stat-icon {
+    filter: grayscale(1);
+    opacity: .6;
+}
+
+/* ---------- Bán vé tại quầy ---------- */
+
+.pos-showtime-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: .6rem;
+}
+
+.pos-showtime {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .1rem;
+    min-height: 5rem;
+    padding: .7rem .85rem;
+    color: var(--ys-text);
+    background: var(--ys-surface-2);
+    border: 1px solid var(--ys-border);
+    border-radius: var(--ys-radius-sm);
+    text-align: left;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+
+.pos-showtime strong {
+    color: var(--ys-gold);
+    font-size: 1.35rem;
+    line-height: 1.1;
+}
+
+.pos-showtime-movie {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: .85rem;
+    font-weight: 600;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.pos-showtime small {
+    color: var(--ys-muted);
+}
+
+.pos-showtime:hover,
+.pos-showtime:focus-visible {
+    border-color: var(--ys-gold);
+}
+
+.pos-showtime.active {
+    background: rgb(229 9 20 / 16%);
+    border-color: var(--ys-red);
+    box-shadow: inset 0 0 0 1px var(--ys-red);
+}
+
+.pos-screen {
+    max-width: 520px;
+    margin: 0 auto 1rem;
+    padding-top: .5rem;
+    color: var(--ys-muted);
+    border-top: 4px solid rgb(255 255 255 / 80%);
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    font-size: .7rem;
+    letter-spacing: .3em;
+    text-align: center;
+    filter: drop-shadow(0 -4px 10px rgb(229 9 20 / 60%));
+}
+
+.pos-seat-scroll {
+    overflow-x: auto;
+    padding-bottom: .5rem;
+}
+
+.pos-seat-map {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .45rem;
+    min-width: max-content;
+    margin: 0 auto;
+}
+
+.pos-seat-row {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.pos-row-label {
+    width: 1.5rem;
+    color: var(--ys-muted);
+    font-weight: 700;
+    text-align: center;
+}
+
+/* Ghế to, dễ chạm bằng ngón tay. */
+.pos-seat-label.btn {
+    min-width: 3.1rem;
+    min-height: 2.75rem;
+    padding: .35rem .4rem;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.pos-seat-label.pos-seat-vip {
+    box-shadow: inset 0 0 0 2px var(--ys-gold);
+}
+
+.pos-seat-label.pos-seat-couple {
+    min-width: 4.4rem;
+}
+
+/* Ghế đang chọn: tô xanh đặc (trước đây không đổi màu khi bấm). */
+.pos-seat-label.btn:has(.pos-seat:checked) {
+    color: #fff;
+    background: var(--ys-success);
+    border-color: var(--ys-success-border);
+    box-shadow: 0 0 0 3px rgb(67 189 130 / 30%);
+}
+
+.pos-seat-label.btn:has(.pos-seat:focus-visible) {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+.pos-selected-seats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    margin: .6rem 0 .25rem;
+}
+
+@media (min-width: 1200px) {
+    .pos-summary {
+        position: sticky;
+        top: 5.5rem;
+    }
+}
+
+.pos-shortcuts kbd {
+    padding: .05rem .35rem;
+    color: var(--ys-text);
+    background: var(--ys-surface-2);
+    border: 1px solid var(--ys-border);
+    font-size: .72rem;
+}
+
+/* ---------- Soát vé ---------- */
+
+.scan-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: grid;
+    padding: 1.5rem;
+    place-items: center;
+    cursor: pointer;
+    animation: scan-flash-in .15s ease-out;
+}
+
+.scan-flash[hidden] {
+    display: none;
+}
+
+.scan-flash.is-ok {
+    background: rgb(17 122 70 / 96%);
+}
+
+.scan-flash.is-warn {
+    color: #1d1600;
+    background: rgb(240 180 30 / 97%);
+}
+
+.scan-flash.is-error {
+    background: rgb(178 16 26 / 97%);
+}
+
+.scan-flash.is-info {
+    background: rgb(24 60 120 / 96%);
+}
+
+.scan-flash-box {
+    max-width: 760px;
+    color: inherit;
+    text-align: center;
+}
+
+.scan-flash.is-ok .scan-flash-box,
+.scan-flash.is-error .scan-flash-box,
+.scan-flash.is-info .scan-flash-box {
+    color: #fff;
+}
+
+.scan-flash-icon {
+    display: block;
+    font-size: clamp(5rem, 18vw, 9rem);
+    line-height: 1;
+}
+
+.scan-flash-title {
+    margin-top: 1rem;
+    font-size: clamp(2.2rem, 7vw, 4rem);
+    font-weight: 900;
+    letter-spacing: .04em;
+    line-height: 1.1;
+}
+
+.scan-flash-detail {
+    margin-top: .75rem;
+    font-size: clamp(1.1rem, 3vw, 1.6rem);
+    font-weight: 600;
+}
+
+.scan-flash-proof:not(:empty) {
+    display: inline-block;
+    margin-top: 1rem;
+    padding: .5rem 1rem;
+    color: #1d1600;
+    background: #ffe08a;
+    border-radius: .6rem;
+    font-size: clamp(1rem, 2.6vw, 1.3rem);
+    font-weight: 800;
+}
+
+.scan-flash-hint {
+    margin-top: 1.5rem;
+    font-size: .9rem;
+    opacity: .8;
+}
+
+@keyframes scan-flash-in {
+    from {
+        opacity: 0;
+        transform: scale(1.03);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.scan-history {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.scan-history-item {
+    display: flex;
+    gap: .75rem;
+    padding: .45rem .6rem;
+    border-left: 4px solid var(--ys-border);
+    font-size: .88rem;
+}
+
+.scan-history-item + .scan-history-item {
+    margin-top: .3rem;
+}
+
+.scan-history-item.is-ok {
+    border-left-color: var(--ys-success);
+}
+
+.scan-history-item.is-warn {
+    border-left-color: var(--ys-gold);
+}
+
+.scan-history-item.is-error {
+    border-left-color: var(--ys-red);
+}
+
+.scan-history-item.is-info {
+    border-left-color: #4a8fe7;
+}
+
+.scan-history-time {
+    flex: 0 0 auto;
+    color: var(--ys-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scan-flash {
+        animation: none;
+    }
+}
+
+/* Chữ hướng dẫn dưới ô nhập: trước đây quá tối trên nền đen, khó đọc. */
+.form-text {
+    color: var(--ys-muted);
+}
