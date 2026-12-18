@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\ConcessionOrder;
 use App\Models\Showtime;
+use App\Models\StaffShift;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -37,6 +38,35 @@ class DashboardController extends Controller
                 ->count()
             : 0;
 
-        return view('staff.dashboard', compact('cinemas', 'todayShowtimes', 'todaySales', 'openFoodOrders'));
+        // Các suất sắp chiếu trong ngày, kèm số ghế đã có người để nhân viên biết suất nào đông.
+        $upcomingShowtimes = Showtime::query()
+            ->where('status', 'scheduled')
+            ->whereBetween('starts_at', [now()->subMinutes(15), today()->endOfDay()])
+            ->whereHas('room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
+            ->with(['movie', 'format', 'room.cinema', 'room.format'])
+            ->with(['room' => fn ($room) => $room->withCount([
+                'seats as active_seats_count' => fn ($seats) => $seats->where('is_active', true),
+            ])])
+            ->withCount([
+                'bookingSeats as occupied_seats_count' => fn ($seats) => $seats->whereHas(
+                    'booking',
+                    fn ($booking) => $booking->occupyingSeats()
+                ),
+            ])
+            ->orderBy('starts_at')
+            ->limit(6)
+            ->get();
+        $openShift = $user->can('handle-cash')
+            ? StaffShift::query()->with('cinema')->where('user_id', $user->id)->whereNull('closed_at')->latest('opened_at')->first()
+            : null;
+
+        return view('staff.dashboard', compact(
+            'cinemas',
+            'todayShowtimes',
+            'todaySales',
+            'openFoodOrders',
+            'upcomingShowtimes',
+            'openShift'
+        ));
     }
 }

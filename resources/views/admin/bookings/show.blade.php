@@ -15,7 +15,7 @@
                 ? $previous
                 : route('admin.bookings.index', $listQuery);
         @endphp
-        <a href="{{ $backUrl }}" class="btn btn-outline-light position-relative" style="z-index: 2">Quay lại danh sách đơn</a>
+        <a href="{{ $backUrl }}" class="btn btn-outline-light position-relative ys-z-2">Quay lại danh sách đơn</a>
     </div>
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
     <div class="row g-3">
@@ -73,14 +73,14 @@
     <div class="card bg-dark text-white border-secondary mt-4"><div class="card-body p-4">
         <div class="row g-4 align-items-start">
             <div class="col-md-auto text-center">
-                <div class="bg-white rounded p-2 d-inline-block combined-qr" style="width: 260px">{!! $combinedQrSvg !!}</div>
+                <div class="bg-white rounded p-2 d-inline-block combined-qr ys-qr-box">{!! $combinedQrSvg !!}</div>
                 <style>.combined-qr svg { display: block; width: 100%; height: auto; }</style>
                 <div class="small text-secondary mt-2">Mã QR tổng hợp · {{ $booking->booking_code }}</div>
             </div>
             <div class="col-md">
                 <h2 class="h5">Mã QR tổng hợp của đơn</h2>
                 <p class="small text-secondary">Một mã chứa thông tin rạp, phim, suất chiếu, ghế và giá, combo đi kèm, tổng tiền. Khi quét ở trang Soát QR, hệ thống tự tách thành <strong>vé xem phim</strong> và <strong>vé đồ ăn</strong>, mỗi loại ghi nhận riêng và chống quét lại.</p>
-                <pre class="small bg-black border border-secondary rounded p-3 mb-0" style="white-space: pre-wrap">{{ $combinedQrText }}</pre>
+                <pre class="small bg-black border border-secondary rounded p-3 mb-0 ys-pre-wrap">{{ $combinedQrText }}</pre>
             </div>
         </div>
     </div></div>

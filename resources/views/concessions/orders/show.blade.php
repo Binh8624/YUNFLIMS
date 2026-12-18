@@ -5,7 +5,7 @@
 @section('content')
 <div class="container py-5">
     @if ($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
-    <div class="card bg-dark text-white border-secondary mx-auto cinema-panel" style="max-width:900px">
+    <div class="card bg-dark text-white border-secondary mx-auto cinema-panel ys-page-wide">
         <div class="card-body p-4">
             <div class="d-flex flex-wrap justify-content-between gap-3">
                 <div>

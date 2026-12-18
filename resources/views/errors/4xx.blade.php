@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="card bg-dark border-secondary mx-auto text-center" style="max-width: 640px;">
+    <div class="card bg-dark border-secondary mx-auto text-center ys-page-narrow">
         <div class="card-body p-5">
             <div class="display-1 fw-bold text-warning mb-3">{{ $exception->getStatusCode() }}</div>
             <h2 class="mb-3">Không thực hiện được yêu cầu</h2>

@@ -2,109 +2,135 @@
 
 @section('title', 'Hôm nay tại rạp - YUNFLIMS')
 
+@php
+    $staffUser = auth()->user();
+    $showCinemaName = $cinemas->count() !== 1;
+    $actions = array_values(array_filter([
+        $staffUser->can('sell-tickets') ? ['route' => 'staff.pos.index', 'icon' => 'bi-ticket-perforated', 'tone' => 'red', 'title' => 'Bán vé tại quầy', 'text' => 'Chọn suất, ghế và đồ ăn; giá tự tính.'] : null,
+        $staffUser->can('check-tickets') ? ['route' => 'staff.scanner', 'icon' => 'bi-qr-code-scan', 'tone' => 'green', 'title' => 'Soát vé', 'text' => 'Quét mã QR vé xem phim hoặc đồ ăn.'] : null,
+        $staffUser->can('manage-concessions') ? ['route' => 'staff.concessions.index', 'icon' => 'bi-cup-straw', 'tone' => 'amber', 'title' => 'Đơn đồ ăn', 'text' => 'Thu tiền, chuẩn bị và giao đồ ăn.'] : null,
+        $staffUser->can('sell-tickets') ? ['route' => 'staff.bookings.index', 'icon' => 'bi-search', 'tone' => 'blue', 'title' => 'Tra cứu và in lại vé', 'text' => 'Tìm đơn của khách theo mã hoặc số điện thoại.'] : null,
+        $staffUser->can('view-schedule') ? ['route' => 'staff.schedule', 'icon' => 'bi-calendar3', 'tone' => 'slate', 'title' => 'Lịch chiếu và sơ đồ ghế', 'text' => 'Xem ghế còn trống của từng suất.'] : null,
+        $staffUser->can('staff-reports') ? ['route' => 'staff.reports', 'icon' => 'bi-bar-chart-line', 'tone' => 'blue', 'title' => 'Báo cáo ca', 'text' => 'Tiền vé và tiền đồ ăn trong ca.'] : null,
+        $staffUser->can('handle-cash') ? ['route' => 'staff.shifts.index', 'icon' => 'bi-arrow-left-right', 'tone' => 'amber', 'title' => 'Mở ca / giao ca', 'text' => 'Ghi tiền đầu ca, chốt tiền cuối ca.'] : null,
+        ['route' => 'profile', 'icon' => 'bi-person-gear', 'tone' => 'slate', 'title' => 'Tài khoản cá nhân', 'text' => 'Cập nhật thông tin, đổi mật khẩu.'],
+    ]));
+@endphp
+
 @section('content')
-<div class="container py-5">
-    <div class="mb-4">
-        <span class="hero-kicker">HÔM NAY TẠI RẠP</span>
-        <h1 class="display-6 fw-bold mt-2">Xin chào, {{ auth()->user()->name }}</h1>
-        <p class="text-secondary mb-0">{{ auth()->user()->role_label }}</p>
-    </div>
-
-    <div class="row g-3 mb-4">
-        <div class="col-sm-4">
-            <div class="cinema-panel p-3 h-100"><span class="small text-secondary">Suất chiếu hôm nay</span><strong class="d-block fs-3">{{ number_format($todayShowtimes, 0, ',', '.') }}</strong></div>
+<div class="container py-4 py-lg-5 staff-today">
+    <header class="staff-today-head">
+        <div>
+            <span class="hero-kicker">HÔM NAY TẠI RẠP</span>
+            <h1 class="h2 fw-bold mt-2 mb-1">Xin chào, {{ $staffUser->name }}</h1>
+            <p class="text-secondary mb-0">
+                {{ $staffUser->role_label }}
+                @if ($cinemas->isNotEmpty())
+                    · {{ $cinemas->pluck('name')->implode(', ') }}
+                @endif
+            </p>
         </div>
-        <div class="col-sm-4">
-            <div class="cinema-panel p-3 h-100"><span class="small text-secondary">Đơn vé đã thu</span><strong class="d-block fs-3">{{ number_format($todaySales, 0, ',', '.') }}</strong></div>
+        <div class="staff-today-date">
+            <span>{{ \Illuminate\Support\Str::ucfirst(now()->locale('vi')->translatedFormat('l')) }}</span>
+            <strong>{{ now()->format('d/m/Y') }}</strong>
         </div>
-        @can('manage-concessions')
-            <div class="col-sm-4">
-                <div class="cinema-panel p-3 h-100"><span class="small text-secondary">Đơn đồ ăn đang xử lý</span><strong class="d-block fs-3">{{ number_format($openFoodOrders, 0, ',', '.') }}</strong></div>
-            </div>
-        @endcan
-    </div>
+    </header>
 
-    @if ($cinemas->isEmpty() && \App\Models\User::normalizeRole(auth()->user()->role) !== \App\Models\User::ROLE_SUPER_ADMIN)
+    @if ($cinemas->isEmpty() && \App\Models\User::normalizeRole($staffUser->role) !== \App\Models\User::ROLE_SUPER_ADMIN)
         <div class="alert alert-warning">Tài khoản chưa được phân công rạp. Vui lòng liên hệ quản trị viên.</div>
     @endif
 
-    <div class="row g-3">
-        @can('sell-tickets')
-            <div class="col-md-6 col-xl-4">
-                <a href="{{ route('staff.pos.index') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">
-                    <i class="bi bi-ticket-perforated fs-2 text-danger" aria-hidden="true"></i>
-                    <h2 class="h5 mt-3">Bán vé tại quầy</h2>
-                    <p class="text-secondary mb-0">Chọn suất chiếu, ghế và đồ ăn; giá được tính tự động.</p>
-                </a>
+    @can('handle-cash')
+        @if ($openShift)
+            <div class="staff-shift-banner is-open">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                <span>Bạn đang trong ca từ <strong>{{ $openShift->opened_at->format('H:i') }}</strong>@if ($openShift->cinema) tại {{ $openShift->cinema->name }}@endif.</span>
+                <a href="{{ route('staff.shifts.index') }}" class="btn btn-sm btn-outline-light ms-auto">Xem ca</a>
             </div>
-        @endcan
-
-        @can('manage-concessions')
-            <div class="col-md-6 col-xl-4">
-                <a href="{{ route('staff.concessions.index') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">
-                    <i class="bi bi-cup-straw fs-2 text-warning" aria-hidden="true"></i>
-                    <h2 class="h5 mt-3">Đơn đồ ăn</h2>
-                    <p class="text-secondary mb-0">Thu tiền, chuẩn bị và theo dõi đơn nhận tại quầy.</p>
-                </a>
+        @else
+            <div class="staff-shift-banner">
+                <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                <span>Bạn chưa mở ca. Hãy mở ca và ghi số tiền đầu ca trước khi thu tiền mặt.</span>
+                <a href="{{ route('staff.shifts.index') }}" class="btn btn-sm btn-warning ms-auto">Mở ca</a>
             </div>
-        @endcan
+        @endif
+    @endcan
 
-        @can('check-tickets')
-            <div class="col-md-6 col-xl-4">
-                <a href="{{ route('staff.scanner') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">
-                    <i class="bi bi-qr-code-scan fs-2 text-success" aria-hidden="true"></i>
-                    <h2 class="h5 mt-3">Soát QR</h2>
-                    <p class="text-secondary mb-0">Xác thực vé xem phim hoặc QR nhận đồ ăn.</p>
-                </a>
+    <div class="row g-3 mb-4">
+        @foreach (array_filter([
+            ['Suất chiếu hôm nay', $todayShowtimes, 'bi-calendar2-week', 'Tại các rạp bạn phụ trách'],
+            ['Đơn vé đã thu', $todaySales, 'bi-receipt', $staffUser->hasPermission('manage_reports') ? 'Toàn rạp trong ngày' : 'Do bạn bán trong ngày'],
+            $staffUser->can('manage-concessions') ? ['Đơn đồ ăn đang xử lý', $openFoodOrders, 'bi-cup-straw', 'Chờ làm, đang làm hoặc chờ giao'] : null,
+        ]) as [$label, $value, $icon, $note])
+            <div class="col-6 col-md-4">
+                <article class="admin-stat-card{{ (int) $value === 0 ? ' is-zero' : '' }}">
+                    <div class="admin-stat-top">
+                        <span>{{ $label }}</span>
+                        <span class="admin-stat-icon"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>
+                    </div>
+                    <strong class="admin-stat-value">{{ number_format($value, 0, ',', '.') }}</strong>
+                    <div class="admin-stat-note">{{ $note }}</div>
+                </article>
             </div>
-        @endcan
+        @endforeach
+    </div>
 
-        @can('sell-tickets')
-            <div class="col-md-6 col-xl-4">
-                <a href="{{ route('staff.bookings.index') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">
-                    <i class="bi bi-receipt fs-2 text-info" aria-hidden="true"></i>
-                    <h2 class="h5 mt-3">Tra cứu và in lại vé</h2>
-                    <p class="text-secondary mb-0">Tìm đơn trong phạm vi rạp được phân công.</p>
-                </a>
-            </div>
-        @endcan
+    <div class="row g-4">
+        <div class="col-lg-7 order-lg-2">
+            <section class="admin-panel">
+                <div class="admin-panel-heading">
+                    <h2><i class="bi bi-clock me-1" aria-hidden="true"></i> Suất sắp chiếu</h2>
+                    @can('view-schedule')
+                        <a href="{{ route('staff.schedule') }}" class="small">Cả ngày</a>
+                    @endcan
+                </div>
+                <div class="admin-panel-body">
+                    @forelse ($upcomingShowtimes as $showtime)
+                        @php
+                            $capacity = (int) ($showtime->room?->active_seats_count ?? 0);
+                            $taken = (int) $showtime->occupied_seats_count;
+                            $percent = $capacity > 0 ? min(100, round($taken / $capacity * 100)) : 0;
+                            $started = $showtime->starts_at->isPast();
+                            $minutes = (int) now()->diffInMinutes($showtime->starts_at);
+                        @endphp
+                        <div class="staff-upcoming-row">
+                            <div class="staff-upcoming-time{{ $started ? ' is-started' : '' }}">
+                                <strong>{{ $showtime->starts_at->format('H:i') }}</strong>
+                                <span>{{ $started ? 'Đang chiếu' : ($minutes < 60 ? 'còn '.$minutes.' phút' : 'còn '.intdiv($minutes, 60).' giờ') }}</span>
+                            </div>
+                            <div class="staff-upcoming-info">
+                                <strong>{{ $showtime->movie?->title }}</strong>
+                                <span>{{ $showtime->room?->name }}@if ($showCinemaName && $showtime->room?->cinema) · {{ $showtime->room->cinema->name }}@endif</span>
+                                <div class="staff-upcoming-bar" role="img" aria-label="Đã có người {{ $taken }} trên {{ $capacity }} ghế">
+                                    <span style="--fill: {{ $percent }}%" class="{{ $percent >= 80 ? 'is-full' : '' }}"></span>
+                                </div>
+                            </div>
+                            <div class="staff-upcoming-seats">
+                                <strong>{{ $capacity - $taken }}</strong>
+                                <span>ghế trống</span>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-secondary mb-0">Hôm nay không còn suất chiếu nào sắp bắt đầu.</p>
+                    @endforelse
+                </div>
+            </section>
+        </div>
 
-        @can('view-schedule')
-            <div class="col-md-6 col-xl-4">
-                <a href="{{ route('staff.schedule') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">
-                    <i class="bi bi-calendar3 fs-2 text-light" aria-hidden="true"></i>
-                    <h2 class="h5 mt-3">Lịch chiếu và sơ đồ ghế</h2>
-                    <p class="text-secondary mb-0">Lọc theo ngày, phim, phòng; xem tình trạng ghế từng suất.</p>
-                </a>
-            </div>
-        @endcan
-
-        @can('staff-reports')
-            <div class="col-md-6 col-xl-4">
-                <a href="{{ route('staff.reports') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">
-                    <i class="bi bi-bar-chart-line fs-2 text-primary" aria-hidden="true"></i>
-                    <h2 class="h5 mt-3">Báo cáo ca</h2>
-                    <p class="text-secondary mb-0">Doanh thu vé và đồ ăn được tổng hợp riêng.</p>
-                </a>
-            </div>
-        @endcan
-
-        @can('handle-cash')
-            <div class="col-md-6 col-xl-4">
-                <a href="{{ route('staff.shifts.index') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">
-                    <i class="bi bi-arrow-left-right fs-2 text-warning" aria-hidden="true"></i>
-                    <h2 class="h5 mt-3">Mở ca / giao ca</h2>
-                    <p class="text-secondary mb-0">Ghi tiền đầu ca, chốt tiền mặt cuối ca và in phiếu bàn giao.</p>
-                </a>
-            </div>
-        @endcan
-
-        <div class="col-md-6 col-xl-4">
-            <a href="{{ route('profile') }}" class="cinema-panel d-block p-4 text-decoration-none h-100">
-                <i class="bi bi-person-gear fs-2 text-secondary" aria-hidden="true"></i>
-                <h2 class="h5 mt-3">Tài khoản cá nhân</h2>
-                <p class="text-secondary mb-0">Cập nhật thông tin hoặc đổi mật khẩu.</p>
-            </a>
+        <div class="col-lg-5 order-lg-1">
+            <h2 class="h6 text-secondary text-uppercase mb-3">Việc cần làm</h2>
+            <nav class="staff-action-grid" aria-label="Việc cần làm">
+                @foreach ($actions as $action)
+                    <a href="{{ route($action['route']) }}" class="staff-action tone-{{ $action['tone'] }}">
+                        <span class="staff-action-icon"><i class="bi {{ $action['icon'] }}" aria-hidden="true"></i></span>
+                        <span class="staff-action-text">
+                            <strong>{{ $action['title'] }}</strong>
+                            <small>{{ $action['text'] }}</small>
+                        </span>
+                        <i class="bi bi-chevron-right staff-action-arrow" aria-hidden="true"></i>
+                    </a>
+                @endforeach
+            </nav>
         </div>
     </div>
 </div>

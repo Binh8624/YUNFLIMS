@@ -13,7 +13,7 @@
 @endphp
 <div class="container py-4 py-md-5">
     @if ($booking->status !== 'cancelled')
-        <x-booking.steps :current="$booking->status === 'confirmed' ? 4 : 3" class="mx-auto" style="max-width:860px" />
+        <x-booking.steps :current="$booking->status === 'confirmed' ? 4 : 3" class="mx-auto ys-page-wide" />
     @endif
 
     @if ($errors->any())
@@ -26,7 +26,7 @@
         <header class="e-ticket-head">
             <img class="e-ticket-backdrop" src="{{ $movie->poster ?: 'https://placehold.co/300x450/1b1b22/e50914?text=YUNFLIMS' }}" alt="" aria-hidden="true">
             <img class="e-ticket-poster" src="{{ $movie->poster ?: 'https://placehold.co/300x450/1b1b22/e50914?text=YUNFLIMS' }}" alt="Áp phích phim {{ $movie->title }}" width="96" height="144">
-            <div class="flex-grow-1" style="min-width:0">
+            <div class="flex-grow-1 min-w-0">
                 @if ($booking->status === 'confirmed')
                     <span class="e-ticket-status is-confirmed"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Vé đã xác nhận</span>
                 @elseif ($booking->status === 'pending')
@@ -47,7 +47,7 @@
             <x-ui.info label="Ngày" icon="bi-calendar3">{{ $startsAt->isoFormat('dddd, DD/MM/YYYY') }}</x-ui.info>
             <x-ui.info label="Rạp" icon="bi-geo-alt">{{ $showtime->room->cinema->name ?? 'YUNFLIMS' }}</x-ui.info>
             <x-ui.info label="Phòng" icon="bi-door-open">{{ $showtime->room->name }} · {{ $showtime->format?->name ?? $showtime->room->format?->name ?? '2D' }}</x-ui.info>
-            <x-ui.info label="Ghế" icon="bi-grid-3x3-gap" class="e-ticket-seats" style="grid-column: span 2">
+            <x-ui.info label="Ghế" icon="bi-grid-3x3-gap" class="e-ticket-seats">
                 <span class="d-flex flex-wrap gap-1 mt-1">
                     @foreach ($booking->bookingSeats as $bookingSeat)
                         <span class="ys-seat-chip">{{ $seatLabelOf($bookingSeat) }}@if (($bookingSeat->ticket_type ?? 'adult') !== 'adult') · {{ \App\Services\TicketTypePricing::label($bookingSeat->ticket_type) }}@endif</span>

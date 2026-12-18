@@ -4,7 +4,7 @@
 @section('title', 'Thêm suất chiếu - YUNFLIMS')
 
 @section('content')
-<div class="container py-5" style="max-width: 800px">
+<div class="container py-5 ys-page-medium">
     <h2 class="fw-bold mb-4">THÊM SUẤT CHIẾU</h2>
 
     @if ($errors->any())

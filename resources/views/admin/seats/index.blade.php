@@ -70,7 +70,7 @@
 
     <div class="card bg-dark border-secondary mb-3">
         <div class="card-body text-center">
-            <div class="mx-auto border border-light rounded-pill py-2 mb-4" style="max-width: 560px;">MÀN HÌNH</div>
+            <div class="mx-auto border border-light rounded-pill py-2 mb-4 ys-page-narrow">MÀN HÌNH</div>
             @forelse ($rows as $rowNumber => $seats)
                 <div class="d-flex align-items-center justify-content-center flex-wrap gap-2 mb-3">
                     <span class="text-secondary me-2">{{ chr(64 + (int) $rowNumber) }}</span>
@@ -81,7 +81,7 @@
                                     title="{{ $seat->seat_code }} · {{ \App\Support\Labels::seatType($seat->seat_type) }}{{ $seat->is_active ? '' : ' · Tạm ngưng' }}">
                                 {{ $seat->seat_code }}
                             </button>
-                            <div class="dropdown-menu dropdown-menu-dark p-3" style="min-width: 270px;">
+                            <div class="dropdown-menu dropdown-menu-dark p-3 ys-minw-270">
                                 <form method="POST" action="{{ route('admin.rooms.seats.update', [$room, $seat]) }}">
                                     @csrf @method('PUT')
                                     <label class="form-label small">Hàng</label><input type="number" name="row_number" min="1" max="26" value="{{ $seat->row_number }}" class="form-control form-control-sm mb-2" required>

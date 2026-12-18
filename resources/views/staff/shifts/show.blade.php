@@ -10,7 +10,7 @@
     'food_revenue' => $shift->food_revenue, 'discount_total' => $shift->discount_total,
     'cash_sales' => $shift->cash_sales, 'scan_count' => $shift->scan_count,
 ])
-<div class="container py-4" style="max-width: 860px">
+<div class="container py-4 ys-page-wide">
     <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
         <div>
             <span class="hero-kicker">PHIẾU BÀN GIAO CA</span>

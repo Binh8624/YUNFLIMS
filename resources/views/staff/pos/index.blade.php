@@ -177,7 +177,7 @@
                                     @foreach ($seatData['ticketOffers'] as $type => $label)
                                         <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                                             <label for="pos-ticket-count-{{ $type }}" class="small mb-0">Số vé {{ $label }}</label>
-                                            <input id="pos-ticket-count-{{ $type }}" type="number" min="0" max="10" name="ticket_counts[{{ $type }}]" value="{{ old('ticket_counts.'.$type, 0) }}" class="form-control form-control-sm pos-ticket-count" data-type="{{ $type }}" style="width:5rem">
+                                            <input id="pos-ticket-count-{{ $type }}" type="number" min="0" max="10" name="ticket_counts[{{ $type }}]" value="{{ old('ticket_counts.'.$type, 0) }}" class="form-control form-control-sm pos-ticket-count ys-qty-input" data-type="{{ $type }}">
                                         </div>
                                     @endforeach
                                     <div class="form-text">Các vé còn lại tính giá người lớn.</div>

@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="container-fluid py-4 px-lg-4">
-    <div class="card bg-dark border-secondary mx-auto" style="max-width: 760px;">
+    <div class="card bg-dark border-secondary mx-auto ys-page-medium">
         <div class="card-body p-4">
             <h1 class="h3 fw-bold mb-4">Sửa rạp chiếu</h1>
             @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif

@@ -73,10 +73,9 @@
                     <tr>
                         <td>
                             @if ($movie->poster)
-                                <img loading="lazy" decoding="async" src="{{ $movie->poster }}"
+                                <img class="ys-poster-fit rounded" loading="lazy" decoding="async" src="{{ $movie->poster }}"
                                      alt="{{ $movie->title }}"
-                                     width="55"
-                                     style="aspect-ratio: 2/3; object-fit: cover;">
+                                     width="55">
                             @else
                                 Chưa có ảnh
                             @endif

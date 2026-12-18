@@ -7,7 +7,7 @@
     <section class="service-hero mb-5">
         <span class="hero-kicker">ĐỒNG HÀNH CÙNG YUNFLIMS</span>
         <h1 class="display-6 fw-bold mt-2 mb-3">Dịch vụ điện ảnh</h1>
-        <p class="text-secondary mb-0" style="max-width: 700px;">
+        <p class="text-secondary mb-0 ys-page-medium">
             Khám phá định dạng phòng chiếu và thông tin đặt vé. Các sản phẩm hay chương trình chưa có dữ liệu sẽ được thông báo rõ ràng thay vì hiển thị giá hoặc ưu đãi mẫu.
         </p>
     </section>

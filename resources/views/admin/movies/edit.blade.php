@@ -3,7 +3,7 @@
 @section('title', 'Sửa phim - YUNFLIMS')
 
 @section('content')
-<div class="container py-5" style="max-width: 900px;">
+<div class="container py-5 ys-page-wide">
     <h2 class="fw-bold mb-4">CẬP NHẬT PHIM</h2>
 
     @if ($errors->any())

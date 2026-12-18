@@ -81,7 +81,7 @@
                             @php($seatLabel = $seatLabelOf($bookingSeat))
                             <div class="col-sm-6">
                                 <div class="d-flex align-items-center gap-2">
-                                    <span class="ys-seat-chip justify-content-center" style="min-width:3.5rem">{{ $seatLabel }}</span>
+                                    <span class="ys-seat-chip justify-content-center ys-minw-3">{{ $seatLabel }}</span>
                                     <label class="visually-hidden" for="ticket-type-{{ $bookingSeat->seat_id }}">Loại vé ghế {{ $seatLabel }}</label>
                                     <select id="ticket-type-{{ $bookingSeat->seat_id }}" name="ticket_types[{{ $bookingSeat->seat_id }}]" class="form-select form-select-sm">
                                         @foreach ($ticketChoices[$bookingSeat->seat_id] ?? ['adult' => (float) $bookingSeat->price] as $type => $price)

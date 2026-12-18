@@ -142,6 +142,40 @@ class DashboardController extends Controller
             'late_success' => $attention['late_success_count'],
         ];
 
+        // Chuỗi 7 ngày gần nhất cho biểu đồ nhỏ trong các ô số liệu.
+        $sparkStart = $today->copy()->subDays(6);
+        $sparkDays = collect(CarbonPeriod::create($sparkStart, $today))->map(fn ($day) => $day->toDateString());
+        $scopeRooms = fn ($room) => $room
+            ->whereIn('cinema_id', $assignedCinemaIds)
+            ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId));
+        $fillDays = fn ($rows) => $sparkDays->map(fn ($day) => (float) ($rows[$day] ?? 0))->all();
+        $sparkReport = new BusinessReport($sparkStart, $todayEnd, $scopeIds, $cinemaId ? (int) $cinemaId : null);
+        $sparklines = [
+            'labels' => $sparkDays->map(fn ($day) => Carbon::parse($day)->format('d/m'))->all(),
+            'revenue' => $sparkReport->trend('day')->pluck('net')->map(fn ($value) => (float) $value)->all(),
+            'tickets' => $fillDays(\App\Models\BookingSeat::query()
+                ->join('bookings', 'bookings.id', '=', 'booking_seats.booking_id')
+                ->where('bookings.payment_status', 'paid')
+                ->whereBetween('bookings.paid_at', [$sparkStart, $todayEnd])
+                ->whereHas('booking.showtime.room', $scopeRooms)
+                ->selectRaw('DATE(bookings.paid_at) AS d, COUNT(*) AS c')
+                ->groupByRaw('DATE(bookings.paid_at)')
+                ->pluck('c', 'd')),
+            'bookings' => $fillDays(Booking::query()
+                ->whereBetween('created_at', [$sparkStart, $todayEnd])
+                ->whereHas('showtime.room', $scopeRooms)
+                ->selectRaw('DATE(created_at) AS d, COUNT(*) AS c')
+                ->groupByRaw('DATE(created_at)')
+                ->pluck('c', 'd')),
+            'showtimes' => $fillDays(Showtime::query()
+                ->where('status', 'scheduled')
+                ->whereBetween('starts_at', [$sparkStart, $todayEnd])
+                ->whereHas('room', $scopeRooms)
+                ->selectRaw('DATE(starts_at) AS d, COUNT(*) AS c')
+                ->groupByRaw('DATE(starts_at)')
+                ->pluck('c', 'd')),
+        ];
+
         $recentBookings = Booking::whereHas('showtime.room', fn ($room) => $room
                 ->whereIn('cinema_id', $assignedCinemaIds)
                 ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)))
@@ -179,7 +213,8 @@ class DashboardController extends Controller
             'cinemaId',
             'hourlyTickets',
             'topMovies',
-            'roomOccupancy'
+            'roomOccupancy',
+            'sparklines'
         ) + [
             // Chỉ super admin (quản lý người dùng/hệ thống) thấy tình trạng vận hành.
             'health' => $user->hasPermission('manage_users') ? app(SystemHealth::class)->checks() : null,

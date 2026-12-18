@@ -39,7 +39,7 @@
                     <span>Điểm tích lũy trọn đời</span><span>{{ number_format($progress['lifetime'], 0, ',', '.') }}</span>
                 </div>
                 @if ($progress['next'])
-                    <div class="progress mt-3" role="progressbar" aria-label="Tiến độ lên hạng" aria-valuenow="{{ $progress['percent'] }}" aria-valuemin="0" aria-valuemax="100" style="height:10px">
+                    <div class="progress mt-3 ys-progress-10" role="progressbar" aria-label="Tiến độ lên hạng" aria-valuenow="{{ $progress['percent'] }}" aria-valuemin="0" aria-valuemax="100">
                         <div class="progress-bar bg-warning" style="width: {{ $progress['percent'] }}%"></div>
                     </div>
                     <p class="small mt-2 mb-0">Còn <strong>{{ number_format($progress['needed'], 0, ',', '.') }}</strong> điểm để lên hạng <strong>{{ $progress['next']['label'] }}</strong>.</p>

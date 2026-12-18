@@ -6,7 +6,7 @@
 <div class="container py-4">
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 
-    <article class="card bg-dark text-white border-secondary mx-auto" style="max-width:900px" id="staff-ticket">
+    <article class="card bg-dark text-white border-secondary mx-auto ys-page-wide" id="staff-ticket">
         <div class="card-body p-4">
             <div class="d-flex flex-wrap justify-content-between gap-3">
                 <div>
@@ -103,7 +103,7 @@
         @endif
     </div>
     @if ($booking->status === 'pending' && $booking->payment_status === 'pending')
-        <form method="POST" action="{{ route('staff.bookings.cancel', [$booking, ...request()->query()]) }}" class="card bg-dark border-secondary mx-auto mt-3 no-print" style="max-width:720px" onsubmit="return confirm('Hủy booking chưa thanh toán này và trả ghế?')">
+        <form method="POST" action="{{ route('staff.bookings.cancel', [$booking, ...request()->query()]) }}" class="card bg-dark border-secondary mx-auto mt-3 no-print ys-page-medium" onsubmit="return confirm('Hủy đơn chưa thanh toán này và trả ghế?')">
             @csrf
             <div class="card-body">
                 <label for="cancel-reason" class="form-label">Lý do hủy đơn chờ thanh toán <span class="text-danger">*</span></label>
@@ -114,7 +114,7 @@
         </form>
     @endif
     @if ($booking->status === 'cancelled')
-        <div class="alert alert-secondary mx-auto mt-3" style="max-width:720px">
+        <div class="alert alert-secondary mx-auto mt-3 ys-page-medium">
             Đơn đã hủy lúc {{ $booking->cancelled_at?->format('d/m/Y H:i') ?? '—' }}
             bởi {{ $booking->canceller?->name ?? 'hệ thống' }}.
             Lý do: {{ $booking->cancel_reason ?: '—' }}

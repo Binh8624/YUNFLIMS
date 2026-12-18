@@ -200,11 +200,11 @@
                             <div class="col-sm-9">
                                 @foreach ($ratingBreakdown as $row)
                                     <div class="d-flex align-items-center gap-2 small mb-1" title="{{ $row['count'] }} người chấm {{ $row['star'] }} sao">
-                                        <span class="text-nowrap" style="width:3.2rem">{{ $row['star'] }} <i class="bi bi-star-fill text-warning"></i></span>
-                                        <div class="progress flex-grow-1 bg-secondary bg-opacity-25" style="height:8px" role="progressbar" aria-label="{{ $row['star'] }} sao" aria-valuenow="{{ $row['percent'] }}" aria-valuemin="0" aria-valuemax="100">
+                                        <span class="text-nowrap ys-w-3">{{ $row['star'] }} <i class="bi bi-star-fill text-warning"></i></span>
+                                        <div class="progress flex-grow-1 bg-secondary bg-opacity-25 ys-progress-8" role="progressbar" aria-label="{{ $row['star'] }} sao" aria-valuenow="{{ $row['percent'] }}" aria-valuemin="0" aria-valuemax="100">
                                             <div class="progress-bar bg-warning" style="width: {{ $row['percent'] }}%"></div>
                                         </div>
-                                        <span class="text-secondary text-end" style="width:3.5rem">{{ $row['count'] }}</span>
+                                        <span class="text-secondary text-end ys-w-3">{{ $row['count'] }}</span>
                                     </div>
                                 @endforeach
                             </div>
@@ -227,7 +227,7 @@
 
                                 <div class="mb-3">
                                     <label for="rating" class="form-label">Số sao</label>
-                                    <select id="rating" name="rating" class="form-select" required style="max-width: 220px;">
+                                    <select id="rating" name="rating" class="form-select ys-maxw-220" required>
                                         @foreach (range(5, 1) as $rating)
                                             <option value="{{ $rating }}" @selected(old('rating', $myReview?->rating ?? 5) == $rating)>
                                                 {{ $rating }} sao

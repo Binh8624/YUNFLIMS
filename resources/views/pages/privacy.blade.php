@@ -5,12 +5,12 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="mx-auto" style="max-width:1000px;">
+    <div class="mx-auto ys-page-xwide">
         <span class="badge bg-primary mb-3">YUNFLIMS</span>
         <h1 class="text-white fw-bold mb-3">Chính sách bảo mật</h1>
         <p class="text-secondary mb-4">YUNFLIMS tôn trọng quyền riêng tư và chú trọng bảo vệ thông tin của người dùng.</p>
 
-        <div class="card border-0 shadow-lg" style="background:#171525;color:#e5e3ee;">
+        <div class="card border-0 shadow-lg ys-info-card">
             <div class="card-body p-4 p-md-5">
                 <h5 class="fw-bold">1. Phạm vi áp dụng</h5>
                 <p>Chính sách này giải thích cách YUNFLIMS thu thập, sử dụng, lưu trữ và bảo vệ thông tin phát sinh khi người dùng truy cập website, đăng ký tài khoản và sử dụng dịch vụ.</p>

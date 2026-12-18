@@ -35,7 +35,7 @@
         @foreach ($rows as $row => $rowSeats)
             <div class="d-flex flex-wrap gap-1 justify-content-center">
                 @foreach ($rowSeats as $seat)
-                    <span class="btn btn-sm {{ $classes[$seat['status']] }} disabled" style="min-width:3rem"
+                    <span class="btn btn-sm {{ $classes[$seat['status']] }} disabled ys-minw-3"
                           data-seat-id="{{ $seat['id'] }}" title="{{ $seat['code'] }} · {{ $labels[$seat['status']] }}">
                         {{ $seat['code'] }}
                     </span>

@@ -3,7 +3,7 @@
 @section('title', ($promotion->exists ? 'Sửa' : 'Tạo').' mã giảm giá - YUNFLIMS')
 
 @section('content')
-<div class="container py-5" style="max-width: 860px;">
+<div class="container py-5 ys-page-wide">
     <div class="mb-4">
         <span class="hero-kicker">KHUYẾN MÃI</span>
         <h1 class="h2 mt-2">{{ $promotion->exists ? 'Sửa mã '.$promotion->code : 'Tạo mã giảm giá' }}</h1>
