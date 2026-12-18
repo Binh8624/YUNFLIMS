@@ -1,66 +1,111 @@
 @extends('layouts.app')
 
-@section('title', 'Lịch sử đặt vé - YUNFLIMS')
+@section('title', 'Vé của tôi - YUNFLIMS')
+
+@php
+    $tabs = [
+        null => 'Tất cả',
+        'upcoming' => 'Sắp xem',
+        'used' => 'Đã xem',
+        'pending' => 'Chờ thanh toán',
+        'cancelled' => 'Đã hủy',
+    ];
+    $current = request('status');
+    $emptyText = [
+        'upcoming' => 'Bạn chưa có vé nào sắp xem.',
+        'used' => 'Bạn chưa xem phim nào tại YUNFLIMS.',
+        'pending' => 'Không có đơn nào đang chờ thanh toán.',
+        'cancelled' => 'Không có vé nào bị hủy.',
+    ][$current] ?? 'Bạn chưa đặt vé nào.';
+@endphp
 
 @section('content')
-<div class="container py-5">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+<div class="container py-4 py-lg-5 ys-page-xwide">
+    <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-3">
         <div>
             <span class="hero-kicker">TÀI KHOẢN CỦA BẠN</span>
-            <h1 class="section-title mt-2 mb-0">Lịch sử đặt vé</h1>
+            <h1 class="section-title mt-2 mb-0">Vé của tôi</h1>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('payments.history') }}" class="btn btn-outline-light">Lịch sử giao dịch</a>
-            <a href="{{ route('concession-orders.index') }}" class="btn btn-outline-light">Đơn đồ ăn</a>
-            <a href="{{ route('showtimes.index') }}" class="btn btn-red">
-                <i class="bi bi-ticket-perforated me-2"></i>Đặt vé mới
-            </a>
+            <a href="{{ route('payments.history') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>Giao dịch</a>
+            <a href="{{ route('concession-orders.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-cup-straw me-1" aria-hidden="true"></i>Đơn đồ ăn</a>
         </div>
     </div>
 
-    <nav class="catalog-tabs mb-4" aria-label="Lọc lịch sử đặt vé">
-        <a href="{{ route('bookings.history') }}" class="{{ request('status') ? '' : 'active' }}">Tất cả vé</a>
-        <a href="{{ route('bookings.history', ['status' => 'upcoming']) }}" class="{{ request('status') === 'upcoming' ? 'active' : '' }}">Sắp xem</a>
-        <a href="{{ route('bookings.history', ['status' => 'used']) }}" class="{{ request('status') === 'used' ? 'active' : '' }}">Đã xem</a>
-        <a href="{{ route('bookings.history', ['status' => 'cancelled']) }}" class="{{ request('status') === 'cancelled' ? 'active' : '' }}">Đã hủy</a>
-        <a href="{{ route('bookings.history', ['status' => 'pending']) }}" class="{{ request('status') === 'pending' ? 'active' : '' }}">Chờ xử lý</a>
+    <nav class="ticket-tabs mb-4" aria-label="Lọc vé">
+        @foreach ($tabs as $key => $label)
+            @php
+                $active = ($key ?: null) === ($current ?: null);
+            @endphp
+            <a href="{{ route('bookings.history', $key ? ['status' => $key] : []) }}" class="{{ $active ? 'active' : '' }}" {!! $active ? 'aria-current="page"' : '' !!}>
+                {{ $label }}
+                <span class="ticket-tab-count">{{ $counts[$key ?: 'all'] }}</span>
+            </a>
+        @endforeach
     </nav>
 
     @if ($bookings->isEmpty())
-        <div class="alert alert-secondary border-0">
-            Không có vé nào trong danh mục này.
+        <div class="ys-empty-state">
+            <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+            <p>{{ $emptyText }}</p>
+            <a href="{{ route('showtimes.index') }}" class="btn btn-red">Xem lịch chiếu và đặt vé</a>
         </div>
     @else
-        <div class="row g-3">
+        <div class="ticket-list">
             @foreach ($bookings as $booking)
-                <div class="col-12">
-                    <div class="card bg-dark text-white border-secondary cinema-panel booking-history-card">
-                        <div class="card-body d-flex justify-content-between align-items-start flex-wrap gap-3">
-                            <div>
-                                <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
-                                    <strong class="booking-code">{{ $booking->booking_code }}</strong>
-                                    <span class="badge {{ $booking->status === 'confirmed' ? 'bg-success' : ($booking->status === 'pending' ? 'bg-warning text-dark' : 'bg-danger') }}">
-                                        {{ $booking->status === 'confirmed' ? 'Đã xác nhận' : ($booking->status === 'pending' ? 'Chờ thanh toán' : 'Đã hủy') }}
-                                    </span>
-                                </div>
-
-                                <p class="mb-1"><strong>Phim:</strong> {{ $booking->showtime->movie->title }}</p>
-                                <p class="mb-1"><strong>Rạp:</strong> {{ $booking->showtime->room->cinema->name ?? 'YUNFLIMS' }}</p>
-                                <p class="mb-1"><strong>Suất chiếu:</strong> {{ $booking->showtime->starts_at->format('d/m/Y H:i') }}</p>
-                                <p class="mb-0"><strong>Ghế:</strong>
-                                    @foreach ($booking->bookingSeats as $seat)
-                                        {{ $seat->seat->seat_code ?? ($seat->seat->row_number . $seat->seat->seat_number) }}{{ !$loop->last ? ', ' : '' }}
-                                    @endforeach
-                                </p>
-                            </div>
-
-                            <div class="text-end">
-                                <p class="mb-2 text-warning h5">{{ number_format($booking->total_amount, 0, ',', '.') }} đ</p>
-                                <a href="{{ route('bookings.show', $booking) }}" class="btn btn-outline-light btn-sm">Xem chi tiết</a>
-                            </div>
+                @php
+                    $showtime = $booking->showtime;
+                    $ended = $showtime->ends_at?->isPast() ?? $showtime->starts_at->isPast();
+                    [$stateLabel, $stateClass] = match (true) {
+                        $booking->status === 'cancelled' => ['Đã hủy', 'is-cancelled'],
+                        $booking->status === 'pending' => ['Chờ thanh toán', 'is-pending'],
+                        $ended => ['Đã xem', 'is-used'],
+                        default => ['Sắp xem', 'is-upcoming'],
+                    };
+                    $until = null;
+                    if ($stateClass === 'is-upcoming') {
+                        $until = $showtime->starts_at->isPast()
+                            ? 'Đang chiếu'
+                            : 'Còn '.$showtime->starts_at->locale('vi')->diffForHumans(now(), ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2]);
+                    }
+                @endphp
+                <article class="ticket-card {{ $stateClass }}">
+                    <a href="{{ route('bookings.show', $booking) }}" class="ticket-card-poster" tabindex="-1" aria-hidden="true">
+                        <img loading="lazy" decoding="async" src="{{ $showtime->movie->poster ?: 'https://placehold.co/300x450/1b1b22/e50914?text=YUNFLIMS' }}" alt="">
+                    </a>
+                    <div class="ticket-card-body">
+                        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                            <span class="ticket-state">{{ $stateLabel }}</span>
+                            @if ($until)
+                                <span class="ticket-until"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ $until }}</span>
+                            @endif
+                        </div>
+                        <h2 class="ticket-card-title">
+                            <a href="{{ route('bookings.show', $booking) }}">{{ $showtime->movie->title }}</a>
+                        </h2>
+                        <div class="ticket-card-meta">
+                            <span><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ \Illuminate\Support\Str::ucfirst($showtime->starts_at->locale('vi')->translatedFormat('l')) }}, {{ $showtime->starts_at->format('d/m/Y') }}</span>
+                            <span><i class="bi bi-clock" aria-hidden="true"></i> {{ $showtime->starts_at->format('H:i') }}</span>
+                            <span><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ $showtime->room->cinema->name ?? 'YUNFLIMS' }} · {{ $showtime->room->name }}</span>
+                        </div>
+                        <div class="ticket-card-seats" aria-label="Ghế">
+                            @foreach ($booking->bookingSeats as $seat)
+                                <span class="ys-seat-chip">{{ $seat->seat->seat_code ?? ($seat->seat->row_number.$seat->seat->seat_number) }}</span>
+                            @endforeach
                         </div>
                     </div>
-                </div>
+                    <div class="ticket-card-side">
+                        <span class="ticket-card-code">{{ $booking->booking_code }}</span>
+                        <strong class="ticket-card-total">{{ number_format($booking->total_amount, 0, ',', '.') }} đ</strong>
+                        @if ($stateClass === 'is-pending')
+                            <a href="{{ route('bookings.payment', $booking) }}" class="btn btn-sm btn-red">Thanh toán tiếp</a>
+                        @elseif ($stateClass === 'is-upcoming')
+                            <a href="{{ route('bookings.show', $booking) }}" class="btn btn-sm btn-red"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>Mở vé</a>
+                        @else
+                            <a href="{{ route('bookings.show', $booking) }}" class="btn btn-sm btn-outline-light">Xem chi tiết</a>
+                        @endif
+                    </div>
+                </article>
             @endforeach
         </div>
 

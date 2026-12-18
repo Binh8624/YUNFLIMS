@@ -13,7 +13,7 @@
         <div class="col-auto"><button class="btn btn-outline-light">Tìm kiếm</button></div>
     </form>
     <div class="card bg-dark border-secondary"><div class="table-responsive">
-        <table class="table table-dark table-hover align-middle mb-0">
+        <table class="table table-cards table-dark table-hover align-middle mb-0">
             <thead><tr><th>Rạp</th><th>Thành phố</th><th>Địa chỉ</th><th>Điện thoại</th><th>Phòng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
             <tbody>
                 @forelse ($cinemas as $cinema)

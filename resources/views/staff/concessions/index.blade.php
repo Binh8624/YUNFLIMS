@@ -104,7 +104,7 @@
     </form>
 
     <div class="table-responsive cinema-panel p-3">
-        <table class="table table-dark table-hover align-middle mb-0">
+        <table class="table table-cards table-dark table-hover align-middle mb-0">
             <thead><tr><th>Mã đơn</th><th>Rạp</th><th>Khách / loại đơn</th><th>Tạo lúc</th><th>Thanh toán</th><th>Nhận hàng</th><th class="text-end">Tổng đồ ăn</th><th></th></tr></thead>
             <tbody>
                 @forelse ($orders as $order)

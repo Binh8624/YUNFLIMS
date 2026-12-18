@@ -76,7 +76,7 @@
                             <li><a class="dropdown-item" href="{{ route('profile') }}"><i class="bi bi-person me-2"></i>Hồ sơ cá nhân</a></li>
                             <li><a class="dropdown-item" href="{{ route('membership.index') }}"><i class="bi bi-gem me-2"></i>Thành viên &amp; điểm</a></li>
                             <li><a class="dropdown-item" href="{{ route('favorites.index') }}"><i class="bi bi-heart me-2"></i>Phim yêu thích</a></li>
-                            <li><a class="dropdown-item" href="{{ route('bookings.history') }}"><i class="bi bi-ticket-perforated me-2"></i>Lịch sử đặt vé</a></li>
+                            <li><a class="dropdown-item" href="{{ route('bookings.history') }}"><i class="bi bi-ticket-perforated me-2"></i>Vé của tôi</a></li>
                             @if (Auth::user()->isAdminStaff() && Auth::user()->managementHomeRoute() !== 'home')
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="{{ route(Auth::user()->managementHomeRoute()) }}"><i class="bi bi-speedometer2 me-2"></i>Vào trang quản lý</a></li>

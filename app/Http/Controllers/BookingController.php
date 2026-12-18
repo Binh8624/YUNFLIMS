@@ -167,7 +167,19 @@ class BookingController extends Controller
 
         $bookings = $query->orderByDesc('created_at')->paginate(10)->withQueryString();
 
-        return view('bookings.history', compact('bookings'));
+        // Số vé trong từng mục, hiện cạnh tên mục để khách biết bấm vào có gì.
+        $base = fn () => auth()->user()->bookings();
+        $counts = [
+            'all' => $base()->count(),
+            'upcoming' => $base()->where('status', 'confirmed')
+                ->whereHas('showtime', fn ($showtime) => $showtime->where('ends_at', '>', now()))->count(),
+            'used' => $base()->where('status', 'confirmed')
+                ->whereHas('showtime', fn ($showtime) => $showtime->where('ends_at', '<=', now()))->count(),
+            'cancelled' => $base()->where('status', 'cancelled')->count(),
+            'pending' => $base()->where('status', 'pending')->count(),
+        ];
+
+        return view('bookings.history', compact('bookings', 'counts'));
     }
 
     public function selectSeats(Showtime $showtime)

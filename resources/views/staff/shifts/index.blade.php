@@ -73,7 +73,7 @@
 
     <h2 class="h5">@can('manage-reports')Ca trong các rạp được phân công @else Ca của bạn @endcan</h2>
     <div class="table-responsive">
-        <table class="table table-dark table-hover align-middle small">
+        <table class="table table-cards table-dark table-hover align-middle small">
             <thead><tr><th>Nhân viên</th><th>Rạp</th><th>Mở</th><th>Đóng</th><th class="text-end">Tiền mặt dự kiến</th><th class="text-end">Đếm thực tế</th><th class="text-end">Chênh lệch</th><th></th></tr></thead>
             <tbody>
             @forelse ($history as $shift)

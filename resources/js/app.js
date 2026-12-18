@@ -369,3 +369,93 @@ document.querySelectorAll('.date-strip').forEach((strip) => {
     if (!active) return;
     strip.scrollLeft += active.getBoundingClientRect().left - strip.getBoundingClientRect().left - 8;
 });
+
+// Chống bấm hai lần: sau khi gửi biểu mẫu, nút bấm chuyển thành "Đang xử lý…" và lần bấm sau bị bỏ qua.
+// Chỉ áp dụng cho biểu mẫu gửi dữ liệu (không áp dụng ô lọc, ô tìm kiếm, biểu mẫu mở tab mới
+// hoặc biểu mẫu có data-no-busy). Nghe ở mức trang để chạy sau mọi kiểm tra riêng của từng trang.
+(() => {
+    const busyForms = new WeakSet();
+    const restore = (button) => {
+        if (!button?.dataset.busyHtml) return;
+        button.innerHTML = button.dataset.busyHtml;
+        delete button.dataset.busyHtml;
+        button.classList.remove('is-busy');
+        button.removeAttribute('aria-disabled');
+    };
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        if (busyForms.has(form)) {
+            event.preventDefault();
+            return;
+        }
+        if (event.defaultPrevented) return;
+        const submitter = event.submitter;
+        const method = (submitter?.getAttribute('formmethod') || form.getAttribute('method') || 'get').toLowerCase();
+        const target = submitter?.getAttribute('formtarget') || form.getAttribute('target') || '';
+        if (method === 'get' || target === '_blank' || 'noBusy' in form.dataset) return;
+
+        busyForms.add(form);
+        if (submitter instanceof HTMLButtonElement && submitter.textContent.trim() !== '') {
+            submitter.style.minWidth = `${submitter.offsetWidth}px`;
+            submitter.dataset.busyHtml = submitter.innerHTML;
+            submitter.classList.add('is-busy');
+            submitter.setAttribute('aria-disabled', 'true');
+            submitter.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang xử lý…';
+        }
+        // Trường hợp trang không đổi (tải tệp về, máy chủ chậm trả lời): mở lại sau 10 giây.
+        window.setTimeout(() => {
+            busyForms.delete(form);
+            restore(submitter);
+        }, 10000);
+    });
+
+    // Quay lại bằng nút "trở về" của trình duyệt: trang được lấy từ bộ nhớ, trả nút về như cũ.
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        document.querySelectorAll('button.is-busy').forEach(restore);
+    });
+})();
+
+// Ô mật khẩu ở trang đăng nhập, đăng ký, tài khoản: nút con mắt để xem lại mật khẩu vừa gõ.
+document.querySelectorAll('.account-card input[type="password"], .account-main input[type="password"]').forEach((input) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'password-field';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'password-toggle';
+    toggle.setAttribute('aria-label', 'Hiện mật khẩu');
+    toggle.innerHTML = '<i class="bi bi-eye" aria-hidden="true"></i>';
+    toggle.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        toggle.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+        toggle.innerHTML = `<i class="bi ${show ? 'bi-eye-slash' : 'bi-eye'}" aria-hidden="true"></i>`;
+    });
+    wrap.appendChild(toggle);
+});
+
+// Bảng danh sách ở khu quản lý: trên điện thoại mỗi dòng hiện thành một thẻ dọc.
+// Ghi tên cột vào từng ô để thẻ hiện "Tên cột: giá trị" mà không phải sửa từng trang.
+document.querySelectorAll('table.table-cards').forEach((table) => {
+    const headers = Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+    table.querySelectorAll('tbody tr').forEach((row) => {
+        let column = 0;
+        Array.from(row.children).forEach((cell) => {
+            const span = Number(cell.getAttribute('colspan') || 1);
+            if (span === 1 && !cell.querySelector(':scope > .table-cell-value')) {
+                // Gói nội dung ô vào một khối để nhãn cột và nội dung luôn nằm thành hai cột gọn gàng.
+                const value = document.createElement('div');
+                value.className = 'table-cell-value';
+                while (cell.firstChild) value.appendChild(cell.firstChild);
+                cell.appendChild(value);
+                if (headers[column]) cell.dataset.label = headers[column];
+            }
+            if (span > 1) cell.classList.add('is-full-row');
+            column += span;
+        });
+    });
+});

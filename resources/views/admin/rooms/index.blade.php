@@ -15,7 +15,7 @@
         <div class="col-auto"><button class="btn btn-outline-light">Lọc</button></div>
     </form>
     <div class="card bg-dark border-secondary"><div class="table-responsive">
-        <table class="table table-dark table-hover align-middle mb-0">
+        <table class="table table-cards table-dark table-hover align-middle mb-0">
             <thead><tr><th>Rạp</th><th>Mã phòng</th><th>Tên phòng</th><th>Định dạng</th><th>Sức chứa</th><th>Ghế đã tạo</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
             <tbody>
                 @forelse ($rooms as $room)

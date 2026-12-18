@@ -3,50 +3,52 @@
 @section('title', 'Hồ sơ cá nhân - YUNFLIMS')
 
 @section('content')
-<div class="container py-5">
+<div class="container py-4 py-lg-5">
     <div class="row g-4">
         <div class="col-lg-4">
-            <div class="card bg-dark border-secondary h-100 cinema-panel">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center gap-3 mb-4">
-                        <div class="profile-avatar">
-                            {{ strtoupper(substr($user->name, 0, 1)) }}
-                        </div>
-                        <div>
-                            <h4 class="mb-0">{{ $user->name }}</h4>
-                            <small class="text-secondary">{{ $user->email }}</small>
-                        </div>
+            <aside class="account-side cinema-panel">
+                <div class="account-side-head">
+                    <div class="profile-avatar">{{ mb_strtoupper(mb_substr($user->shortName(), 0, 1)) }}</div>
+                    <div class="min-w-0">
+                        <h1 class="h5 mb-0 text-truncate">{{ $user->name }}</h1>
+                        <small class="text-secondary d-block text-truncate">{{ $user->email }}</small>
                     </div>
-
-                    <nav class="nav flex-column gap-2">
-                        <a href="{{ route('profile') }}" class="btn btn-red text-start">Thông tin cá nhân</a>
-                        <a href="{{ route('bookings.history') }}" class="btn btn-outline-light text-start">Lịch sử đặt vé</a>
-                        <a href="{{ route('membership.index') }}" class="btn btn-outline-light text-start">Thành viên, điểm và voucher</a>
-                        <a href="{{ route('favorites.index') }}" class="btn btn-outline-light text-start">Phim yêu thích</a>
-                    </nav>
                 </div>
-            </div>
+                <div class="account-side-stats">
+                    <a href="{{ route('membership.index') }}">
+                        <span>Hạng</span>
+                        <strong><i class="bi bi-gem me-1" aria-hidden="true"></i>{{ $user->memberTierLabel() }}</strong>
+                    </a>
+                    <a href="{{ route('membership.index') }}">
+                        <span>Điểm</span>
+                        <strong>{{ number_format($user->loyalty_points ?? 0, 0, ',', '.') }}</strong>
+                    </a>
+                </div>
+                <nav class="account-nav" aria-label="Tài khoản">
+                    @foreach ([
+                        ['profile', 'bi-person', 'Thông tin cá nhân'],
+                        ['bookings.history', 'bi-ticket-perforated', 'Vé của tôi'],
+                        ['membership.index', 'bi-gift', 'Thành viên, điểm và voucher'],
+                        ['favorites.index', 'bi-heart', 'Phim yêu thích'],
+                        ['concession-orders.index', 'bi-cup-straw', 'Đơn đồ ăn'],
+                        ['payments.history', 'bi-clock-history', 'Lịch sử giao dịch'],
+                    ] as [$routeName, $icon, $label])
+                        <a href="{{ route($routeName) }}" class="{{ request()->routeIs($routeName) ? 'active' : '' }}" {!! request()->routeIs($routeName) ? 'aria-current="page"' : '' !!}>
+                            <i class="bi {{ $icon }}" aria-hidden="true"></i><span>{{ $label }}</span>
+                        </a>
+                    @endforeach
+                </nav>
+                <form action="{{ route('logout') }}" method="POST" class="account-logout">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Đăng xuất</button>
+                </form>
+            </aside>
         </div>
 
-        <div class="col-lg-8">
+        <div class="col-lg-8 account-main">
             <div class="card bg-dark border-secondary mb-4 cinema-panel">
                 <div class="card-body p-4">
-                    <h3 class="mb-3">Thông tin cá nhân</h3>
-
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6">
-                            <div class="border border-secondary rounded p-3 h-100">
-                                <div class="text-secondary small text-uppercase">Hạng thành viên</div>
-                                <div class="fs-5 fw-bold mt-2">{{ $user->memberTierLabel() }}</div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="border border-secondary rounded p-3 h-100">
-                                <div class="text-secondary small text-uppercase">Điểm tích lũy</div>
-                                <div class="fs-5 fw-bold mt-2">{{ number_format($user->loyalty_points ?? 0, 0, ',', '.') }} điểm</div>
-                            </div>
-                        </div>
-                    </div>
+                    <h2 class="h4 mb-3">Thông tin cá nhân</h2>
 
                     @if ($errors->any())
                         <div class="alert alert-danger" role="alert">
@@ -91,7 +93,7 @@
             <div class="card bg-dark border-secondary mb-4 cinema-panel">
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
-                        <h3 class="mb-0">Phim yêu thích</h3>
+                        <h2 class="h4 mb-0">Phim yêu thích</h2>
                         <a href="{{ route('favorites.index') }}" class="btn btn-outline-light btn-sm">Xem tất cả</a>
                     </div>
 
@@ -119,7 +121,7 @@
 
             <div class="card bg-dark border-secondary cinema-panel">
                 <div class="card-body p-4">
-                    <h3 class="mb-3">Đổi mật khẩu</h3>
+                    <h2 class="h4 mb-3">Đổi mật khẩu</h2>
 
                     <form method="POST" action="{{ route('profile.password') }}">
                         @csrf

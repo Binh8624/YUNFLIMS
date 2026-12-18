@@ -122,7 +122,7 @@
                     </div>
                     <div class="accordion-item">
                         <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqTicket" aria-expanded="false" aria-controls="faqTicket">Tôi xem vé đã xác nhận ở đâu?</button></h3>
-                        <div id="faqTicket" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Vé đã thanh toán được lưu trong Lịch sử đặt vé và hiển thị mã QR để xác minh.</div></div>
+                        <div id="faqTicket" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Vé đã thanh toán được lưu trong mục Vé của tôi và hiển thị mã QR để xác minh.</div></div>
                     </div>
                 </div>
             </div>

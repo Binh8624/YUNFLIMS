@@ -154,7 +154,7 @@
                         <button type="submit" class="btn btn-outline-light">Gửi lại email xác nhận</button>
                     </form>
                 @endif
-                <a href="{{ route('bookings.history') }}" class="btn btn-outline-light">Lịch sử đặt vé</a>
+                <a href="{{ route('bookings.history') }}" class="btn btn-outline-light">Vé của tôi</a>
                 <a href="{{ route('showtimes.index') }}" class="btn btn-outline-light">Quay lại suất chiếu</a>
                 @if ($booking->status === 'pending')
                     <form method="POST" action="{{ route('bookings.cancel', $booking) }}" onsubmit="return confirm('Hủy đơn đặt vé và giải phóng ghế đang giữ?')">

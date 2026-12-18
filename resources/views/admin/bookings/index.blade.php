@@ -17,7 +17,7 @@
         <p class="small text-secondary">Đang ẩn {{ number_format($hiddenCount, 0, ',', '.') }} đơn thanh toán thất bại hoặc quá hạn giữ ghế. Hệ thống tự hủy các đơn này và trả ghế; dữ liệu vẫn được lưu để đối soát.</p>
     @endif
     <div class="card bg-dark border-secondary"><div class="table-responsive">
-        <table class="table table-dark table-hover align-middle mb-0"><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Phim / suất</th><th>Ghế</th><th>Tổng</th><th>Đơn / thanh toán</th><th></th></tr></thead>
+        <table class="table table-cards table-dark table-hover align-middle mb-0"><thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Phim / suất</th><th>Ghế</th><th>Tổng</th><th>Đơn / thanh toán</th><th></th></tr></thead>
             <tbody>@forelse ($bookings as $booking)
                 <tr><td class="text-warning">{{ $booking->booking_code }}<div class="small text-secondary">{{ $booking->created_at->format('d/m/Y H:i') }}</div></td><td>{{ $booking->customer_name ?? $booking->user?->name ?? 'Khách tại quầy' }}<div class="small text-secondary">{{ $booking->customer_phone ?? $booking->user?->phone }}</div><div class="small text-secondary">{{ $booking->user?->email }}</div></td>
                     <td>{{ $booking->showtime->movie->title }}<div class="small text-secondary">{{ $booking->showtime->starts_at->format('d/m/Y H:i') }}</div></td>

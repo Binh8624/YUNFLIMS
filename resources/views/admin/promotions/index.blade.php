@@ -27,7 +27,7 @@
     </form>
 
     <div class="table-responsive cinema-panel">
-        <table class="table table-dark table-hover align-middle mb-0">
+        <table class="table table-cards table-dark table-hover align-middle mb-0">
             <thead><tr><th>Mã</th><th>Ưu đãi</th><th>Điều kiện</th><th>Thời gian</th><th>Đã dùng</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
             @forelse ($promotions as $promotion)
