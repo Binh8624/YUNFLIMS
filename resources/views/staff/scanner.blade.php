@@ -46,6 +46,10 @@
                     <div class="d-flex flex-wrap gap-2">
                         <button class="btn btn-outline-success" type="button" id="start-camera"><i class="bi bi-camera me-1"></i>Bật camera</button>
                         <button class="btn btn-outline-secondary" type="button" id="stop-camera" disabled>Tắt camera</button>
+                        <div class="form-check form-switch ms-auto align-self-center">
+                            <input class="form-check-input" type="checkbox" role="switch" id="scan-sound" checked>
+                            <label class="form-check-label" for="scan-sound"><i class="bi bi-volume-up me-1" aria-hidden="true"></i>Tiếng báo</label>
+                        </div>
                     </div>
                     <hr class="border-secondary">
                     <label class="form-label" for="scan-code">Mã hoặc nội dung QR</label>
@@ -56,6 +60,13 @@
                     <div id="scan-result" class="alert mt-3 mb-0 d-none" role="status" aria-live="polite"></div>
                     <div id="combined-result" class="row g-3 mt-1 d-none"></div>
                 </form>
+            </section>
+
+            <section class="cinema-panel p-3 p-lg-4 mt-4" aria-labelledby="scan-history-title">
+                <h2 id="scan-history-title" class="h6 mb-2">Lượt soát gần đây</h2>
+                <ol class="scan-history mb-0" id="scan-history">
+                    <li class="text-secondary small">Chưa có lượt soát nào trong lần mở trang này.</li>
+                </ol>
             </section>
         </div>
         <div class="col-lg-5">
@@ -71,6 +82,17 @@
                 </ul>
             </aside>
         </div>
+    </div>
+</div>
+
+{{-- Kết quả soát hiện to toàn màn hình: xanh là cho vào, đỏ là không, vàng là cần xem lại. Chạm để đóng. --}}
+<div class="scan-flash" id="scan-flash" hidden role="alert" aria-live="assertive">
+    <div class="scan-flash-box">
+        <i class="bi scan-flash-icon" aria-hidden="true"></i>
+        <div class="scan-flash-title"></div>
+        <div class="scan-flash-detail"></div>
+        <div class="scan-flash-proof"></div>
+        <div class="scan-flash-hint">Chạm vào màn hình hoặc bấm phím bất kỳ để soát tiếp</div>
     </div>
 </div>
 
@@ -109,6 +131,76 @@
             invalid: 'KHÔNG HỢP LỆ',
             combined: 'QR TỔNG HỢP'
         };
+
+        const flash = document.getElementById('scan-flash');
+        const soundToggle = document.getElementById('scan-sound');
+        const history = document.getElementById('scan-history');
+        let flashTimer;
+        let audioContext;
+
+        soundToggle.checked = localStorage.getItem('yf-scan-sound') !== 'off';
+        soundToggle.addEventListener('change', () => localStorage.setItem('yf-scan-sound', soundToggle.checked ? 'on' : 'off'));
+
+        // Tiếng báo: hai tiếng "tít" cao là hợp lệ, một tiếng trầm dài là bị từ chối.
+        function beep(kind) {
+            if (!soundToggle.checked) return;
+            try {
+                audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
+                const tones = kind === 'ok' ? [[880, 0, .12], [1320, .15, .14]] : (kind === 'warn' ? [[520, 0, .25]] : [[220, 0, .5]]);
+                tones.forEach(([frequency, start, length]) => {
+                    const oscillator = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    oscillator.type = kind === 'ok' ? 'sine' : 'square';
+                    oscillator.frequency.value = frequency;
+                    gain.gain.setValueAtTime(.18, audioContext.currentTime + start);
+                    gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + start + length);
+                    oscillator.connect(gain).connect(audioContext.destination);
+                    oscillator.start(audioContext.currentTime + start);
+                    oscillator.stop(audioContext.currentTime + start + length + .02);
+                });
+            } catch (error) {
+                // Máy không phát được âm thanh: vẫn có màu báo trên màn hình.
+            }
+        }
+
+        function hideFlash() {
+            window.clearTimeout(flashTimer);
+            flash.hidden = true;
+            document.getElementById('scan-code').focus();
+        }
+
+        function showFlash(kind, title, detail, proof) {
+            flash.className = 'scan-flash is-' + kind;
+            flash.querySelector('.scan-flash-icon').className = 'bi scan-flash-icon ' + ({ ok: 'bi-check-circle-fill', warn: 'bi-exclamation-triangle-fill', error: 'bi-x-octagon-fill', info: 'bi-qr-code' }[kind]);
+            flash.querySelector('.scan-flash-title').textContent = title;
+            flash.querySelector('.scan-flash-detail').textContent = detail;
+            flash.querySelector('.scan-flash-proof').textContent = proof ? '⚠ ' + proof : '';
+            flash.hidden = false;
+            beep(kind);
+            if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? 80 : [120, 60, 120]);
+            window.clearTimeout(flashTimer);
+            // Vé có lưu ý (giấy tờ ưu đãi) giữ lâu hơn để nhân viên kịp đọc.
+            flashTimer = window.setTimeout(hideFlash, proof ? 6000 : (kind === 'ok' ? 2000 : 3500));
+        }
+
+        flash.addEventListener('click', hideFlash);
+        document.addEventListener('keydown', (event) => {
+            if (!flash.hidden && event.key !== 'Tab') hideFlash();
+        });
+
+        function addHistory(kind, title, detail) {
+            if (history.querySelector('.text-secondary.small') && history.children.length === 1) history.innerHTML = '';
+            const item = document.createElement('li');
+            item.className = 'scan-history-item is-' + kind;
+            const time = document.createElement('span');
+            time.className = 'scan-history-time';
+            time.textContent = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const text = document.createElement('span');
+            text.textContent = title + (detail ? ' · ' + detail : '');
+            item.append(time, text);
+            history.prepend(item);
+            while (history.children.length > 8) history.lastElementChild.remove();
+        }
 
         const combined = document.getElementById('combined-result');
         const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -155,9 +247,22 @@
                 result.className = 'alert mt-3 mb-0 alert-info';
                 result.textContent = 'QR TỔNG HỢP: ' + (data.message || '');
                 showCombined(data);
+                beep('warn');
+                addHistory('info', 'QR tổng hợp', data.ticket.movie);
                 return;
             }
-            const warning = ['used', 'wrong_showtime', 'wrong_type', 'not_ready'].includes(data.status);
+            const warning = ['used', 'wrong_showtime', 'wrong_type', 'not_ready', 'too_early'].includes(data.status);
+            const kind = ok ? 'ok' : (warning ? 'warn' : 'error');
+            const title = statusLabels[data.status] || (ok ? 'HỢP LỆ' : 'KHÔNG HỢP LỆ');
+            const detailParts = [];
+            if (Array.isArray(data.seats) && data.seats.length) detailParts.push('Ghế ' + data.seats.join(', '));
+            if (data.movie) detailParts.push(data.movie);
+            if (data.showtime) detailParts.push(data.showtime);
+            if (data.room) detailParts.push(data.room);
+            if (Array.isArray(data.items)) detailParts.push(data.items.map((item) => item.product_name + ' × ' + item.quantity).join(', '));
+            const detail = detailParts.length ? detailParts.join(' · ') : (data.message || '');
+            showFlash(kind, title, detail, data.proof);
+            addHistory(kind, title, detailParts.length ? detailParts.slice(0, 2).join(' · ') : (data.message || ''));
             result.className = 'alert mt-3 mb-0 ' + (ok ? 'alert-success' : (warning ? 'alert-warning' : 'alert-danger'));
             result.textContent = (statusLabels[data.status] ? statusLabels[data.status] + ': ' : '')
                 + (data.message || 'Không thể xác thực mã.');
@@ -210,6 +315,8 @@
                 }
                 const data = await response.json();
                 showResult(data, response.ok && data.valid === true);
+                // Sẵn sàng cho lượt quét kế tiếp (máy quét cầm tay gõ mã rồi tự nhấn Enter).
+                document.getElementById('scan-code').value = '';
             } catch (error) {
                 showResult({ message: 'Không thể kết nối máy chủ để xác thực mã.' }, false);
             } finally {

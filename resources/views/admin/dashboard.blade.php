@@ -58,6 +58,45 @@
         </button>
     </form>
 
+    @php
+        $dashboardUser = auth()->user();
+        $quickActions = array_values(array_filter([
+            $dashboardUser->can('sell-tickets') ? ['route' => 'staff.pos.index', 'icon' => 'bi-cart3', 'label' => 'Bán vé tại quầy'] : null,
+            $dashboardUser->can('check-tickets') ? ['route' => 'staff.scanner', 'icon' => 'bi-qr-code-scan', 'label' => 'Soát vé'] : null,
+            $dashboardUser->can('manage-bookings') ? ['route' => 'admin.bookings.index', 'icon' => 'bi-ticket-perforated', 'label' => 'Đơn đặt vé'] : null,
+            $dashboardUser->can('manage-cinema') ? ['route' => 'admin.showtimes.index', 'icon' => 'bi-calendar2-week', 'label' => 'Lịch chiếu'] : null,
+            $dashboardUser->can('manage-reports') ? ['route' => 'admin.reports.index', 'icon' => 'bi-bar-chart-line', 'label' => 'Báo cáo doanh thu'] : null,
+        ]));
+        $quietDay = (float) $stats['revenue_today'] === 0.0 && (int) $stats['bookings_today'] === 0;
+    @endphp
+
+    @if ($quickActions !== [])
+        {{-- Lối tắt tới các việc làm nhiều nhất trong ngày. --}}
+        <nav class="admin-quick-actions mb-3" aria-label="Lối tắt">
+            @foreach ($quickActions as $action)
+                <a href="{{ route($action['route']) }}" class="admin-quick-action">
+                    <i class="bi {{ $action['icon'] }}" aria-hidden="true"></i>
+                    <span>{{ $action['label'] }}</span>
+                </a>
+            @endforeach
+        </nav>
+    @endif
+
+    @if ($quietDay)
+        <div class="admin-quiet-day mb-3" role="status">
+            <i class="bi bi-moon-stars" aria-hidden="true"></i>
+            <div>
+                <strong>Hôm nay chưa có đơn nào.</strong>
+                <span>Các ô số liệu bên dưới sẽ tự có số khi khách mua vé trên trang web hoặc nhân viên bán tại quầy.@if ((int) $stats['showtimes_today'] === 0) Hôm nay cũng chưa có suất chiếu nào được lên lịch.@endif</span>
+            </div>
+            @can('manage-cinema')
+                @if ((int) $stats['showtimes_today'] === 0)
+                    <a href="{{ route('admin.showtimes.auto') }}" class="btn btn-sm btn-outline-light ms-auto">Tạo lịch chiếu</a>
+                @endif
+            @endcan
+        </div>
+    @endif
+
     <div class="row g-3 mb-3">
         @foreach ([
             ['Thực thu hôm nay', number_format($stats['revenue_today'], 0, ',', '.') . ' đ', 'bi-cash-stack', 'Vé + đồ ăn − giảm giá · đồ ăn '.number_format($stats['food_today'], 0, ',', '.').' đ'],
@@ -70,8 +109,9 @@
             ['Khách hàng', number_format($stats['customers'], 0, ',', '.'), 'bi-people', 'Tài khoản khách hàng'],
             ['Lấp đầy ghế hôm nay', number_format($stats['occupancy'], 1, ',', '.') . '%', 'bi-grid-3x3', 'Ghế đặt/giữ trên sức chứa hoạt động'],
         ] as [$label, $value, $icon, $note])
+            @php($isZero = preg_match('/^0(,0)?( đ|%)?$/u', $value) === 1)
             <div class="col-6 col-xl-3">
-                <article class="admin-stat-card">
+                <article class="admin-stat-card{{ $isZero ? ' is-zero' : '' }}">
                     <div class="admin-stat-top">
                         <span>{{ $label }}</span>
                         <span class="admin-stat-icon"><i class="bi {{ $icon }}" aria-hidden="true"></i></span>

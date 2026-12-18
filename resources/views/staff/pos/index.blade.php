@@ -35,20 +35,26 @@
                     <label class="form-label" for="pos-date">Ngày chiếu</label>
                     <input type="date" class="form-control" name="date" id="pos-date" value="{{ $date }}" min="{{ now()->toDateString() }}" required onchange="this.form.requestSubmit()">
                 </div>
-                <div class="col-md-5">
-                    <label class="form-label" for="pos-showtime">Suất chiếu đang mở bán</label>
-                    <select class="form-select" name="showtime_id" id="pos-showtime" onchange="if (this.value) this.form.requestSubmit()">
-                        <option value="">Chọn suất chiếu để tải sơ đồ ghế</option>
-                        @foreach ($showtimes as $showtime)
-                            <option value="{{ $showtime->id }}" @selected($selectedShowtime?->id === $showtime->id)>
-                                {{ $showtime->starts_at->format('H:i') }} · {{ $showtime->movie->title }} · {{ $showtime->room->name }}
-                            </option>
-                        @endforeach
-                    </select>
+                <div class="col-md-5 d-flex align-items-end">
+                    <button class="btn btn-outline-light" type="submit"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Tải lại danh sách suất</button>
                 </div>
-                <div class="col-12 text-end">
-                    <button class="btn btn-danger" type="submit">Tải suất chiếu</button>
-                </div>
+                @if ($showtimes->isNotEmpty())
+                    <div class="col-12">
+                        <span class="form-label d-block" id="pos-showtime-label">Chọn suất chiếu đang mở bán</span>
+                        {{-- Ô giờ chiếu to, bấm một lần là tải sơ đồ ghế (dễ dùng trên màn hình cảm ứng). --}}
+                        <div class="pos-showtime-grid" role="group" aria-labelledby="pos-showtime-label">
+                            @foreach ($showtimes as $showtime)
+                                <button type="submit" name="showtime_id" value="{{ $showtime->id }}"
+                                        class="pos-showtime{{ $selectedShowtime?->id === $showtime->id ? ' active' : '' }}"
+                                        @if ($selectedShowtime?->id === $showtime->id) aria-pressed="true" @endif>
+                                    <strong>{{ $showtime->starts_at->format('H:i') }}</strong>
+                                    <span class="pos-showtime-movie">{{ $showtime->movie->title }}</span>
+                                    <small>{{ $showtime->room->name }}</small>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </div>
         </form>
 
@@ -76,34 +82,40 @@
                                 </div>
                                 <span class="small text-secondary" id="pos-seat-refresh" role="status" aria-live="polite">Sơ đồ ghế tự cập nhật</span>
                             </div>
-                            <div class="text-center text-secondary small mb-3">MÀN HÌNH</div>
-                            <div class="row g-2 justify-content-center" id="pos-seat-map">
-                                @foreach ($seatData['seats'] as $seat)
-                                    @php
-                                        $statusLabel = ['available' => 'Còn trống', 'booked' => 'Đã đặt', 'held' => 'Đang được giữ bởi khách hoặc nhân viên khác', 'inactive' => 'Không khả dụng'][$seat['status']];
-                                        $statusClass = ['available' => 'btn-outline-success', 'booked' => 'btn-secondary', 'held' => 'btn-warning', 'inactive' => 'btn-dark'][$seat['status']];
-                                    @endphp
-                                    <div class="col-auto">
-                                        <label class="btn {{ $statusClass }} pos-seat-label {{ $seat['status'] !== 'available' ? 'disabled' : '' }}"
-                                               data-seat-id="{{ $seat['id'] }}"
-                                               data-status="{{ $seat['status'] }}"
-                                               title="{{ $statusLabel }} · {{ \App\Support\Labels::seatType($seat['type']) }}">
-                                            <input type="checkbox"
-                                                   name="seat_ids[]"
-                                                   value="{{ $seat['id'] }}"
-                                                   class="visually-hidden pos-seat"
-                                                   data-price="{{ $seat['price'] ?? 0 }}"
-                                                   data-seat-type="{{ $seat['type'] }}"
-                                                   data-choices='@json($seat['choices'] ?? new \stdClass)'
-                                                   @disabled($seat['status'] !== 'available')
-                                                   @checked(in_array((string) $seat['id'], old('seat_ids', []), true))>
-                                            {{ $seat['code'] }}
-                                        </label>
-                                    </div>
-                                @endforeach
+                            <div class="pos-screen" aria-hidden="true">MÀN HÌNH</div>
+                            <div class="pos-seat-scroll">
+                                <div class="pos-seat-map" id="pos-seat-map">
+                                    @foreach (collect($seatData['seats'])->groupBy('row') as $rowNumber => $rowSeats)
+                                        <div class="pos-seat-row">
+                                            <span class="pos-row-label" aria-hidden="true">{{ chr(64 + (int) $rowNumber) }}</span>
+                                            @foreach ($rowSeats as $seat)
+                                                @php
+                                                    $statusLabel = ['available' => 'Còn trống', 'booked' => 'Đã đặt', 'held' => 'Đang được giữ bởi khách hoặc nhân viên khác', 'inactive' => 'Không khả dụng'][$seat['status']];
+                                                    $statusClass = ['available' => 'btn-outline-success', 'booked' => 'btn-secondary', 'held' => 'btn-warning', 'inactive' => 'btn-dark'][$seat['status']];
+                                                @endphp
+                                                <label class="btn {{ $statusClass }} pos-seat-label pos-seat-{{ $seat['type'] }} {{ $seat['status'] !== 'available' ? 'disabled' : '' }}"
+                                                       data-seat-id="{{ $seat['id'] }}"
+                                                       data-status="{{ $seat['status'] }}"
+                                                       title="{{ $statusLabel }} · {{ \App\Support\Labels::seatType($seat['type']) }}">
+                                                    <input type="checkbox"
+                                                           name="seat_ids[]"
+                                                           value="{{ $seat['id'] }}"
+                                                           class="visually-hidden pos-seat"
+                                                           data-price="{{ $seat['price'] ?? 0 }}"
+                                                           data-seat-type="{{ $seat['type'] }}"
+                                                           data-choices='@json($seat['choices'] ?? new \stdClass)'
+                                                           @disabled($seat['status'] !== 'available')
+                                                           @checked(in_array((string) $seat['id'], old('seat_ids', []), true))>
+                                                    {{ $seat['code'] }}
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    @endforeach
+                                </div>
                             </div>
                             <div class="d-flex flex-wrap gap-3 justify-content-center small text-secondary mt-3">
-                                <span><i class="bi bi-square-fill text-success me-1"></i>Còn trống</span>
+                                <span><i class="bi bi-square text-success me-1"></i>Còn trống</span>
+                                <span><i class="bi bi-square-fill text-success me-1"></i>Đang chọn</span>
                                 <span><i class="bi bi-square-fill text-secondary me-1"></i>Đã đặt</span>
                                 <span><i class="bi bi-square-fill text-warning me-1"></i>Đang giữ</span>
                                 <span><i class="bi bi-square-fill text-dark me-1"></i>Ngừng sử dụng</span>
@@ -129,29 +141,34 @@
                         <section class="cinema-panel p-3 p-lg-4">
                             <h2 class="h5 mb-3">Đồ ăn và combo</h2>
                             @forelse ($products as $product)
-                                <label class="d-flex align-items-center justify-content-between gap-2 border-bottom border-secondary py-2">
+                                <div class="d-flex align-items-center justify-content-between gap-2 border-bottom border-secondary py-2">
                                     <span>
                                         <strong class="d-block">{{ $product->name }}</strong>
                                         <span class="small text-secondary">{{ number_format((float) $product->price, 0, ',', '.') }} đ</span>
                                     </span>
-                                    <input type="number"
-                                           name="items[{{ $product->id }}]"
-                                           class="form-control form-control-sm pos-product-quantity"
-                                           style="width:76px"
-                                           min="0"
-                                           max="20"
-                                           value="{{ old('items.'.$product->id, 0) }}"
-                                           data-price="{{ $product->price }}"
-                                           aria-label="Số lượng {{ $product->name }}">
-                                </label>
+                                    <span class="qty-stepper">
+                                        <button type="button" data-qty-step="-1" aria-label="Bớt một {{ $product->name }}">−</button>
+                                        <input type="number"
+                                               name="items[{{ $product->id }}]"
+                                               class="pos-product-quantity"
+                                               min="0"
+                                               max="20"
+                                               inputmode="numeric"
+                                               value="{{ old('items.'.$product->id, 0) }}"
+                                               data-price="{{ $product->price }}"
+                                               aria-label="Số lượng {{ $product->name }}">
+                                        <button type="button" data-qty-step="1" aria-label="Thêm một {{ $product->name }}">+</button>
+                                    </span>
+                                </div>
                             @empty
                                 <p class="small text-secondary">Chưa có sản phẩm đang kinh doanh.</p>
                             @endforelse
                         </section>
 
-                        <section class="cinema-panel p-3 p-lg-4 mt-4">
+                        <section class="cinema-panel p-3 p-lg-4 mt-4 pos-summary">
                             <h2 class="h5 mb-3">Tổng kết đơn</h2>
                             <div class="d-flex justify-content-between"><span>Số ghế</span><strong id="pos-seat-count">0</strong></div>
+                            <div class="pos-selected-seats" id="pos-selected-seats" aria-live="polite"><span class="text-secondary small">Chưa chọn ghế</span></div>
                             <div class="d-flex justify-content-between mt-2"><span>Tiền vé</span><strong id="pos-ticket-total">0 đ</strong></div>
                             <div class="d-flex justify-content-between mt-2"><span>Tiền đồ ăn</span><strong id="pos-food-total">0 đ</strong></div>
                             @if (! empty($seatData['ticketOffers']))
@@ -174,9 +191,13 @@
                             <hr class="border-secondary">
                             <div class="d-flex justify-content-between fw-bold fs-5"><span>Tổng trước giảm giá</span><strong class="text-warning" id="pos-grand-total">0 đ</strong></div>
                             <p class="small text-secondary mt-3 mb-3">Giá vé được tính theo quy tắc hiện hành. Thu tiền mặt tại quầy; đơn đã thanh toán không thể hủy tại màn hình này.</p>
-                            <button type="submit" class="btn btn-danger w-100" id="pos-submit">
+                            <div class="alert alert-warning py-2 small d-none" id="pos-submit-message" role="alert"></div>
+                            <button type="submit" class="btn btn-danger btn-lg w-100" id="pos-submit">
                                 <i class="bi bi-printer me-2" aria-hidden="true"></i>Xác nhận bán và mở vé in
                             </button>
+                            <p class="pos-shortcuts small text-secondary mt-2 mb-0">
+                                Phím tắt: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> xác nhận bán · <kbd>Esc</kbd> bỏ chọn tất cả ghế
+                            </p>
                         </section>
                     </div>
                 </div>
@@ -232,7 +253,51 @@
                 document.getElementById('pos-grand-total').textContent = numberFormat(ticketTotal + foodTotal);
             }
 
-            seats.forEach((seat) => seat.addEventListener('change', updateTotal));
+            const selectedList = document.getElementById('pos-selected-seats');
+            const submitMessage = document.getElementById('pos-submit-message');
+
+            function renderSelected() {
+                const selected = seats.filter((seat) => seat.checked);
+                selectedList.replaceChildren();
+                if (!selected.length) {
+                    const empty = document.createElement('span');
+                    empty.className = 'text-secondary small';
+                    empty.textContent = 'Chưa chọn ghế';
+                    selectedList.append(empty);
+                    return;
+                }
+                selected.forEach((seat) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'ys-seat-chip';
+                    chip.textContent = seat.closest('.pos-seat-label').textContent.trim();
+                    selectedList.append(chip);
+                });
+                submitMessage.classList.add('d-none');
+            }
+
+            seats.forEach((seat) => seat.addEventListener('change', () => { updateTotal(); renderSelected(); }));
+            renderSelected();
+
+            // Nút cộng / trừ đồ ăn.
+            form.querySelectorAll('[data-qty-step]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const input = button.parentElement.querySelector('input');
+                    input.value = String(Math.min(20, Math.max(0, (Number(input.value) || 0) + Number(button.dataset.qtyStep))));
+                    input.dispatchEvent(new Event('input'));
+                });
+            });
+
+            // Phím tắt cho nhân viên quầy.
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                    event.preventDefault();
+                    form.requestSubmit();
+                } else if (event.key === 'Escape' && !event.target.closest('input, textarea, select')) {
+                    seats.forEach((seat) => { seat.checked = false; });
+                    updateTotal();
+                    renderSelected();
+                }
+            });
             products.forEach((product) => product.addEventListener('input', updateTotal));
             ticketCounts.forEach((input) => input.addEventListener('input', updateTotal));
             updateTotal();
@@ -260,7 +325,10 @@
                         checkbox.dataset.price = item.price || 0;
                         checkbox.dataset.choices = JSON.stringify(item.choices || {});
                         if (item.status !== 'available') {
-                            if (checkbox.checked) lostSeats.push(label.textContent.trim());
+                            if (checkbox.checked) {
+                                lostSeats.push(label.textContent.trim());
+                                checkbox.checked = false;
+                            }
                             checkbox.disabled = true;
                             label.classList.add('disabled');
                         } else {
@@ -269,6 +337,7 @@
                         }
                     });
                     updateTotal();
+                    renderSelected();
                     document.getElementById('pos-seat-refresh').textContent = lostSeats.length
                         ? 'Ghế ' + lostSeats.join(', ') + ' vừa được bán hoặc đang được khách/nhân viên khác giữ. Vui lòng chọn ghế khác.'
                         : 'Sơ đồ ghế cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN') + '.';
@@ -281,7 +350,9 @@
             form.addEventListener('submit', (event) => {
                 if (!seats.some((seat) => seat.checked)) {
                     event.preventDefault();
-                    alert('Vui lòng chọn ít nhất một ghế.');
+                    submitMessage.textContent = 'Vui lòng chọn ít nhất một ghế.';
+                    submitMessage.classList.remove('d-none');
+                    document.getElementById('pos-seat-map').scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             });
         })();
