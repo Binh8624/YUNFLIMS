@@ -1,0 +1,446 @@
+.home-page .cinema-hero {
+    min-height: clamp(350px, 38vw, 460px);
+}
+
+.home-page .cinema-hero .carousel-item .container {
+    padding-top: 3.5rem;
+    padding-bottom: 3.5rem;
+}
+
+.home-page .cinema-hero h1 {
+    max-width: 14ch;
+    font-size: clamp(2.2rem, 4.4vw, 4.2rem);
+}
+
+.home-page .cinema-hero .hero-description {
+    -webkit-line-clamp: 2;
+}
+
+.home-page .hero-actions .btn {
+    padding: .7rem 1.1rem;
+    font-size: .95rem;
+}
+
+.home-now-showing {
+    padding-top: 2rem;
+    padding-bottom: 3.5rem;
+}
+
+.home-hot-section {
+    padding-top: 1rem;
+    padding-bottom: 2.5rem;
+}
+
+.home-hot-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.home-upcoming-section {
+    padding-bottom: 3.5rem;
+}
+
+.home-promotions-section {
+    padding-bottom: 3.5rem;
+}
+
+.home-upcoming-section .home-section-heading,
+.home-promotions-section .home-section-heading {
+    margin-bottom: 1.25rem;
+}
+
+.home-upcoming-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.home-release-date {
+    align-items: flex-start;
+    color: #c5c5ce;
+}
+
+.home-release-date i {
+    flex: 0 0 auto;
+    color: var(--ys-red);
+}
+
+.home-promotion-empty {
+    display: flex;
+    min-height: 132px;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.35rem 1.5rem;
+    background:
+        radial-gradient(ellipse at 86% 20%, rgb(229 9 20 / 15%), transparent 26rem),
+        linear-gradient(110deg, #1b1b22, #15151b);
+    border: 1px solid rgb(255 255 255 / 8%);
+    border-radius: .9rem;
+}
+
+.home-promotion-icon {
+    display: grid;
+    width: 3.25rem;
+    height: 3.25rem;
+    flex: 0 0 auto;
+    place-items: center;
+    color: #fff;
+    background: rgb(229 9 20 / 17%);
+    border: 1px solid rgb(229 9 20 / 35%);
+    border-radius: .85rem;
+    font-size: 1.35rem;
+}
+
+.home-promotion-copy {
+    flex: 1 1 auto;
+}
+
+.home-promotion-copy h3 {
+    margin-bottom: .35rem;
+    font-size: 1.05rem;
+    font-weight: 750;
+}
+
+.home-promotion-copy p {
+    max-width: 62ch;
+    margin-bottom: 0;
+    color: var(--ys-muted);
+    font-size: .9rem;
+}
+
+.home-section-heading,
+.home-section-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.home-section-heading {
+    margin-bottom: 1.5rem;
+}
+
+.home-section-heading .section-title {
+    font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+    text-transform: uppercase;
+}
+
+.home-section-actions {
+    justify-content: flex-end;
+}
+
+.home-search {
+    position: relative;
+    width: min(250px, 34vw);
+}
+
+.home-search .form-control {
+    min-height: 38px;
+    padding-right: 2.4rem;
+    font-size: .85rem;
+}
+
+.home-search .btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    width: 2.4rem;
+    place-items: center;
+    padding: 0;
+    color: var(--ys-muted);
+}
+
+.home-search .btn:hover {
+    color: #fff;
+    transform: none;
+}
+
+.home-movies-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.15rem;
+}
+
+.home-movie-card {
+    min-width: 0;
+    overflow: hidden;
+    background: var(--ys-card);
+    border: 1px solid rgb(255 255 255 / 7%);
+    border-radius: .8rem;
+    transition: border-color .2s ease, transform .2s ease;
+}
+
+.home-movie-card:hover {
+    border-color: rgb(229 9 20 / 48%);
+    transform: translateY(-3px);
+}
+
+.home-movie-poster {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    background: #24242d;
+}
+
+.home-movie-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: filter .2s ease;
+}
+
+.home-movie-card:hover .home-movie-poster img {
+    filter: brightness(.9);
+}
+
+.home-movie-rating {
+    position: absolute;
+    top: .65rem;
+    left: .65rem;
+    padding: .2rem .45rem;
+    color: #fff;
+    background: rgb(16 16 20 / 82%);
+    border: 1px solid rgb(255 255 255 / 20%);
+    border-radius: .35rem;
+    font-size: .72rem;
+    font-weight: 800;
+}
+
+.home-movie-info {
+    display: flex;
+    min-height: 142px;
+    flex-direction: column;
+    padding: .8rem;
+}
+
+.home-movie-title {
+    display: -webkit-box;
+    min-height: 2.7em;
+    margin: 0 0 .45rem;
+    overflow: hidden;
+    font-size: .95rem;
+    font-weight: 750;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.home-movie-title a {
+    color: #f5f5f7;
+    text-decoration: none;
+}
+
+.home-movie-title a:hover {
+    color: #ff626a;
+}
+
+.home-movie-meta {
+    display: flex;
+    min-height: 1.25rem;
+    flex-wrap: wrap;
+    gap: .25rem .55rem;
+    margin-bottom: .75rem;
+    color: var(--ys-muted);
+    font-size: .75rem;
+}
+
+.home-movie-score {
+    color: var(--ys-gold);
+}
+
+.home-movie-actions {
+    display: flex;
+    gap: .45rem;
+    margin-top: auto;
+}
+
+.home-movie-actions .btn {
+    flex: 1 1 0;
+    padding: .42rem .4rem;
+    font-size: .76rem;
+}
+
+.home-empty-state {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: 1rem 1.2rem;
+    color: var(--ys-muted);
+}
+
+.home-empty-state i {
+    color: var(--ys-red);
+    font-size: 1.2rem;
+}
+
+.home-empty-state a {
+    margin-left: auto;
+    color: #fff;
+}
+
+@media (max-width: 991.98px) {
+    .home-movies-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: .9rem;
+    }
+
+    .home-upcoming-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .home-hot-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .home-movie-info {
+        padding: .7rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .home-page .cinema-hero {
+        min-height: 390px;
+    }
+
+    .home-page .cinema-hero .carousel-item .container {
+        padding-top: 3.5rem;
+        padding-bottom: 3.5rem;
+    }
+
+    .home-movies-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .home-upcoming-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .home-hot-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .home-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .home-section-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .home-search {
+        width: min(250px, 62vw);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .schedule-movie {
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: .7rem;
+        padding: .9rem;
+    }
+
+    .schedule-movie > img {
+        width: 64px;
+    }
+
+    .schedule-cinema-heading {
+        align-items: flex-start;
+        padding: .9rem;
+    }
+
+    .schedule-movie-heading {
+        flex-direction: column;
+        gap: .35rem;
+    }
+
+    .schedule-movie-heading > .badge {
+        align-self: flex-start;
+    }
+
+    .schedule-room-heading {
+        flex-wrap: wrap;
+    }
+
+    .schedule-time {
+        min-width: 68px;
+        padding: .35rem .45rem;
+    }
+
+    .schedule-selected-movie {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .home-page .cinema-hero {
+        min-height: 360px;
+    }
+
+    .home-page .cinema-hero .carousel-item .container {
+        padding-top: 2.75rem;
+        padding-bottom: 3rem;
+    }
+
+    .home-page .cinema-hero h1 {
+        font-size: clamp(2rem, 9vw, 2.8rem);
+    }
+
+    .home-page .hero-actions .btn {
+        flex: 0 0 auto;
+        padding: .6rem .8rem;
+        font-size: .82rem;
+    }
+
+    .home-now-showing {
+        padding-top: 1.5rem;
+        padding-bottom: 2.5rem;
+    }
+
+    .home-movies-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .75rem;
+    }
+
+    .home-upcoming-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .home-promotion-empty {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: .9rem;
+        padding: 1rem;
+    }
+
+    .home-promotion-copy {
+        flex-basis: calc(100% - 4.2rem);
+    }
+
+    .home-promotion-empty > .btn {
+        width: 100%;
+    }
+
+    .home-movie-info {
+        min-height: 136px;
+        padding: .65rem;
+    }
+
+    .home-movie-title {
+        font-size: .88rem;
+    }
+
+    .home-movie-meta {
+        gap: .2rem .4rem;
+        font-size: .69rem;
+    }
+
+    .home-movie-actions {
+        gap: .35rem;
+    }
+
+    .home-movie-actions .btn {
+        padding: .4rem .3rem;
+        font-size: .7rem;
+    }
+}
