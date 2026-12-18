@@ -85,16 +85,7 @@
 
             @if ($movie->status === 'coming_soon')
                 @if ($movie->trailer_url)
-                    <a
-                        href="{{ $movie->trailer_url }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="btn btn-red btn-sm"
-                        aria-label="Xem trailer phim {{ $movie->title }}"
-                    >
-                        <i class="bi bi-play-fill" aria-hidden="true"></i>
-                        Trailer
-                    </a>
+                    @include('partials.trailer-button', ['movie' => $movie, 'class' => 'btn btn-red btn-sm'])
                 @else
                     <span class="badge text-bg-secondary align-self-center">
                         Sắp chiếu
@@ -103,10 +94,7 @@
             @else
                 <a href="{{ route('showtimes.index', ['movie_id' => $movie->id]) }}" class="btn btn-red btn-sm movie-book-cta">Đặt vé</a>
                 @if ($movie->trailer_url)
-                    <a href="{{ $movie->trailer_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light btn-sm movie-trailer-icon" aria-label="Xem trailer phim {{ $movie->title }}">
-                        <i class="bi bi-play-fill" aria-hidden="true"></i>
-
-                    </a>
+                    @include('partials.trailer-button', ['movie' => $movie, 'class' => 'btn btn-outline-light btn-sm movie-trailer-icon', 'iconOnly' => true])
                 @endif
             @endif
         </div>

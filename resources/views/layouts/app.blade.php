@@ -13,7 +13,7 @@
     @stack('styles')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
+<body class="{{ View::hasSection('hide_bottom_nav') ? '' : 'has-bottom-nav' }}">
 
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
     <div class="container">
@@ -142,6 +142,45 @@
         </p>
     </div>
 </footer>
+
+@unless (View::hasSection('hide_bottom_nav'))
+    {{-- Điện thoại: menu dưới đáy màn hình như ứng dụng, ngón cái bấm tới được. --}}
+    <nav class="bottom-nav d-lg-none" aria-label="Menu nhanh">
+        @php
+            $bottomNavItems = [
+                ['route' => 'home', 'active' => ['home'], 'icon' => 'bi-house', 'activeIcon' => 'bi-house-fill', 'label' => 'Trang chủ'],
+                ['route' => 'movies.index', 'active' => ['movies.*'], 'icon' => 'bi-film', 'activeIcon' => 'bi-film', 'label' => 'Phim'],
+                ['route' => 'showtimes.index', 'active' => ['showtimes.*'], 'icon' => 'bi-calendar2-week', 'activeIcon' => 'bi-calendar2-week-fill', 'label' => 'Lịch chiếu'],
+                ['route' => 'bookings.history', 'active' => ['bookings.history', 'bookings.show'], 'icon' => 'bi-ticket-perforated', 'activeIcon' => 'bi-ticket-perforated-fill', 'label' => 'Vé của tôi'],
+                auth()->check()
+                    ? ['route' => 'profile', 'active' => ['profile', 'membership.*', 'favorites.*', 'payments.*'], 'icon' => 'bi-person-circle', 'activeIcon' => 'bi-person-circle', 'label' => 'Tài khoản']
+                    : ['route' => 'login', 'active' => ['login', 'register'], 'icon' => 'bi-box-arrow-in-right', 'activeIcon' => 'bi-box-arrow-in-right', 'label' => 'Đăng nhập'],
+            ];
+        @endphp
+        @foreach ($bottomNavItems as $item)
+            @php($isActive = request()->routeIs(...$item['active']))
+            <a href="{{ route($item['route']) }}" class="bottom-nav-item{{ $isActive ? ' active' : '' }}" @if ($isActive) aria-current="page" @endif>
+                <i class="bi {{ $isActive ? $item['activeIcon'] : $item['icon'] }}" aria-hidden="true"></i>
+                <span>{{ $item['label'] }}</span>
+            </a>
+        @endforeach
+    </nav>
+@endunless
+
+{{-- Khung nổi xem đoạn giới thiệu phim (dùng chung cho mọi nút "Xem giới thiệu"). --}}
+<div class="modal fade trailer-modal" id="trailerModal" tabindex="-1" aria-labelledby="trailerModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h6" id="trailerModalTitle">Đoạn giới thiệu phim</h2>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="ratio ratio-16x9">
+                <iframe data-trailer-frame title="Đoạn giới thiệu phim" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+</div>
 
 @stack('scripts')
 

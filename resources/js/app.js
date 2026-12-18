@@ -1,5 +1,9 @@
-import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import * as bootstrap from 'bootstrap';
 import './bootstrap';
+
+// Bản đóng gói qua Vite không tự gắn "bootstrap" vào window như bản tải từ CDN,
+// nên trước đây window.bootstrap không có và ảnh lớn trang chủ không tự chuyển. Gắn lại ở đây.
+window.bootstrap = bootstrap;
 
 const adminSidebarToggle = document.querySelectorAll('[data-admin-sidebar-toggle]');
 const adminSidebar = document.getElementById('adminProSidebar');
@@ -298,4 +302,70 @@ document.querySelectorAll('[data-quick-booking]').forEach((form) => {
             movie.focus();
         }
     });
+});
+
+// Đoạn giới thiệu phim: mở trong khung nổi thay vì rời trang. Đóng khung là dừng video.
+(() => {
+    const modalElement = document.getElementById('trailerModal');
+    if (!modalElement || !window.bootstrap?.Modal) return;
+    const frame = modalElement.querySelector('[data-trailer-frame]');
+    const title = modalElement.querySelector('.modal-title');
+    const modal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-trailer-src]');
+        if (!trigger) return;
+        event.preventDefault();
+        title.textContent = trigger.dataset.trailerTitle
+            ? `Giới thiệu phim ${trigger.dataset.trailerTitle}`
+            : 'Đoạn giới thiệu phim';
+        frame.src = trigger.dataset.trailerSrc;
+        modal.show();
+    });
+
+    modalElement.addEventListener('hidden.bs.modal', () => {
+        frame.removeAttribute('src');
+    });
+})();
+
+// Nút lọc thể loại trên trang chủ: ẩn/hiện thẻ phim ngay, không tải lại trang.
+document.querySelectorAll('[data-genre-filter]').forEach((group) => {
+    const grid = document.querySelector(group.dataset.genreFilter);
+    const emptyMessage = grid?.parentElement.querySelector('[data-genre-empty]');
+    if (!grid) return;
+
+    group.addEventListener('click', (event) => {
+        const chip = event.target.closest('[data-genre]');
+        if (!chip) return;
+        const genre = chip.dataset.genre;
+        let visible = 0;
+
+        group.querySelectorAll('[data-genre]').forEach((button) => {
+            const isActive = button === chip;
+            button.classList.toggle('active', isActive);
+            button.setAttribute('aria-pressed', String(isActive));
+        });
+        grid.querySelectorAll(':scope > [data-genres]').forEach((card) => {
+            const show = genre === '' || card.dataset.genres.split('|').includes(genre);
+            card.hidden = !show;
+            if (show) visible += 1;
+        });
+        emptyMessage?.classList.toggle('d-none', visible > 0);
+    });
+});
+
+// Ảnh phim: hiện khung chờ lấp lánh cho tới khi ảnh tải xong (ảnh lỗi thì giữ nền tối).
+document.querySelectorAll('img.movie-poster, .hero-poster img, .ys-showtime-poster, .e-ticket-poster').forEach((image) => {
+    if (image.complete && image.naturalWidth > 0) return;
+    image.classList.add('is-loading');
+    const done = () => image.classList.remove('is-loading');
+    image.addEventListener('load', done, { once: true });
+    image.addEventListener('error', done, { once: true });
+});
+
+// Dải ngày lịch chiếu: cuộn sẵn tới ngày đang chọn (điện thoại không thấy hết 7 ngày).
+document.querySelectorAll('.date-strip').forEach((strip) => {
+    const active = strip.querySelector('.active');
+    if (!active) return;
+    strip.scrollLeft += active.getBoundingClientRect().left - strip.getBoundingClientRect().left - 8;
 });

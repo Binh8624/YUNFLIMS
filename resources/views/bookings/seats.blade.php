@@ -2,6 +2,8 @@
 
 @section('title', 'Chọn ghế - YUNFLIMS')
 
+@section('hide_bottom_nav', '1')
+
 @section('content')
 <div class="container py-4 py-md-5 seat-page">
     <x-booking.steps :current="2" />

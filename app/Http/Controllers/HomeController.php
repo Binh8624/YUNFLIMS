@@ -212,6 +212,46 @@ class HomeController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        // Lịch chiếu 7 ngày tới của phim này, chia theo ngày rồi theo rạp, để khách chọn giờ ngay trên trang phim.
+        $upcomingShowtimes = $movie->status === 'now_showing' || $movie->status === 'coming_soon'
+            ? CustomerSchedule::query(['movie_id' => $movie->getKey()])
+                ->where('starts_at', '<', now()->addDays(6)->endOfDay())
+                ->with([
+                    'room.cinema',
+                    'room' => fn ($room) => $room->withCount([
+                        'seats as active_seats_count' => fn ($seats) => $seats->where('is_active', true),
+                    ]),
+                    'format',
+                ])
+                ->withCount([
+                    'bookingSeats as unavailable_seats_count' => fn ($bookingSeats) => $bookingSeats
+                        ->whereNull('released_at')
+                        ->whereHas('booking', fn ($booking) => $booking->occupyingSeats()),
+                ])
+                ->orderBy('starts_at')
+                ->get()
+            : collect();
+        $showtimesByDate = $upcomingShowtimes->groupBy(fn ($showtime) => $showtime->starts_at->toDateString());
+        $scheduleDays = collect(range(0, 6))->map(function (int $offset) use ($showtimesByDate) {
+            $day = now()->startOfDay()->addDays($offset)->locale('vi');
+            $showtimes = $showtimesByDate->get($day->toDateString(), collect());
+
+            return [
+                'date' => $day,
+                'key' => $day->toDateString(),
+                'label' => match ($offset) {
+                    0 => 'Hôm nay',
+                    1 => 'Ngày mai',
+                    default => \Illuminate\Support\Str::ucfirst($day->isoFormat('dddd')),
+                },
+                'cinemas' => $showtimes->groupBy(fn ($showtime) => $showtime->room->cinema_id),
+                'count' => $showtimes->count(),
+            ];
+        });
+        $firstScheduleDay = $date && $scheduleDays->firstWhere('key', $date)
+            ? $date
+            : ($scheduleDays->firstWhere(fn ($day) => $day['count'] > 0)['key'] ?? $scheduleDays->first()['key']);
+
         // Thể loại dùng để tìm phim liên quan.
         $relatedGenre = $movie->genre_labels[0] ?? null;
 
@@ -259,7 +299,9 @@ class HomeController extends Controller
             'date',
             'reviews',
             'canReview',
-            'ratingBreakdown'
+            'ratingBreakdown',
+            'scheduleDays',
+            'firstScheduleDay'
         ));
     }
 }

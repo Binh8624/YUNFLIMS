@@ -76,9 +76,7 @@
                                             </a>
                                         @endif
                                         @if ($movie->trailer_url)
-                                            <a href="{{ $movie->trailer_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">
-                                                <i class="bi bi-play-fill me-1" aria-hidden="true"></i>Xem trailer
-                                            </a>
+                                            @include('partials.trailer-button', ['movie' => $movie, 'class' => 'btn btn-outline-light'])
                                         @endif
                                     </div>
                                 </div>
@@ -179,11 +177,22 @@
                 <a href="{{ route('movies.index') }}">Xem các phim</a>
             </div>
         @else
-            <div class="home-movies-grid">
+            @php($nowShowingGenres = $nowShowing->flatMap(fn ($movie) => $movie->genre_labels)->unique()->sort(fn ($a, $b) => strcoll($a, $b))->values())
+            @if ($nowShowingGenres->count() > 1)
+                {{-- Lọc nhanh theo thể loại ngay tại chỗ, không tải lại trang. --}}
+                <div class="genre-chips mb-3" role="group" aria-label="Lọc phim đang chiếu theo thể loại" data-genre-filter="#now-showing-grid">
+                    <button type="button" class="genre-chip active" data-genre="" aria-pressed="true">Tất cả</button>
+                    @foreach ($nowShowingGenres as $genre)
+                        <button type="button" class="genre-chip" data-genre="{{ $genre }}" aria-pressed="false">{{ $genre }}</button>
+                    @endforeach
+                </div>
+            @endif
+            <div class="home-movies-grid" id="now-showing-grid">
                 @foreach ($nowShowing as $movie)
-                    <div>@include('partials.movie-card', ['movie' => $movie])</div>
+                    <div data-genres="{{ implode('|', $movie->genre_labels) }}">@include('partials.movie-card', ['movie' => $movie])</div>
                 @endforeach
             </div>
+            <p class="text-secondary small mt-3 d-none" data-genre-empty>Chưa có phim đang chiếu thuộc thể loại này. <a href="{{ route('movies.index') }}">Xem tất cả phim</a></p>
         @endif
     </section>
 

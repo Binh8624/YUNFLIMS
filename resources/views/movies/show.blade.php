@@ -149,11 +149,8 @@
 
             <div class="d-flex flex-wrap gap-3 mb-4">
                 @if ($movie->status === 'now_showing')
-                    <a
-                        href="{{ route('showtimes.index', array_filter(['movie_id' => $movie->id, 'date' => $date])) }}"
-                        class="btn btn-red btn-lg"
-                    >
-                        Mua vé
+                    <a href="#schedule" class="btn btn-red btn-lg">
+                        <i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>Mua vé
                     </a>
                 @else
                     <span class="btn btn-outline-secondary btn-lg disabled">
@@ -162,15 +159,7 @@
                 @endif
 
                 @if ($movie->trailer_url)
-                    <a
-                        href="{{ $movie->trailer_url }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="btn btn-outline-light btn-lg"
-                    >
-                        <i class="bi bi-play-circle"></i>
-                        Xem trailer
-                    </a>
+                    @include('partials.trailer-button', ['movie' => $movie, 'class' => 'btn btn-outline-light btn-lg'])
                 @endif
 
                 @auth
@@ -195,26 +184,7 @@
                 </button>
             </div>
 
-            <div class="card bg-dark border-secondary mb-4 cinema-panel" id="schedule">
-                <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-                    <div>
-                        <h2 class="h4 mb-1">Lịch chiếu tổng hợp</h2>
-                        <p class="text-secondary mb-0">
-                            Xem các suất chiếu thực tế của phim này và những phim khác theo ngày, thành phố, rạp và định dạng.
-                        </p>
-                    </div>
-
-                    @if ($movie->status === 'now_showing')
-                        <a
-                            href="{{ route('showtimes.index', array_filter(['movie_id' => $movie->id, 'date' => $date])) }}"
-                            class="btn btn-red flex-shrink-0"
-                        >
-                            <i class="bi bi-calendar2-week me-2"></i>
-                            Chọn suất chiếu
-                        </a>
-                    @endif
-                </div>
-            </div>
+            @include('movies.partials.schedule')
 
             {{-- ĐÁNH GIÁ PHIM --}}
             <div class="card bg-dark border-secondary cinema-panel" id="movie-reviews">

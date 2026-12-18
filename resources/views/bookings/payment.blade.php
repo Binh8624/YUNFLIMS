@@ -2,6 +2,8 @@
 
 @section('title', 'Thanh toán - YUNFLIMS')
 
+@section('hide_bottom_nav', '1')
+
 @section('content')
 @php
     $concessionQuantities = $concessionOrder
