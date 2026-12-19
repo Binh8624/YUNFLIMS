@@ -12,9 +12,11 @@
             <div class="col-md-6"><label class="form-label">Định dạng</label><select name="format_id" class="form-select" required><option value="">Chọn định dạng</option>@foreach ($formats as $format)<option value="{{ $format->id }}" @selected(old('format_id') == $format->id)>{{ $format->name }}</option>@endforeach</select></div>
             <div class="col-md-3"><label class="form-label">Ngày chiếu</label><input type="date" name="starts_on" min="{{ now()->toDateString() }}" value="{{ old('starts_on', now()->toDateString()) }}" class="form-control" required></div>
             <div class="col-md-3" id="ends-on-field"><label class="form-label">Ngày kết thúc</label><input type="date" name="ends_on" min="{{ now()->toDateString() }}" value="{{ old('ends_on', now()->toDateString()) }}" class="form-control"></div>
-            <div class="col-md-4"><label class="form-label">Giá ghế thường (VNĐ)</label><input type="number" name="price" value="{{ old('price', 80000) }}" min="0" max="99999999.99" step="1000" class="form-control" required></div>
-            <div class="col-md-4"><label class="form-label">Giá ghế VIP (VNĐ)</label><input type="number" name="vip_price" value="{{ old('vip_price', 100000) }}" min="0" max="99999999.99" step="1000" class="form-control" required></div>
-            <div class="col-md-4"><label class="form-label">Giá ghế đôi (VNĐ)</label><input type="number" name="couple_price" value="{{ old('couple_price', 160000) }}" min="0" max="99999999.99" step="1000" class="form-control" required></div>
+            <div class="col-md-6 d-flex align-items-end">
+                <div class="small text-secondary pb-2">
+                    <i class="bi bi-tag"></i> Giá vé tự tính theo <a href="{{ route('admin.pricing.index') }}" class="link-light">Quy tắc giá vé</a> (ngày thường, cuối tuần, ngày lễ). Giá dự kiến hiện trong phần xem trước.
+                </div>
+            </div>
             <div class="col-12">
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="daily_fill" id="daily-fill" value="1" @checked(old('daily_fill'))>
@@ -39,11 +41,11 @@
                         Tự động chọn một phòng tương thích còn trống cho mỗi ngày và khung giờ
                     </label>
                 </div>
-                <small class="text-secondary">Ở chế độ hàng loạt, hệ thống phân bổ lần lượt theo thứ tự phòng, kiểm tra lịch hiện có và giữ khoảng nghỉ tối thiểu 15 phút.</small>
+                <small class="text-secondary">Hệ thống xếp lần lượt theo thứ tự phòng, kiểm tra lịch hiện có và giữ khoảng nghỉ tối thiểu 15 phút. Tích chọn phòng bên dưới để chỉ xếp trong các phòng đó; không tích phòng nào thì xếp trong tất cả phòng phù hợp.</small>
             </div>
-            <div class="col-12" id="manual-room-selection" @if (old('auto_allocate')) hidden @endif>
+            <div class="col-12" id="manual-room-selection">
                 <fieldset>
-                    <legend class="form-label">Phòng tương thích</legend>
+                    <legend class="form-label" id="room-legend">Phòng tương thích</legend>
                     <div class="row g-2">
                         @foreach ($rooms as $room)
                             <div class="col-sm-6 col-xl-4">
@@ -106,15 +108,16 @@
                 @endif
                 @unless ($result) Bỏ qua {{ count($schedulePlan['skipped']) }} suất; xem nguyên nhân trong bảng. Khi bấm lưu, hệ thống kiểm tra lại một lần nữa để tránh trùng suất. @endunless
             </p>
-            <div class="table-responsive mb-3"><table class="table table-dark table-sm"><thead><tr><th>Rạp / phòng</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th></tr></thead><tbody>
-                @foreach ($schedulePlan['accepted'] as $slot)<tr><td>{{ $slot['cinema_name'] }} / {{ $slot['room_name'] }}</td><td>{{ $slot['starts_at'] }}</td><td>{{ $slot['ends_at'] }}</td><td class="text-success">{{ $result ? 'Đã tạo' : 'Có thể tạo' }}</td></tr>@endforeach
-                @foreach ($schedulePlan['skipped'] as $slot)<tr><td>{{ $slot['cinema_name'] }} / {{ $slot['room_name'] }}</td><td>{{ $slot['starts_at'] }}</td><td>{{ $slot['ends_at'] }}</td><td class="text-warning">{{ $slot['skip_reason'] ?? 'Bỏ qua do trùng lịch hoặc chưa đủ thời gian nghỉ.' }}</td></tr>@endforeach
+            <div class="table-responsive mb-3"><table class="table table-dark table-sm"><thead><tr><th>Rạp / phòng</th><th>Bắt đầu</th><th>Kết thúc</th><th>Loại ngày</th><th>Giá dự kiến (thường / VIP / đôi)</th><th>Trạng thái</th></tr></thead><tbody>
+                @foreach ($schedulePlan['accepted'] as $slot)<tr><td>{{ $slot['cinema_name'] }} / {{ $slot['room_name'] }}</td><td>{{ $slot['starts_at'] }}</td><td>{{ $slot['ends_at'] }}</td><td>{{ $slot['day_label'] ?? '' }}</td><td>@isset($slot['prices']){{ number_format($slot['prices']['standard'], 0, ',', '.') }}đ / {{ number_format($slot['prices']['vip'], 0, ',', '.') }}đ / {{ number_format($slot['prices']['couple'], 0, ',', '.') }}đ@endisset</td><td class="text-success">{{ $result ? 'Đã tạo' : 'Có thể tạo' }}</td></tr>@endforeach
+                @foreach ($schedulePlan['skipped'] as $slot)<tr><td>{{ $slot['cinema_name'] }} / {{ $slot['room_name'] }}</td><td>{{ $slot['starts_at'] }}</td><td>{{ $slot['ends_at'] }}</td><td></td><td></td><td class="text-warning">{{ $slot['skip_reason'] ?? 'Bỏ qua do trùng lịch hoặc chưa đủ thời gian nghỉ.' }}</td></tr>@endforeach
             </tbody></table></div>
             @unless ($result)
                 <form method="POST" action="{{ route('admin.showtimes.auto.store') }}">@csrf
-                    @foreach (['movie_id', 'format_id', 'starts_on', 'ends_on', 'price', 'vip_price', 'couple_price', 'daily_start_time', 'break_minutes'] as $field)<input type="hidden" name="{{ $field }}" value="{{ old($field) }}">@endforeach
+                    @foreach (['movie_id', 'format_id', 'starts_on', 'ends_on', 'daily_start_time', 'break_minutes'] as $field)<input type="hidden" name="{{ $field }}" value="{{ old($field) }}">@endforeach
                     @if (old('daily_fill'))<input type="hidden" name="daily_fill" value="1">@endif
-                    @if (old('auto_allocate'))<input type="hidden" name="auto_allocate" value="1">@else @foreach (old('room_ids', []) as $roomId)<input type="hidden" name="room_ids[]" value="{{ $roomId }}">@endforeach @endif
+                    @if (old('auto_allocate'))<input type="hidden" name="auto_allocate" value="1">@endif
+                    @foreach (old('room_ids', []) as $roomId)<input type="hidden" name="room_ids[]" value="{{ $roomId }}">@endforeach
                     @foreach (old('times', []) as $time)<input type="hidden" name="times[]" value="{{ $time }}">@endforeach
                     <button class="btn btn-red" {{ $schedulePlan['count'] === 0 ? 'disabled' : '' }}>Tạo {{ $schedulePlan['count'] }} suất chiếu</button>
                 </form>
@@ -146,11 +149,13 @@
             const compatible = formatId !== '' && choice.dataset.formatId === formatId;
             choice.hidden = !compatible;
             const input = choice.querySelector('input');
-            input.disabled = autoAllocate.checked || !compatible;
+            input.disabled = !compatible;
             if (!compatible) input.checked = false;
         });
         autoAllocate.disabled = isDailyFill;
-        manualRoomSelection.hidden = autoAllocate.checked;
+        document.querySelector('#room-legend').textContent = autoAllocate.checked
+            ? 'Chỉ xếp vào các phòng này (không tích phòng nào = tất cả phòng phù hợp)'
+            : 'Phòng tương thích';
         dailyFields.forEach((field) => field.hidden = !isDailyFill);
         bulkTimeSelection.hidden = isDailyFill;
         endsOnField.hidden = isDailyFill;

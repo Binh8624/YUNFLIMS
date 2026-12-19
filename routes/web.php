@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\ScheduleGeneratorController;
 use App\Http\Controllers\Admin\SeatController;
+use App\Http\Controllers\Admin\RoomShowtimeCancellationController;
 use App\Http\Controllers\Admin\ShowtimeController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
@@ -352,6 +353,11 @@ Route::prefix('admin')
             // Rạp chỉ được sửa; tạo / xóa rạp không có trong hệ thống.
             Route::resource('cinemas', CinemaController::class)->only(['index', 'edit', 'update']);
             Route::resource('rooms', RoomController::class)->except(['show']);
+            Route::get('/rooms/{room}/cancel-showtimes', [RoomShowtimeCancellationController::class, 'create'])
+                ->name('rooms.cancel-showtimes');
+            Route::post('/rooms/{room}/cancel-showtimes', [RoomShowtimeCancellationController::class, 'store'])
+                ->middleware('throttle:10,1,admin.rooms.cancel-showtimes')
+                ->name('rooms.cancel-showtimes.store');
 
             Route::prefix('/rooms/{room}/seats')->name('rooms.seats.')->group(function () {
                 Route::get('/', [SeatController::class, 'index'])->name('index');
@@ -361,6 +367,7 @@ Route::prefix('admin')
                 Route::post('/columns', [SeatController::class, 'storeColumn'])->name('columns.store');
                 Route::delete('/columns/{seatNumber}', [SeatController::class, 'destroyColumn'])->name('columns.destroy');
                 Route::put('/{seat}', [SeatController::class, 'update'])->name('update');
+                Route::patch('/{seat}/active', [SeatController::class, 'toggleActive'])->name('toggle');
                 Route::delete('/{seat}', [SeatController::class, 'destroy'])->name('destroy');
             });
         });
@@ -397,6 +404,8 @@ Route::prefix('admin')
             Route::post('/pricing', [PricingRuleController::class, 'store'])->name('pricing.store');
             Route::post('/pricing/base-prices', [PricingRuleController::class, 'updateBasePrices'])
                 ->name('pricing.base-prices');
+            Route::post('/pricing/surcharges', [PricingRuleController::class, 'updateSurcharges'])
+                ->name('pricing.surcharges');
             Route::post('/pricing/ticket-types', [PricingRuleController::class, 'updateTicketTypes'])
                 ->name('pricing.ticket-types');
             Route::post('/pricing/holidays', [PricingRuleController::class, 'storeHoliday'])

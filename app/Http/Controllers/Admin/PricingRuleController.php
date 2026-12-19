@@ -20,6 +20,7 @@ class PricingRuleController extends Controller
         Gate::authorize('manage-pricing');
 
         $rules = PricingRule::with('format')
+            ->whereNull('preset')
             ->orderByDesc('priority')
             ->orderBy('name')
             ->paginate(15);
@@ -30,8 +31,15 @@ class PricingRuleController extends Controller
         $basePrices = PricingBasePrice::query()->get()->keyBy('seat_type');
         $ticketTypePrices = \App\Models\TicketTypePrice::query()->get()->keyBy('ticket_type');
 
+        $surcharges = PricingRule::whereIn('preset', [PricingRule::PRESET_WEEKEND, PricingRule::PRESET_HOLIDAY])
+            ->get()
+            ->keyBy('preset');
+        $upcomingHolidays = $this->upcomingHolidays($holidays);
+
         return view('admin.pricing.index', compact(
             'rules',
+            'surcharges',
+            'upcomingHolidays',
             'formats',
             'holidays',
             'basePrices',
@@ -93,6 +101,84 @@ class PricingRuleController extends Controller
         });
 
         return back()->with('success', 'Đã cập nhật giá cơ bản cho từng hạng ghế.');
+    }
+
+    /**
+     * Phụ thu cuối tuần (Thứ Bảy, Chủ Nhật) và phụ thu ngày lễ. Lưu thành hai quy tắc giá dựng sẵn;
+     * máy tự nhận ra ngày nào là cuối tuần / ngày lễ khi tính giá vé. Ngày lễ rơi vào cuối tuần chỉ
+     * tính phụ thu ngày lễ (hai quy tắc không cộng dồn).
+     */
+    public function updateSurcharges(Request $request)
+    {
+        Gate::authorize('manage-pricing');
+
+        $data = $request->validate([
+            'surcharges.weekend.is_active' => ['nullable', 'boolean'],
+            'surcharges.weekend.adjustment_type' => ['required', 'in:increase_fixed,increase_percent'],
+            'surcharges.weekend.amount' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'surcharges.holiday.is_active' => ['nullable', 'boolean'],
+            'surcharges.holiday.adjustment_type' => ['required', 'in:increase_fixed,increase_percent'],
+            'surcharges.holiday.amount' => ['required', 'numeric', 'min:0', 'max:1000000'],
+        ], [
+            'surcharges.*.amount.required' => 'Vui lòng nhập mức phụ thu.',
+            'surcharges.*.amount.max' => 'Mức phụ thu quá lớn.',
+        ], [
+            'surcharges.weekend.amount' => 'phụ thu cuối tuần',
+            'surcharges.holiday.amount' => 'phụ thu ngày lễ',
+        ])['surcharges'];
+
+        foreach (['weekend' => 'cuối tuần', 'holiday' => 'ngày lễ'] as $preset => $label) {
+            if ($data[$preset]['adjustment_type'] === 'increase_percent' && (float) $data[$preset]['amount'] > 100) {
+                throw ValidationException::withMessages([
+                    "surcharges.$preset.amount" => "Phụ thu $label theo phần trăm phải từ 0 đến 100.",
+                ]);
+            }
+        }
+
+        DB::transaction(function () use ($data) {
+            foreach ([
+                PricingRule::PRESET_WEEKEND => ['name' => 'Phụ thu cuối tuần (Thứ Bảy, Chủ Nhật)', 'day_type' => 'weekend'],
+                PricingRule::PRESET_HOLIDAY => ['name' => 'Phụ thu ngày lễ', 'day_type' => 'holiday'],
+            ] as $preset => $meta) {
+                PricingRule::query()->updateOrCreate(['preset' => $preset], [
+                    ...$meta,
+                    'seat_type' => null,
+                    'format_id' => null,
+                    'time_start' => null,
+                    'time_end' => null,
+                    'is_special' => null,
+                    'valid_from' => null,
+                    'valid_until' => null,
+                    'priority' => 0,
+                    'amount_type' => 'surcharge',
+                    'adjustment_type' => $data[$preset]['adjustment_type'],
+                    'amount' => $data[$preset]['amount'],
+                    'is_active' => (bool) ($data[$preset]['is_active'] ?? false),
+                ]);
+            }
+        });
+
+        return back()->with('success', 'Đã lưu phụ thu cuối tuần và ngày lễ. Áp dụng cho vé bán từ bây giờ.');
+    }
+
+    /**
+     * Ngày lễ trong 60 ngày tới (lịch lễ tự đồng bộ + ngày rạp tự thêm), để admin biết hôm nào sẽ tăng giá.
+     *
+     * @return \Illuminate\Support\Collection<int, array{date: \Carbon\CarbonImmutable, name: string}>
+     */
+    private function upcomingHolidays($manualHolidays): \Illuminate\Support\Collection
+    {
+        $calendar = app(\App\Services\PricingHolidayCalendar::class);
+        $today = \Carbon\CarbonImmutable::now(config('app.timezone'))->startOfDay();
+        $until = $today->addDays(60);
+        $names = $manualHolidays->mapWithKeys(fn ($holiday) => [$holiday->holiday_date->toDateString() => $holiday->name]);
+
+        return collect(array_unique([...$calendar->datesForYear($today->year), ...$calendar->datesForYear($until->year)]))
+            ->map(fn (string $date) => \Carbon\CarbonImmutable::parse($date, config('app.timezone')))
+            ->filter(fn ($date) => $date->betweenIncluded($today, $until))
+            ->sort()
+            ->values()
+            ->map(fn ($date) => ['date' => $date, 'name' => $names[$date->toDateString()] ?? 'Ngày lễ']);
     }
 
     /** Giá vé theo đối tượng: HSSV/U22 và trẻ em. */
