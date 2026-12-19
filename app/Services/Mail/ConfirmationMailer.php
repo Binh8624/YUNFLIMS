@@ -50,6 +50,21 @@ class ConfirmationMailer
         ], $recipient, 'Nhắc lịch xem phim: '.$booking->showtime->movie->title.' lúc '.$booking->showtime->starts_at->format('H:i d/m'), EmailLog::TRIGGER_AUTO, null);
     }
 
+    /** Email báo suất chiếu bị hủy và đơn đã được hoàn tiền: mỗi đơn chỉ một lần. */
+    public function queueShowtimeCancelled(Booking $booking): ?EmailLog
+    {
+        $booking->loadMissing(['user', 'showtime.movie']);
+        $recipient = $booking->user?->email;
+        if (! $recipient || $booking->payment_status !== 'refunded') {
+            return null;
+        }
+
+        return $this->queue([
+            'type' => EmailLog::TYPE_SHOWTIME_CANCELLED,
+            'booking_id' => $booking->id,
+        ], $recipient, 'Suất chiếu bị hủy: '.$booking->showtime->movie->title.' lúc '.$booking->showtime->starts_at->format('H:i d/m'), EmailLog::TRIGGER_AUTO, null);
+    }
+
     public function queueConcessionConfirmation(ConcessionOrder $order, string $trigger = EmailLog::TRIGGER_AUTO, ?User $requester = null): ?EmailLog
     {
         $order->loadMissing('user');

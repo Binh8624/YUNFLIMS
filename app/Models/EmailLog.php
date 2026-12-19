@@ -10,6 +10,7 @@ class EmailLog extends Model
     public const TYPE_BOOKING_CONFIRMATION = 'booking_confirmation';
     public const TYPE_CONCESSION_CONFIRMATION = 'concession_confirmation';
     public const TYPE_SHOWTIME_REMINDER = 'showtime_reminder';
+    public const TYPE_SHOWTIME_CANCELLED = 'showtime_cancelled';
 
     public const TRIGGER_AUTO = 'auto';
     public const TRIGGER_RESEND = 'resend';
@@ -60,6 +61,7 @@ class EmailLog extends Model
     {
         return match (true) {
             $this->type === self::TYPE_SHOWTIME_REMINDER => 'Nhắc giờ chiếu',
+            $this->type === self::TYPE_SHOWTIME_CANCELLED => 'Báo hủy suất chiếu',
             $this->trigger === self::TRIGGER_RESEND => 'Gửi lại',
             default => 'Tự động',
         };

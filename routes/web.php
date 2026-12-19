@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\ScheduleGeneratorController;
 use App\Http\Controllers\Admin\SeatController;
+use App\Http\Controllers\Admin\RoomShowtimeCancellationController;
 use App\Http\Controllers\Admin\ShowtimeController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
@@ -352,6 +353,11 @@ Route::prefix('admin')
             // Rạp chỉ được sửa; tạo / xóa rạp không có trong hệ thống.
             Route::resource('cinemas', CinemaController::class)->only(['index', 'edit', 'update']);
             Route::resource('rooms', RoomController::class)->except(['show']);
+            Route::get('/rooms/{room}/cancel-showtimes', [RoomShowtimeCancellationController::class, 'create'])
+                ->name('rooms.cancel-showtimes');
+            Route::post('/rooms/{room}/cancel-showtimes', [RoomShowtimeCancellationController::class, 'store'])
+                ->middleware('throttle:10,1,admin.rooms.cancel-showtimes')
+                ->name('rooms.cancel-showtimes.store');
 
             Route::prefix('/rooms/{room}/seats')->name('rooms.seats.')->group(function () {
                 Route::get('/', [SeatController::class, 'index'])->name('index');
