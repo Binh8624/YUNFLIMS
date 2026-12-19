@@ -251,7 +251,7 @@ class ScanController extends Controller
                     'showtime' => $details['showtime'],
                     'room' => $details['room'],
                     'seats' => [$this->seatLabel($seatTicket)],
-                    'proof' => $this->proofNote(collect([$seatTicket])),
+                    'proof' => $this->notes(collect([$seatTicket])),
                 ];
             }
 
@@ -324,7 +324,7 @@ class ScanController extends Controller
                 'showtime' => $details['showtime'],
                 'room' => $details['room'],
                 'seats' => $bookingSeats->map(fn (BookingSeat $bookingSeat) => $this->seatLabel($bookingSeat))->values(),
-                'proof' => $this->proofNote($bookingSeats),
+                'proof' => $this->notes($bookingSeats),
             ];
         });
     }
@@ -336,6 +336,22 @@ class ScanController extends Controller
         $type = $bookingSeat->ticket_type ?? TicketTypePricing::ADULT;
 
         return $type === TicketTypePricing::ADULT ? $code : $code.' – vé '.TicketTypePricing::label($type);
+    }
+
+    /** Lời nhắc cho nhân viên soát vé: vé ưu đãi cần giấy tờ, ghế đã bị khóa cần đổi chỗ. */
+    private function notes($bookingSeats): ?string
+    {
+        $lockedSeats = collect($bookingSeats)
+            ->filter(fn ($bookingSeat) => $bookingSeat->seat && ! $bookingSeat->seat->is_active)
+            ->map(fn ($bookingSeat) => $bookingSeat->seat->seat_code)
+            ->values();
+        $lockedNote = $lockedSeats->isEmpty()
+            ? null
+            : 'Ghế '.$lockedSeats->implode(', ').' đã bị khóa (hỏng). Mời khách sang ghế trống cùng loại.';
+
+        $notes = array_filter([$lockedNote, $this->proofNote($bookingSeats)]);
+
+        return $notes === [] ? null : implode(' ', $notes);
     }
 
     private function proofNote($bookingSeats): ?string

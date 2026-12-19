@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Booking\LockedSeatBookings;
 use App\Models\Room;
 use App\Models\Seat;
 use Illuminate\Http\Request;
@@ -23,7 +24,10 @@ class SeatController extends Controller
                 ->whereDate('starts_at', now(config('app.timezone'))->toDateString())->orderBy('starts_at')->get()
             : collect();
 
-        return view('admin.seats.index', compact('room', 'rows', 'lockedToday', 'todayShowtimes'));
+        $lockedSeatTickets = app(LockedSeatBookings::class)->forRoom($room)
+            ->map(fn ($bookingSeat) => LockedSeatBookings::describe($bookingSeat));
+
+        return view('admin.seats.index', compact('room', 'rows', 'lockedToday', 'todayShowtimes', 'lockedSeatTickets'));
     }
 
     public function store(Request $request, Room $room)
@@ -190,7 +194,7 @@ class SeatController extends Controller
     public function update(Request $request, Room $room, Seat $seat)
     {
         abort_unless($request->user()->canManageCinema((int) $room->cinema_id), 403);
-        $data = $this->validateSeat($request);
+        $data = $this->validateSeat($request, false);
         DB::transaction(function () use ($room, $seat, $data) {
             $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
             $this->ensureNoShowtimeToday($lockedRoom);
@@ -223,6 +227,42 @@ class SeatController extends Controller
         return redirect()->route('admin.rooms.seats.index', $room)->with('success', 'Đã cập nhật ghế.');
     }
 
+    /**
+     * Khóa / mở khóa MỘT ghế (ví dụ ghế hỏng). Được làm cả trong ngày có suất chiếu.
+     * Ghế đã có khách đặt ở các suất sắp tới: hiện cảnh báo kèm danh sách, phải xác nhận mới khóa.
+     * Vé của khách được giữ nguyên; quầy đổi ghế khi khách tới.
+     */
+    public function toggleActive(Request $request, Room $room, Seat $seat, LockedSeatBookings $lockedSeats)
+    {
+        abort_unless($request->user()->canManageCinema((int) $room->cinema_id), 403);
+        abort_unless((int) $seat->room_id === (int) $room->id, 404);
+        $data = $request->validate([
+            'is_active' => ['required', 'boolean'],
+            'confirm' => ['nullable', 'boolean'],
+        ]);
+        $activate = (bool) $data['is_active'];
+
+        if (! $activate && ! $request->boolean('confirm')) {
+            $affected = $lockedSeats->forSeat($seat);
+            if ($affected->isNotEmpty()) {
+                return redirect()->route('admin.rooms.seats.index', $room)->with('seat_lock_warning', [
+                    'seat_id' => $seat->id,
+                    'seat_code' => $seat->seat_code,
+                    'tickets' => $affected->map(fn ($bookingSeat) => LockedSeatBookings::describe($bookingSeat))->all(),
+                ]);
+            }
+        }
+
+        $seat->update(['is_active' => $activate]);
+
+        return redirect()->route('admin.rooms.seats.index', $room)->with(
+            'success',
+            $activate
+                ? 'Đã mở khóa ghế '.$seat->seat_code.'. Ghế bán lại bình thường.'
+                : 'Đã khóa ghế '.$seat->seat_code.'. Ghế ngừng bán cho mọi suất; vé khách đã mua vẫn giữ nguyên.'
+        );
+    }
+
     public function destroy(Room $room, Seat $seat)
     {
         abort_unless(request()->user()->canManageCinema((int) $room->cinema_id), 403);
@@ -244,14 +284,18 @@ class SeatController extends Controller
         return redirect()->route('admin.rooms.seats.index', $room)->with('success', 'Đã xóa ghế.');
     }
 
-    private function validateSeat(Request $request): array
+    private function validateSeat(Request $request, bool $withStatus = true): array
     {
-        return $request->validate([
+        $rules = [
             'row_number' => ['required', 'integer', 'min:1', 'max:26'],
             'seat_number' => ['required', 'integer', 'min:1', 'max:999'],
             'seat_type' => ['required', 'in:standard,vip,couple'],
-            'is_active' => ['required', 'boolean'],
-        ]);
+        ];
+        if ($withStatus) {
+            $rules['is_active'] = ['required', 'boolean'];
+        }
+
+        return $request->validate($rules);
     }
 
     private function seatCode(int $rowNumber, int $seatNumber): string

@@ -367,6 +367,7 @@ Route::prefix('admin')
                 Route::post('/columns', [SeatController::class, 'storeColumn'])->name('columns.store');
                 Route::delete('/columns/{seatNumber}', [SeatController::class, 'destroyColumn'])->name('columns.destroy');
                 Route::put('/{seat}', [SeatController::class, 'update'])->name('update');
+                Route::patch('/{seat}/active', [SeatController::class, 'toggleActive'])->name('toggle');
                 Route::delete('/{seat}', [SeatController::class, 'destroy'])->name('destroy');
             });
         });
