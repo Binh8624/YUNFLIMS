@@ -98,6 +98,75 @@ class ScheduleManagementTest extends TestCase
         );
     }
 
+    public function test_auto_schedule_ignores_typed_prices_and_uses_the_price_table(): void
+    {
+        $admin = $this->admin();
+        Room::where('is_active', true)->update(['is_active' => false]);
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $room = $this->room($this->cinema(), $format);
+        $movie = $this->movie($format);
+        $startDate = Carbon::tomorrow()->toDateString();
+        $base = app(\App\Services\TicketPriceCalculator::class)->basePrices();
+        $data = [
+            'movie_id' => $movie->id,
+            'format_id' => $format->id,
+            'starts_on' => $startDate,
+            'ends_on' => $startDate,
+            'times' => ['09:00'],
+            'room_ids' => [$room->id],
+            'price' => 1000000000,
+            'vip_price' => 1000000000,
+            'couple_price' => 1000000000,
+        ];
+
+        $this->actingAs($admin)
+            ->followingRedirects()
+            ->post(route('admin.showtimes.auto.preview'), $data)
+            ->assertOk()
+            ->assertDontSee('name="price"', false)
+            ->assertViewHas('preview', fn (array $plan) => $plan['accepted'][0]['prices']['standard'] > 0
+                && $plan['accepted'][0]['prices']['standard'] < 1000000000
+                && in_array($plan['accepted'][0]['day_label'], ['Ngày thường', 'Cuối tuần', 'Ngày lễ'], true));
+
+        $this->actingAs($admin)->post(route('admin.showtimes.auto.store'), $data)->assertSessionHasNoErrors();
+
+        $showtime = Showtime::where('room_id', $room->id)->firstOrFail();
+        $this->assertEquals($base['price'], (float) $showtime->price);
+        $this->assertEquals($base['vip_price'], (float) $showtime->vip_price);
+        $this->assertEquals($base['couple_price'], (float) $showtime->couple_price);
+    }
+
+    public function test_auto_allocation_can_be_limited_to_ticked_rooms(): void
+    {
+        $admin = $this->admin();
+        Room::where('is_active', true)->update(['is_active' => false]);
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $cinema = $this->cinema();
+        $roomOne = $this->room($cinema, $format);
+        $roomTwo = $this->room($cinema, $format);
+        $roomThree = $this->room($cinema, $format);
+        $movie = $this->movie($format);
+        $startDate = Carbon::tomorrow()->toDateString();
+        // P1 đã bận lúc 09:00 nên suất phải sang P3 (P2 không được tích).
+        $this->showtime($movie, $roomOne, Carbon::parse($startDate.' 09:00'));
+
+        $this->actingAs($admin)
+            ->post(route('admin.showtimes.auto.store'), [
+                'movie_id' => $movie->id,
+                'format_id' => $format->id,
+                'auto_allocate' => 1,
+                'room_ids' => [$roomOne->id, $roomThree->id],
+                'starts_on' => $startDate,
+                'ends_on' => $startDate,
+                'times' => ['09:00', '14:00'],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(0, Showtime::where('room_id', $roomTwo->id)->count());
+        $this->assertSame(1, Showtime::where('room_id', $roomThree->id)->count());
+        $this->assertSame(2, Showtime::where('room_id', $roomOne->id)->count());
+    }
+
     public function test_manual_bulk_schedule_still_creates_each_time_in_every_selected_room(): void
     {
         $admin = $this->admin();

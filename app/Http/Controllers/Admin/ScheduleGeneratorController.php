@@ -7,7 +7,10 @@ use App\Models\Format;
 use App\Models\Movie;
 use App\Models\Room;
 use App\Models\Showtime;
+use App\Services\CalendarDayService;
+use App\Services\PricingHolidayCalendar;
 use App\Services\ShowtimeRules;
+use App\Services\TicketPriceCalculator;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -39,7 +42,7 @@ class ScheduleGeneratorController extends Controller
     public function preview(Request $request)
     {
         $data = $this->validated($request);
-        $plan = $this->buildPlan($data, $this->roomsFor($data));
+        $plan = $this->withEstimatedPrices($this->buildPlan($data, $this->roomsFor($data)), (int) $data['format_id']);
 
         return redirect()->route('admin.showtimes.auto')
             ->withInput()
@@ -54,6 +57,7 @@ class ScheduleGeneratorController extends Controller
             Movie::whereKey($data['movie_id'])->lockForUpdate()->firstOrFail();
 
             $plan = $this->buildPlan($data, $rooms, true);
+            $basePrices = app(TicketPriceCalculator::class)->basePrices();
 
             $created = collect($plan['accepted'])->map(fn (array $candidate) => Showtime::create([
                 'movie_id' => $data['movie_id'],
@@ -61,9 +65,8 @@ class ScheduleGeneratorController extends Controller
                 'format_id' => $data['format_id'],
                 'starts_at' => $candidate['starts_at'],
                 'ends_at' => $candidate['ends_at'],
-                'price' => $data['price'],
-                'vip_price' => $data['vip_price'],
-                'couple_price' => $data['couple_price'],
+                // Giá luôn lấy theo bảng giá hiện hành; không nhận giá gửi từ biểu mẫu.
+                ...$basePrices,
                 'status' => 'scheduled',
             ]))->all();
 
@@ -103,9 +106,6 @@ class ScheduleGeneratorController extends Controller
             'auto_allocate' => ['nullable', 'boolean'],
             'daily_fill' => ['nullable', 'boolean'],
             'starts_on' => ['required', 'date', 'after_or_equal:today'],
-            'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
-            'vip_price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
-            'couple_price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
         ];
 
         if ($request->boolean('daily_fill')) {
@@ -123,6 +123,10 @@ class ScheduleGeneratorController extends Controller
         if (! $request->boolean('auto_allocate') && ! $request->boolean('daily_fill')) {
             $rules['room_ids'] = ['required', 'array', 'min:1', 'max:10'];
             $rules['room_ids.*'] = ['required', 'integer', 'distinct', 'exists:rooms,id'];
+        } elseif ($request->boolean('auto_allocate') && ! $request->boolean('daily_fill')) {
+            // Tự chọn phòng: có thể giới hạn trong các phòng đã tích (ví dụ chỉ P1, P2); để trống = mọi phòng phù hợp.
+            $rules['room_ids'] = ['nullable', 'array', 'max:50'];
+            $rules['room_ids.*'] = ['required', 'integer', 'distinct', 'exists:rooms,id'];
         }
 
         $data = $request->validate($rules, [
@@ -134,6 +138,7 @@ class ScheduleGeneratorController extends Controller
         ]);
         $data['daily_fill'] = $request->boolean('daily_fill');
         $data['auto_allocate'] = ! $data['daily_fill'] && $request->boolean('auto_allocate');
+        $data['room_ids'] = array_values(array_map('intval', $data['room_ids'] ?? []));
 
         if ($data['daily_fill']) {
             $data['ends_on'] = $data['starts_on'];
@@ -163,7 +168,8 @@ class ScheduleGeneratorController extends Controller
             $rooms
                 ->where('is_active', true)
                 ->where('format_id', $data['format_id'])
-                ->whereHas('cinema', fn ($query) => $query->where('is_active', true));
+                ->whereHas('cinema', fn ($query) => $query->where('is_active', true))
+                ->when($data['room_ids'] !== [], fn ($query) => $query->whereIn('id', $data['room_ids']));
         } else {
             $rooms->whereIn('id', $data['room_ids']);
         }
@@ -175,6 +181,12 @@ class ScheduleGeneratorController extends Controller
 
         // Chọn phòng thủ công ngoài phạm vi rạp được giao: từ chối thay vì bỏ qua âm thầm.
         abort_if(! $data['auto_allocate'] && $result->count() !== count($data['room_ids']), 403);
+        if ($data['auto_allocate'] && $data['room_ids'] !== []) {
+            $allowed = Room::whereKey($data['room_ids'])
+                ->when(! $user->managesAllCinemas(), fn ($query) => $query->whereIn('cinema_id', $user->assignedCinemaIds()))
+                ->count();
+            abort_if($allowed !== count($data['room_ids']), 403);
+        }
 
         return $result;
     }
@@ -435,6 +447,28 @@ class ScheduleGeneratorController extends Controller
                 Carbon::parse($existing['ends_at']),
                 $cleanupMinutes
             ));
+    }
+
+    /** Thêm giá dự kiến (theo bảng giá và quy tắc giá) cho từng suất có thể tạo, chỉ để xem. */
+    private function withEstimatedPrices(array $plan, int $formatId): array
+    {
+        $calculator = app(TicketPriceCalculator::class);
+        $holidays = app(PricingHolidayCalendar::class);
+        $calendar = app(CalendarDayService::class);
+        $cache = [];
+
+        $plan['accepted'] = array_map(function (array $slot) use ($calculator, $holidays, $calendar, $formatId, &$cache) {
+            $startsAt = Carbon::parse($slot['starts_at']);
+            $key = $startsAt->format('Y-m-d H:i');
+            $cache[$key] ??= [
+                'prices' => $calculator->estimateForSlot($startsAt, $formatId),
+                'day_label' => $holidays->isHoliday($startsAt) ? 'Ngày lễ' : ($calendar->isWeekend($startsAt) ? 'Cuối tuần' : 'Ngày thường'),
+            ];
+
+            return $slot + $cache[$key];
+        }, $plan['accepted']);
+
+        return $plan;
     }
 
     private function skippedSlot(Carbon $startsAt, Carbon $endsAt, string $reason): array
