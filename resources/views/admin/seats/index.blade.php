@@ -37,7 +37,7 @@
                     <input type="hidden" name="confirm" value="1">
                     <button class="btn btn-danger">Vẫn khóa ghế {{ $warning['seat_code'] }}</button>
                 </form>
-                <a href="{{ route('admin.rooms.seats.index', $room) }}" class="btn btn-outline-light">Không khóa</a>
+                <a href="{{ route('admin.rooms.seats.index', $room) }}" class="btn btn-outline-dark">Không khóa</a>
             </div>
         </div>
     @endif

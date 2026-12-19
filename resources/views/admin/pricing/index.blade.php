@@ -77,8 +77,8 @@
                                     <div class="col-sm-6">
                                         <label class="form-label" for="surcharge-{{ $preset }}-type">Cách tính</label>
                                         <select class="form-select" id="surcharge-{{ $preset }}-type" name="surcharges[{{ $preset }}][adjustment_type]">
-                                            <option value="increase_fixed" @selected(old("surcharges.$preset.adjustment_type", $rule?->adjustment_type ?? 'increase_fixed') === 'increase_fixed')>Cộng thêm số tiền mỗi vé</option>
-                                            <option value="increase_percent" @selected(old("surcharges.$preset.adjustment_type", $rule?->adjustment_type) === 'increase_percent')>Tăng theo phần trăm</option>
+                                            <option value="increase_fixed" @selected(old("surcharges.$preset.adjustment_type", $rule?->adjustment_type ?? 'increase_fixed') === 'increase_fixed')>Cộng thêm tiền mỗi vé</option>
+                                            <option value="increase_percent" @selected(old("surcharges.$preset.adjustment_type", $rule?->adjustment_type) === 'increase_percent')>Tăng theo %</option>
                                         </select>
                                     </div>
                                     <div class="col-sm-6">
