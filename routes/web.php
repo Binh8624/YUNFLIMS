@@ -403,6 +403,8 @@ Route::prefix('admin')
             Route::post('/pricing', [PricingRuleController::class, 'store'])->name('pricing.store');
             Route::post('/pricing/base-prices', [PricingRuleController::class, 'updateBasePrices'])
                 ->name('pricing.base-prices');
+            Route::post('/pricing/surcharges', [PricingRuleController::class, 'updateSurcharges'])
+                ->name('pricing.surcharges');
             Route::post('/pricing/ticket-types', [PricingRuleController::class, 'updateTicketTypes'])
                 ->name('pricing.ticket-types');
             Route::post('/pricing/holidays', [PricingRuleController::class, 'storeHoliday'])

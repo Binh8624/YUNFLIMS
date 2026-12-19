@@ -8,11 +8,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PricingRule extends Model
 {
     protected $fillable = [
-        'name', 'seat_type', 'format_id', 'day_type',
+        'name', 'preset', 'seat_type', 'format_id', 'day_type',
         'time_start', 'time_end', 'amount_type', 'amount',
         'adjustment_type', 'is_special', 'valid_from', 'valid_until',
         'priority', 'is_active',
     ];
+
+    public const PRESET_WEEKEND = 'weekend';
+
+    public const PRESET_HOLIDAY = 'holiday';
 
     protected function casts(): array
     {
