@@ -81,18 +81,24 @@ class Room extends Model
     }
 
     /**
-     * Phòng có suất chiếu (chưa hủy) diễn ra trong ngày hôm nay theo giờ rạp. Khi đó không được khóa/thêm/xóa ghế,
-     * tạm ngưng phòng hay đổi sức chứa, để sơ đồ khách đang đặt không bị thay đổi giữa chừng.
+     * Suất hôm nay của phòng CHƯA CHIẾU XONG (chưa hủy, giờ kết thúc còn ở phía trước, bắt đầu trong hôm nay).
+     * Còn suất như vậy thì không được thêm/xóa/đổi vị trí ghế, tạm ngưng phòng hay đổi sức chứa,
+     * để sơ đồ khách đang đặt không bị thay đổi giữa chừng. Suất đã chiếu xong hoặc đã hủy không tính.
      */
-    public function hasShowtimeToday(): bool
+    public function unfinishedShowtimesToday(): HasMany
     {
-        $today = now(config('app.timezone'));
+        $now = now(config('app.timezone'));
 
         return $this->showtimes()
             ->where('status', 'scheduled')
-            ->where('starts_at', '<=', $today->copy()->endOfDay())
-            ->where('ends_at', '>=', $today->copy()->startOfDay())
-            ->exists();
+            ->where('ends_at', '>', $now)
+            ->where('starts_at', '<=', $now->copy()->endOfDay())
+            ->orderBy('starts_at');
+    }
+
+    public function hasShowtimeToday(): bool
+    {
+        return $this->unfinishedShowtimesToday()->exists();
     }
 
     public function showtimes(): HasMany

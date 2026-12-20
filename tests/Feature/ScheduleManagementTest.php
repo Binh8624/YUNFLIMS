@@ -98,6 +98,54 @@ class ScheduleManagementTest extends TestCase
         );
     }
 
+    public function test_showtime_list_hides_old_showtimes_by_default_and_puts_upcoming_first(): void
+    {
+        $admin = $this->admin();
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $room = $this->room($this->cinema(), $format);
+        $movie = $this->movie($format);
+        $old = $this->showtime($movie, $room, Carbon::now()->subMonth()->setTime(9, 0));
+        $finished = $this->showtime($movie, $room, Carbon::now()->subDays(2)->setTime(9, 0));
+        $soon = $this->showtime($movie, $room, Carbon::now()->addDay()->setTime(9, 0));
+        $later = $this->showtime($movie, $room, Carbon::now()->addDays(3)->setTime(9, 0));
+
+        $this->actingAs($admin)
+            ->get(route('admin.showtimes.index', ['room_id' => $room->id]))
+            ->assertOk()
+            ->assertSee('Đã chiếu xong')
+            ->assertViewHas('showtimes', fn ($showtimes) => $showtimes->getCollection()->pluck('id')->all() === [$soon->id, $later->id, $finished->id]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.showtimes.index', ['room_id' => $room->id, 'period' => 'all']))
+            ->assertViewHas('showtimes', fn ($showtimes) => $showtimes->getCollection()->contains('id', $old->id));
+
+        $this->actingAs($admin)
+            ->delete(route('admin.showtimes.destroy', $finished))
+            ->assertSessionHasErrors('showtime');
+        $this->assertSame('scheduled', $finished->fresh()->status);
+    }
+
+    public function test_slot_list_warns_when_weekend_surcharge_is_off_and_hides_technical_source(): void
+    {
+        $admin = $this->admin();
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $room = $this->room($this->cinema(), $format);
+        $movie = $this->movie($format);
+        $room->formats()->attach($format);
+        $movie->formats()->attach($format);
+        $saturday = Carbon::now()->next(Carbon::SATURDAY)->toDateString();
+        \App\Models\PricingRule::where('preset', 'weekend')->delete();
+
+        $this->actingAs($admin)
+            ->getJson(route('admin.showtimes.available-slots', [
+                'movie_id' => $movie->id, 'room_id' => $room->id, 'format_id' => $format->id, 'date' => $saturday,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('day.type', 'weekend')
+            ->assertJsonPath('day.surcharge_off', true)
+            ->assertJsonMissingPath('day.source');
+    }
+
     public function test_auto_schedule_ignores_typed_prices_and_uses_the_price_table(): void
     {
         $admin = $this->admin();

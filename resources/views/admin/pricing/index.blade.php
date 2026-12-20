@@ -373,7 +373,7 @@
                 Để trống cả hai ô giờ nếu áp dụng cả ngày. Quy tắc có ưu tiên cao hơn và cụ thể hơn được chọn;
                 các quy tắc không cộng dồn. Với giá phần trăm, nhập từ 0 đến 100.
                 <br>Ví dụ phụ thu tự động: Ngày áp dụng "Cuối tuần" + "Tăng số tiền" 20.000 đ; giảm giá ngày thường: "Ngày thường" + "Giảm phần trăm" 10.
-                Ngày cuối tuần được xác định qua dịch vụ thời gian bên ngoài trên mạng, mất mạng thì dùng lịch máy chủ; ngày lễ lấy từ lịch ngày lễ ở trên.
+                Máy tự biết hôm nào là Thứ Bảy, Chủ Nhật; ngày lễ lấy từ lịch ngày lễ ở trên. Phụ thu cuối tuần và ngày lễ đơn giản nhất là dùng khung "Phụ thu cuối tuần và ngày lễ" ở đầu trang.
             </div>
         </div>
     </div>
