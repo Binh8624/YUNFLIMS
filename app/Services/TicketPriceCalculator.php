@@ -28,6 +28,27 @@ class TicketPriceCalculator
         ];
     }
 
+    /**
+     * Giá dự kiến của một suất chưa tạo (để xem trước): giá theo bảng giá + quy tắc giá
+     * của ngày/giờ đó, cho ba hạng ghế.
+     *
+     * @return array{standard: float, vip: float, couple: float}
+     */
+    public function estimateForSlot(\DateTimeInterface $startsAt, int $formatId, bool $isSpecial = false): array
+    {
+        $draft = (new Showtime)->forceFill([
+            ...$this->basePrices(),
+            'format_id' => $formatId,
+            'is_special' => $isSpecial,
+        ]);
+        $draft->starts_at = \Illuminate\Support\Carbon::instance($startsAt);
+        $seats = collect(['standard', 'vip', 'couple'])->values()
+            ->map(fn ($type, $index) => (new Seat)->forceFill(['id' => $index + 1, 'seat_type' => $type]));
+        $prices = $this->pricesForSeats($draft, $seats)->values();
+
+        return ['standard' => $prices[0], 'vip' => $prices[1], 'couple' => $prices[2]];
+    }
+
     public function forSeat(Showtime $showtime, Seat $seat): float
     {
         return $this->pricesForSeats($showtime, collect([$seat]))->get($seat->id);

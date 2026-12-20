@@ -14,9 +14,31 @@
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
     @if ($lockedToday)
         <div class="alert alert-warning">
-            <strong>Sơ đồ đang bị khóa:</strong> phòng có {{ $todayShowtimes->count() }} suất chiếu hôm nay
+            <strong>Đang khóa thêm, xóa và đổi vị trí ghế:</strong> phòng có {{ $todayShowtimes->count() }} suất chiếu hôm nay
             ({{ $todayShowtimes->map(fn ($s) => $s->starts_at->format('H:i').' '.$s->movie->title)->join(', ') }}).
-            Không thể thêm, xóa hay khóa ghế cho tới khi hết ngày chiếu.
+            Vẫn có thể <strong>khóa hoặc mở từng ghế</strong> (ví dụ ghế hỏng): bấm vào ghế trên sơ đồ bên dưới.
+            Nếu cả phòng gặp sự cố, dùng <a href="{{ route('admin.rooms.cancel-showtimes', $room) }}" class="alert-link">Hủy suất chiếu của phòng</a>.
+        </div>
+    @endif
+
+    @if ($warning = session('seat_lock_warning'))
+        <div class="alert alert-danger" data-seat-lock-warning>
+            <div class="fw-bold mb-2">Ghế {{ $warning['seat_code'] }} đã có {{ count($warning['tickets']) }} vé ở các suất sắp tới. Bạn có chắc muốn khóa?</div>
+            <ul class="mb-2">
+                @foreach ($warning['tickets'] as $ticket)
+                    <li>{{ $ticket['showtime'] }} · {{ $ticket['movie'] }} · đơn {{ $ticket['booking_code'] }} · {{ $ticket['customer'] }}{{ $ticket['paid'] ? '' : ' (chưa thanh toán)' }}</li>
+                @endforeach
+            </ul>
+            <p class="small mb-3">Khóa xong, ghế ngừng bán cho mọi suất. Vé của những khách trên vẫn giữ nguyên; danh sách sẽ hiện ở cuối trang để quầy đổi ghế khác khi khách tới.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <form method="POST" action="{{ route('admin.rooms.seats.toggle', [$room, $warning['seat_id']]) }}">
+                    @csrf @method('PATCH')
+                    <input type="hidden" name="is_active" value="0">
+                    <input type="hidden" name="confirm" value="1">
+                    <button class="btn btn-danger">Vẫn khóa ghế {{ $warning['seat_code'] }}</button>
+                </form>
+                <a href="{{ route('admin.rooms.seats.index', $room) }}" class="btn btn-outline-dark">Không khóa</a>
+            </div>
         </div>
     @endif
     <fieldset @disabled($lockedToday) class="{{ $lockedToday ? 'opacity-50' : '' }}">
@@ -68,6 +90,8 @@
         </div>
     </div>
 
+    </fieldset>
+
     <div class="card bg-dark border-secondary mb-3">
         <div class="card-body text-center">
             <div class="mx-auto border border-light rounded-pill py-2 mb-4 ys-page-narrow">MÀN HÌNH</div>
@@ -82,24 +106,34 @@
                                 {{ $seat->seat_code }}
                             </button>
                             <div class="dropdown-menu dropdown-menu-dark p-3 ys-minw-270">
+                                <form method="POST" action="{{ route('admin.rooms.seats.toggle', [$room, $seat]) }}" class="mb-3">
+                                    @csrf @method('PATCH')
+                                    <input type="hidden" name="is_active" value="{{ $seat->is_active ? 0 : 1 }}">
+                                    @if ($seat->is_active)
+                                        <button class="btn btn-warning btn-sm w-100">Khóa ghế {{ $seat->seat_code }} (ghế hỏng)</button>
+                                    @else
+                                        <button class="btn btn-success btn-sm w-100">Mở khóa ghế {{ $seat->seat_code }}</button>
+                                    @endif
+                                </form>
                                 <form method="POST" action="{{ route('admin.rooms.seats.update', [$room, $seat]) }}">
                                     @csrf @method('PUT')
+                                    <fieldset @disabled($lockedToday)>
                                     <label class="form-label small">Hàng</label><input type="number" name="row_number" min="1" max="26" value="{{ $seat->row_number }}" class="form-control form-control-sm mb-2" required>
                                     <label class="form-label small">Số ghế</label><input type="number" name="seat_number" min="1" max="999" value="{{ $seat->seat_number }}" class="form-control form-control-sm mb-2" required>
                                     <label class="form-label small">Loại ghế</label><select name="seat_type" class="form-select form-select-sm mb-2"><option value="standard" @selected($seat->seat_type === 'standard')>Thường</option><option value="vip" @selected($seat->seat_type === 'vip')>VIP</option><option value="couple" @selected($seat->seat_type === 'couple')>Đôi</option></select>
-                                    <label class="form-label small">Trạng thái</label><select name="is_active" class="form-select form-select-sm mb-3"><option value="1" @selected($seat->is_active)>Hoạt động</option><option value="0" @selected(!$seat->is_active)>Tạm ngưng</option></select>
-                                    <button class="btn btn-primary btn-sm w-100">Lưu ghế {{ $seat->seat_code }}</button>
+                                    <button class="btn btn-primary btn-sm w-100 mt-1">Lưu vị trí, loại ghế {{ $seat->seat_code }}</button>
+                                    </fieldset>
                                 </form>
                                 <form method="POST" action="{{ route('admin.rooms.seats.destroy', [$room, $seat]) }}" class="mt-2" onsubmit="return confirm('Xóa ghế {{ $seat->seat_code }}?')">
                                     @csrf @method('DELETE')
-                                    <button class="btn btn-danger btn-sm w-100" {{ $seat->bookingSeats()->exists() ? 'disabled' : '' }}>Xóa ghế</button>
+                                    <button class="btn btn-danger btn-sm w-100" {{ $lockedToday || $seat->bookingSeats()->exists() ? 'disabled' : '' }}>Xóa ghế</button>
                                 </form>
                             </div>
                         </div>
                     @endforeach
                     <form method="POST" action="{{ route('admin.rooms.seats.rows.destroy', [$room, 'rowNumber' => $rowNumber]) }}" onsubmit="return confirm('Xóa toàn bộ hàng {{ chr(64 + (int) $rowNumber) }}?')">
                         @csrf @method('DELETE')
-                        <button class="btn btn-sm btn-outline-danger">Xóa hàng</button>
+                        <button class="btn btn-sm btn-outline-danger" @disabled($lockedToday)>Xóa hàng</button>
                     </form>
                 </div>
             @empty
@@ -110,6 +144,37 @@
             </div>
         </div>
     </div>
-    </fieldset>
+
+    @if ($lockedSeatTickets->isNotEmpty())
+        <div class="card bg-dark border-warning mb-3" data-locked-seat-tickets>
+            <div class="card-body">
+                <h2 class="h5 fw-bold mb-2">Khách đang có vé trên ghế đã khóa</h2>
+                <p class="small text-secondary">Vé vẫn còn hiệu lực. Khi khách tới, quầy mời khách sang ghế trống cùng loại (hoặc hoàn tiền nếu khách muốn).</p>
+                <div class="table-responsive">
+                    <table class="table table-cards table-dark table-sm align-middle mb-0">
+                        <thead><tr><th>Giờ chiếu</th><th>Phim</th><th>Ghế</th><th>Đơn</th><th>Khách</th></tr></thead>
+                        <tbody>
+                            @foreach ($lockedSeatTickets as $ticket)
+                                <tr>
+                                    <td>{{ $ticket['showtime'] }}</td>
+                                    <td>{{ $ticket['movie'] }}</td>
+                                    <td>{{ $ticket['seat'] }}</td>
+                                    <td>
+                                        @can('manage-bookings')
+                                            <a href="{{ route('admin.bookings.show', $ticket['booking_id']) }}" class="link-light">{{ $ticket['booking_code'] }}</a>
+                                        @else
+                                            {{ $ticket['booking_code'] }}
+                                        @endcan
+                                        {{ $ticket['paid'] ? '' : '(chưa thanh toán)' }}
+                                    </td>
+                                    <td>{{ $ticket['customer'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>
 @endsection

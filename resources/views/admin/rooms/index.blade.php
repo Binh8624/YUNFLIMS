@@ -29,7 +29,7 @@
     @endforelse
 </td><td>{{ $room->total_seats }}</td><td>{{ $room->seats_count }}</td>
                         <td><span class="badge {{ $room->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $room->is_active ? 'Hoạt động' : 'Tạm ngưng' }}</span></td>
-                        <td><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-info" href="{{ route('admin.rooms.seats.index', $room) }}">Sơ đồ ghế</a><a class="btn btn-sm btn-primary" href="{{ route('admin.rooms.edit', $room) }}">Sửa</a>
+                        <td><div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-info" href="{{ route('admin.rooms.seats.index', $room) }}">Sơ đồ ghế</a><a class="btn btn-sm btn-primary" href="{{ route('admin.rooms.edit', $room) }}">Sửa</a><a class="btn btn-sm btn-outline-warning" href="{{ route('admin.rooms.cancel-showtimes', $room) }}" title="Dùng khi phòng gặp sự cố">Hủy suất chiếu</a>
                             <form method="POST" action="{{ route('admin.rooms.destroy', $room) }}" onsubmit="return confirm('Xóa phòng này?')">@csrf @method('DELETE')<button class="btn btn-sm btn-danger">Xóa</button></form></div></td></tr>
                 @empty<tr><td colspan="8" class="text-center text-secondary py-4">Chưa có phòng phù hợp.</td></tr>@endforelse
             </tbody>
