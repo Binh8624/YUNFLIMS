@@ -13,31 +13,38 @@
     </div>
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
     @if ($lockedToday)
-        <div class="alert alert-warning">
-            <strong>Đang khóa thêm, xóa và đổi vị trí ghế:</strong> phòng có {{ $todayShowtimes->count() }} suất chiếu hôm nay
-            ({{ $todayShowtimes->map(fn ($s) => $s->starts_at->format('H:i').' '.$s->movie->title)->join(', ') }}).
-            Vẫn có thể <strong>khóa hoặc mở từng ghế</strong> (ví dụ ghế hỏng): bấm vào ghế trên sơ đồ bên dưới.
-            Nếu cả phòng gặp sự cố, dùng <a href="{{ route('admin.rooms.cancel-showtimes', $room) }}" class="alert-link">Hủy suất chiếu của phòng</a>.
+        <div class="alert alert-warning" data-layout-lock>
+            <div>
+                <strong>Chưa sửa được sơ đồ phòng hôm nay</strong> (thêm, xóa, đổi vị trí ghế) vì phòng còn {{ $todayShowtimes->count() }} suất chưa chiếu xong:
+                @foreach ($todayShowtimes as $todayShowtime)
+                    <span class="badge bg-dark text-light fw-normal me-1" title="{{ $todayShowtime->movie->title }}">{{ $todayShowtime->starts_at->format('H:i') }} {{ $todayShowtime->movie->title }}</span>
+                @endforeach
+                Sửa lại được sau khoảng <strong>{{ $todayShowtimes->max('ends_at')->format('H:i') }}</strong>.
+            </div>
+            <div class="mt-2">
+                Ghế hỏng? Bấm vào ghế bên dưới để ngưng bán ghế đó.
+                Cả phòng gặp sự cố? <a href="{{ route('admin.rooms.cancel-showtimes', $room) }}" class="alert-link">Hủy suất chiếu của phòng</a>.
+            </div>
         </div>
     @endif
 
     @if ($warning = session('seat_lock_warning'))
         <div class="alert alert-danger" data-seat-lock-warning>
-            <div class="fw-bold mb-2">Ghế {{ $warning['seat_code'] }} đã có {{ count($warning['tickets']) }} vé ở các suất sắp tới. Bạn có chắc muốn khóa?</div>
+            <div class="fw-bold mb-2">Ghế {{ $warning['seat_code'] }} đã có {{ count($warning['tickets']) }} vé ở các suất sắp tới. Bạn có chắc muốn ngưng bán ghế này?</div>
             <ul class="mb-2">
                 @foreach ($warning['tickets'] as $ticket)
                     <li>{{ $ticket['showtime'] }} · {{ $ticket['movie'] }} · đơn {{ $ticket['booking_code'] }} · {{ $ticket['customer'] }}{{ $ticket['paid'] ? '' : ' (chưa thanh toán)' }}</li>
                 @endforeach
             </ul>
-            <p class="small mb-3">Khóa xong, ghế ngừng bán cho mọi suất. Vé của những khách trên vẫn giữ nguyên; danh sách sẽ hiện ở cuối trang để quầy đổi ghế khác khi khách tới.</p>
+            <p class="small mb-3">Sau khi ngưng bán, ghế không bán cho suất nào nữa. Vé của những khách trên vẫn giữ nguyên; danh sách sẽ hiện ở cuối trang để quầy đổi ghế khác khi khách tới.</p>
             <div class="d-flex flex-wrap gap-2">
                 <form method="POST" action="{{ route('admin.rooms.seats.toggle', [$room, $warning['seat_id']]) }}">
                     @csrf @method('PATCH')
                     <input type="hidden" name="is_active" value="0">
                     <input type="hidden" name="confirm" value="1">
-                    <button class="btn btn-danger">Vẫn khóa ghế {{ $warning['seat_code'] }}</button>
+                    <button class="btn btn-danger">Vẫn ngưng bán ghế {{ $warning['seat_code'] }}</button>
                 </form>
-                <a href="{{ route('admin.rooms.seats.index', $room) }}" class="btn btn-outline-dark">Không khóa</a>
+                <a href="{{ route('admin.rooms.seats.index', $room) }}" class="btn btn-outline-dark">Thôi, giữ nguyên</a>
             </div>
         </div>
     @endif
@@ -110,9 +117,9 @@
                                     @csrf @method('PATCH')
                                     <input type="hidden" name="is_active" value="{{ $seat->is_active ? 0 : 1 }}">
                                     @if ($seat->is_active)
-                                        <button class="btn btn-warning btn-sm w-100">Khóa ghế {{ $seat->seat_code }} (ghế hỏng)</button>
+                                        <button class="btn btn-warning btn-sm w-100">Ngưng bán ghế {{ $seat->seat_code }} (ghế hỏng)</button>
                                     @else
-                                        <button class="btn btn-success btn-sm w-100">Mở khóa ghế {{ $seat->seat_code }}</button>
+                                        <button class="btn btn-success btn-sm w-100">Bán lại ghế {{ $seat->seat_code }}</button>
                                     @endif
                                 </form>
                                 <form method="POST" action="{{ route('admin.rooms.seats.update', [$room, $seat]) }}">
@@ -148,7 +155,7 @@
     @if ($lockedSeatTickets->isNotEmpty())
         <div class="card bg-dark border-warning mb-3" data-locked-seat-tickets>
             <div class="card-body">
-                <h2 class="h5 fw-bold mb-2">Khách đang có vé trên ghế đã khóa</h2>
+                <h2 class="h5 fw-bold mb-2">Khách đang có vé trên ghế đã ngưng bán</h2>
                 <p class="small text-secondary">Vé vẫn còn hiệu lực. Khi khách tới, quầy mời khách sang ghế trống cùng loại (hoặc hoàn tiền nếu khách muốn).</p>
                 <div class="table-responsive">
                     <table class="table table-cards table-dark table-sm align-middle mb-0">

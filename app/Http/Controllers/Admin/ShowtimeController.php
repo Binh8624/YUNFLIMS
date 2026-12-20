@@ -35,7 +35,12 @@ class ShowtimeController extends Controller
             'cinema_id' => ['nullable', 'integer', 'exists:cinemas,id'],
             'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
             'status' => ['nullable', 'in:scheduled,cancelled'],
+            'period' => ['nullable', 'in:recent,all'],
         ]);
+        $filters['period'] ??= 'recent';
+        $now = now();
+        // Mặc định chỉ hiện suất từ 3 ngày trước trở đi; suất cũ hơn vẫn giữ (vé, báo cáo cần), xem bằng ô ngày hoặc "Tất cả".
+        $recentFrom = now(config('app.timezone'))->subDays(3)->startOfDay();
 
         $showtimes = Showtime::with([
             'movie.format',
@@ -65,6 +70,13 @@ class ShowtimeController extends Controller
             ))
             ->when(! empty($filters['room_id']), fn ($query) => $query->where('room_id', $filters['room_id']))
             ->when(! empty($filters['status']), fn ($query) => $query->where('status', $filters['status']))
+            ->when(
+                empty($filters['date']) && $filters['period'] === 'recent',
+                fn ($query) => $query->where('starts_at', '>=', $recentFrom)
+            )
+            // Suất chưa chiếu xong lên đầu (gần nhất trước), sau đó tới suất đã chiếu (mới nhất trước).
+            ->orderByRaw('CASE WHEN ends_at >= ? THEN 0 ELSE 1 END', [$now])
+            ->orderByRaw('CASE WHEN ends_at >= ? THEN starts_at END ASC', [$now])
             ->orderByDesc('starts_at')
             ->paginate(10)
             ->withQueryString();
@@ -181,7 +193,11 @@ class ShowtimeController extends Controller
                 'label' => ($weekdayNames[$calendar['day']] ?? $calendar['day']).' '.$day->format('d/m/Y'),
                 'type' => $isHoliday ? 'holiday' : ($calendar['weekend'] ? 'weekend' : 'weekday'),
                 'type_label' => $isHoliday ? 'Ngày lễ' : ($calendar['weekend'] ? 'Cuối tuần' : 'Ngày thường'),
-                'source' => $calendar['source'] === 'local' ? 'lịch máy chủ (dịch vụ thời gian không phản hồi)' : $calendar['source'],
+                // Cuối tuần / ngày lễ nhưng khung phụ thu tương ứng đang tắt: nhắc admin vì giá sẽ như ngày thường.
+                'surcharge_off' => ($isHoliday || $calendar['weekend']) && ! \App\Models\PricingRule::query()
+                    ->where('preset', $isHoliday ? \App\Models\PricingRule::PRESET_HOLIDAY : \App\Models\PricingRule::PRESET_WEEKEND)
+                    ->where('is_active', true)
+                    ->exists(),
             ],
             'base_prices' => $basePrices,
         ]);
@@ -325,6 +341,12 @@ class ShowtimeController extends Controller
             $lockedShowtime = Showtime::whereKey($showtime->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($lockedShowtime->ends_at->isPast()) {
+                throw ValidationException::withMessages([
+                    'showtime' => 'Suất chiếu này đã chiếu xong, không hủy được nữa.',
+                ]);
+            }
 
             if ($lockedShowtime->bookings()->where('status', 'confirmed')->exists()) {
                 throw ValidationException::withMessages([

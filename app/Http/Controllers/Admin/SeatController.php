@@ -18,11 +18,9 @@ class SeatController extends Controller
         $room->load('cinema');
         $seats = $room->seats()->orderBy('row_number')->orderBy('seat_number')->get();
         $rows = $seats->groupBy('row_number');
-        $lockedToday = $room->hasShowtimeToday();
-        $todayShowtimes = $lockedToday
-            ? $room->showtimes()->with('movie')->where('status', 'scheduled')
-                ->whereDate('starts_at', now(config('app.timezone'))->toDateString())->orderBy('starts_at')->get()
-            : collect();
+        // Chỉ tính suất hôm nay chưa chiếu xong; suất đã xong hoặc đã hủy không chặn việc sửa sơ đồ.
+        $todayShowtimes = $room->unfinishedShowtimesToday()->with('movie')->get();
+        $lockedToday = $todayShowtimes->isNotEmpty();
 
         $lockedSeatTickets = app(LockedSeatBookings::class)->forRoom($room)
             ->map(fn ($bookingSeat) => LockedSeatBookings::describe($bookingSeat));
@@ -258,8 +256,8 @@ class SeatController extends Controller
         return redirect()->route('admin.rooms.seats.index', $room)->with(
             'success',
             $activate
-                ? 'Đã mở khóa ghế '.$seat->seat_code.'. Ghế bán lại bình thường.'
-                : 'Đã khóa ghế '.$seat->seat_code.'. Ghế ngừng bán cho mọi suất; vé khách đã mua vẫn giữ nguyên.'
+                ? 'Đã bán lại ghế '.$seat->seat_code.'.'
+                : 'Đã ngưng bán ghế '.$seat->seat_code.' cho mọi suất; vé khách đã mua vẫn giữ nguyên.'
         );
     }
 
@@ -307,7 +305,7 @@ class SeatController extends Controller
     {
         if ($room->hasShowtimeToday()) {
             throw ValidationException::withMessages([
-                'room' => 'Không thể thay đổi sơ đồ ghế trong ngày có lịch chiếu tại phòng này.',
+                'room' => 'Phòng còn suất chiếu hôm nay chưa chiếu xong nên chưa sửa được sơ đồ ghế. Hãy sửa sau khi suất cuối kết thúc, hoặc hủy các suất đó trước.',
             ]);
         }
     }

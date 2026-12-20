@@ -104,7 +104,7 @@ class RoomController extends Controller
                 && (($lockedRoom->is_active && ! $data['is_active']) || (int) $data['total_seats'] !== (int) $lockedRoom->total_seats)
             ) {
                 throw ValidationException::withMessages([
-                    'room' => 'Phòng đang có lịch chiếu hôm nay: không thể tạm ngưng phòng hoặc thay đổi sức chứa. Hãy thực hiện sau khi hết suất chiếu trong ngày.',
+                    'room' => 'Phòng còn suất chiếu hôm nay chưa chiếu xong: chưa tạm ngưng phòng hoặc đổi sức chứa được. Hãy làm sau khi suất cuối kết thúc, hoặc hủy các suất đó trước.',
                 ]);
             }
 

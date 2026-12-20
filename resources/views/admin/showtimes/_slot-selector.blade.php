@@ -18,6 +18,8 @@
     <div id="available-slots-status" class="form-text text-secondary" role="status" aria-live="polite">
         Chọn phim, định dạng, phòng và ngày để xem khung giờ còn trống.
     </div>
+    <div id="available-slots-price" class="form-text text-light" aria-live="polite"></div>
+    <div id="available-slots-surcharge" class="form-text text-warning" hidden></div>
 </div>
 
 <script>
@@ -29,7 +31,21 @@
     const date = document.querySelector('#starts_on');
     const time = document.querySelector('#starts_time');
     const status = document.querySelector('#available-slots-status');
+    const priceInfo = document.querySelector('#available-slots-price');
+    const surchargeInfo = document.querySelector('#available-slots-surcharge');
+    const vnd = (value) => Number(value).toLocaleString('vi-VN') + 'đ';
+    const priceText = (prices) => `Thường ${vnd(prices.standard)} / VIP ${vnd(prices.vip)} / Đôi ${vnd(prices.couple)}`;
+    let slotsByTime = {};
     let requestId = 0;
+
+    // Giá chỉ hiện một lần bên dưới ô giờ, theo khung giờ đang chọn.
+    function showSelectedSlot() {
+        const slot = slotsByTime[time.value];
+        priceInfo.textContent = slot
+            ? `Phim chiếu ${slot.time} – ${slot.end_time}, sau đó phòng nghỉ 15 phút để dọn. Giá vé suất này: ${priceText(slot.prices)}.`
+            : '';
+    }
+    time.addEventListener('change', showSelectedSlot);
 
     async function refreshSlots() {
         const currentRequestId = ++requestId;
@@ -37,6 +53,9 @@
         const selectedTime = time.value;
 
         time.replaceChildren(new Option('Đang tải khung giờ...', ''));
+        slotsByTime = {};
+        priceInfo.textContent = '';
+        surchargeInfo.hidden = true;
         time.disabled = true;
 
         if (values.some(value => value === '')) {
@@ -71,10 +90,18 @@
             }
 
             time.replaceChildren(new Option('Chọn giờ còn trống', ''));
-            const vnd = (value) => Number(value).toLocaleString('vi-VN') + 'đ';
+            // Giá phổ biến nhất trong ngày; chỉ khung giờ có giá khác mới ghi giá riêng trên dòng.
+            const counts = {};
             result.slots.forEach(slot => {
-                const price = slot.prices ? ` · Thường ${vnd(slot.prices.standard)} / VIP ${vnd(slot.prices.vip)} / Đôi ${vnd(slot.prices.couple)}` : '';
-                time.add(new Option(`${slot.time} – ${slot.end_time}${price}`, slot.time));
+                const key = JSON.stringify(slot.prices);
+                counts[key] = (counts[key] || 0) + 1;
+            });
+            const commonKey = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+            result.slots.forEach(slot => {
+                slotsByTime[slot.time] = slot;
+                const differs = slot.prices && JSON.stringify(slot.prices) !== commonKey;
+                const label = `${slot.time} – ${slot.end_time}` + (differs ? ` (giá khác: ${priceText(slot.prices)})` : '');
+                time.add(new Option(label, slot.time));
             });
 
             if (result.slots.some(slot => slot.time === selectedTime)) {
@@ -82,12 +109,15 @@
             }
 
             time.disabled = result.slots.length === 0;
-            const dayText = result.day
-                ? `${result.day.label}: ${result.day.type_label} (nguồn: ${result.day.source}). Giá vé tính tự động theo mục Quy tắc giá. `
-                : '';
+            const dayText = result.day ? `${result.day.label}: ${result.day.type_label}. ` : '';
+            const commonPrices = commonKey ? JSON.parse(commonKey) : null;
             status.textContent = dayText + (result.slots.length
-                ? `Có ${result.slots.length} khung giờ còn trống. Suất chiếu bao gồm 15 phút vệ sinh sau phim.`
+                ? `Có ${result.slots.length} khung giờ còn trống. Giá vé hôm đó: ${priceText(commonPrices)} (tính tự động theo Quy tắc giá vé).`
                 : 'Ngày này không còn khung giờ phù hợp trong phòng đã chọn.');
+            if (result.day && result.day.surcharge_off) {
+                surchargeInfo.textContent = `Hôm đó là ${result.day.type_label.toLowerCase()} nhưng phụ thu ${result.day.type_label.toLowerCase()} đang tắt nên giá như ngày thường. Bật ở trang Quy tắc giá vé nếu muốn tăng giá.`;
+                surchargeInfo.hidden = false;
+            }
             time.dispatchEvent(new Event('change'));
         } catch (error) {
             if (currentRequestId !== requestId) {

@@ -63,9 +63,9 @@ class SeatLockWarningTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.rooms.seats.index', $room))
             ->assertOk()
-            ->assertSee('Khách đang có vé trên ghế đã khóa')
+            ->assertSee('Khách đang có vé trên ghế đã ngưng bán')
             ->assertSee($booking->booking_code)
-            ->assertSee('Đang khóa thêm, xóa và đổi vị trí ghế');
+            ->assertSee('Chưa sửa được sơ đồ phòng hôm nay');
 
         $this->actingAs($admin)
             ->patch(route('admin.rooms.seats.toggle', [$room, $bookedSeat]), ['is_active' => 1])
@@ -91,6 +91,37 @@ class SeatLockWarningTest extends TestCase
         $this->actingAs($booking->user)
             ->postJson(route('bookings.seats.check', $booking->showtime), ['seats' => [$freeSeat->id]])
             ->assertJson(['valid' => false]);
+    }
+
+    public function test_finished_or_cancelled_showtimes_today_do_not_block_editing_the_seat_map(): void
+    {
+        $booking = $this->makeBooking();
+        $base = $booking->showtime;
+        $room = $base->room;
+        $now = now(config('app.timezone'));
+        // Suất sáng nay đã chiếu xong.
+        Showtime::create([
+            'movie_id' => $base->movie_id, 'room_id' => $room->id, 'format_id' => $base->format_id,
+            'starts_at' => $now->copy()->subHours(3), 'ends_at' => $now->copy()->subHours(1),
+            'price' => 80000, 'status' => 'scheduled',
+        ]);
+        // Suất tối nay đã bị hủy.
+        Showtime::create([
+            'movie_id' => $base->movie_id, 'room_id' => $room->id, 'format_id' => $base->format_id,
+            'starts_at' => $now->copy()->endOfDay()->subMinutes(5), 'ends_at' => $now->copy()->endOfDay()->addHour(),
+            'price' => 80000, 'status' => 'cancelled',
+        ]);
+
+        $this->assertFalse($room->fresh()->hasShowtimeToday());
+        $this->actingAs($this->admin())
+            ->get(route('admin.rooms.seats.index', $room))
+            ->assertOk()
+            ->assertDontSee('Chưa sửa được sơ đồ phòng hôm nay');
+        $free = $room->seats()->whereNotIn('id', $booking->bookingSeats()->pluck('seat_id'))->first();
+        $this->actingAs($this->admin())
+            ->delete(route('admin.rooms.seats.destroy', [$room, $free]))
+            ->assertSessionHasNoErrors();
+        $this->assertNull($free->fresh());
     }
 
     public function test_branch_manager_of_another_cinema_cannot_lock_seats(): void

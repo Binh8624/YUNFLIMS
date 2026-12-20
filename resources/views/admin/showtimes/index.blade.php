@@ -66,6 +66,13 @@
                 <option value="cancelled" @selected(($filters['status'] ?? '') === 'cancelled')>Đã hủy</option>
             </select>
         </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <label for="showtime-period" class="visually-hidden">Thời gian</label>
+            <select id="showtime-period" name="period" class="form-select">
+                <option value="recent" @selected(($filters['period'] ?? 'recent') === 'recent')>Từ 3 ngày trước</option>
+                <option value="all" @selected(($filters['period'] ?? '') === 'all')>Tất cả, cả suất cũ</option>
+            </select>
+        </div>
         <div class="col-12 col-xl-auto"><button class="btn btn-outline-light w-100">Lọc suất</button></div>
     </form>
 
@@ -121,7 +128,11 @@
                         </td>
 
                         <td>
-                            @if ($showtime->status === 'scheduled')
+                            @if ($showtime->status === 'scheduled' && $showtime->ends_at->isPast())
+                                <span class="badge bg-dark border border-secondary">Đã chiếu xong</span>
+                            @elseif ($showtime->status === 'scheduled' && $showtime->starts_at->isPast())
+                                <span class="badge bg-warning text-dark">Đang chiếu</span>
+                            @elseif ($showtime->status === 'scheduled')
                                 <span class="badge bg-success">Đã lên lịch</span>
                             @else
                                 <span class="badge bg-secondary">Đã hủy</span>
@@ -129,38 +140,29 @@
                         </td>
 
                         <td>
+                            @if ($showtime->ends_at->isPast())
+                                <span class="text-secondary small">—</span>
+                            @else
                             <div class="d-flex flex-wrap gap-2">
-                                <a
-                                    href="{{ route('admin.showtimes.edit', $showtime) }}"
-                                    class="btn btn-sm btn-primary"
-                                >
-                                    Sửa
-                                </a>
+                                @if ($showtime->starts_at->isFuture())
+                                <a href="{{ route('admin.showtimes.edit', $showtime) }}" class="btn btn-sm btn-primary">Sửa</a>
+                                @endif
 
                                 @if ($showtime->status === 'scheduled')
-                                    <form
-                                        method="POST"
-                                        action="{{ route('admin.showtimes.destroy', $showtime) }}"
-                                        onsubmit="return confirm('Bạn có chắc muốn hủy suất chiếu này?')"
-                                    >
+                                    <form method="POST" action="{{ route('admin.showtimes.destroy', $showtime) }}" onsubmit="return confirm('Bạn có chắc muốn hủy suất chiếu này?')">
                                         @csrf
                                         @method('DELETE')
-
-                                        <button
-                                            class="btn btn-sm btn-danger"
-                                            type="submit"
-                                        >
-                                            Hủy
-                                        </button>
+                                        <button class="btn btn-sm btn-danger" type="submit">Hủy</button>
                                     </form>
                                 @endif
                             </div>
+                            @endif
                         </td>
                     </tr>
                 @empty
                     <tr>
                         <td colspan="8" class="text-center py-4">
-                            Chưa có suất chiếu. Hãy thêm suất chiếu đầu tiên.
+                            Không có suất chiếu nào từ 3 ngày trước tới nay. Chọn "Tất cả, cả suất cũ" hoặc một ngày cụ thể để xem suất cũ hơn.
                         </td>
                     </tr>
                 @endforelse
