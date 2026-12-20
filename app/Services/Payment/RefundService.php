@@ -98,6 +98,7 @@ class RefundService
                     PaymentRefund::STATUS_REQUESTED,
                     PaymentRefund::STATUS_PROCESSING,
                     PaymentRefund::STATUS_SUCCEEDED,
+                    PaymentRefund::STATUS_AWAITING_TRANSFER,
                 ])
                 ->exists();
             if ($activeRefund) {
@@ -119,7 +120,7 @@ class RefundService
 
             $result = $this->payments->gateway($payment->gateway)->refund($payment, $refund);
 
-            if (! $result['signature_valid'] || $result['status'] !== PaymentRefund::STATUS_SUCCEEDED) {
+            if (! $result['signature_valid'] || ! in_array($result['status'], PaymentRefund::SETTLED_STATUSES, true)) {
                 $refund->update([
                     'status' => PaymentRefund::STATUS_FAILED,
                     'gateway_response' => $result['raw'],
@@ -129,11 +130,13 @@ class RefundService
                 return $refund;
             }
 
+            $awaitingTransfer = $result['status'] === PaymentRefund::STATUS_AWAITING_TRANSFER;
             $refund->update([
-                'status' => PaymentRefund::STATUS_SUCCEEDED,
+                'status' => $result['status'],
                 'gateway_refund_id' => $result['gateway_refund_id'],
                 'gateway_response' => $result['raw'],
-                'processed_at' => now(),
+                // Chuyển khoản: chỉ chốt thời điểm khi nhân viên xác nhận đã chuyển trả.
+                'processed_at' => $awaitingTransfer ? null : now(),
             ]);
             $payment->update([
                 'status' => Payment::STATUS_REFUNDED,
@@ -154,6 +157,44 @@ class RefundService
     }
 
 
+
+    /** Nhân viên xác nhận đã chuyển khoản trả tiền cho khách. */
+    public function markTransferred(PaymentRefund $refund, User $staff, string $note): PaymentRefund
+    {
+        return DB::transaction(function () use ($refund, $staff, $note) {
+            $locked = PaymentRefund::whereKey($refund->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->isAwaitingTransfer()) {
+                throw ValidationException::withMessages([
+                    'refund' => 'Khoản này đã được xác nhận chuyển trả trước đó.',
+                ]);
+            }
+
+            Payment::whereKey($locked->payment_id)
+                ->where('status', Payment::STATUS_SUCCEEDED)
+                ->update(['status' => Payment::STATUS_REFUNDED, 'refunded_at' => now()]);
+            $locked->update([
+                'status' => PaymentRefund::STATUS_SUCCEEDED,
+                'processed_at' => now(),
+                'gateway_response' => array_merge($locked->gateway_response ?? [], [
+                    'transferred_by' => $staff->id,
+                    'transferred_at' => now()->toIso8601String(),
+                    'transfer_note' => $note,
+                ]),
+            ]);
+
+            AdminActivityLog::create([
+                'actor_id' => $staff->id,
+                'action' => 'refund.transferred',
+                'subject_type' => 'PaymentRefund',
+                'subject_id' => (string) $locked->id,
+                'http_method' => 'POST',
+                'response_status' => 200,
+                'after' => ['note' => $note, 'amount' => (float) $locked->amount],
+            ]);
+
+            return $locked;
+        });
+    }
 
     private function settleCounterRefund(Booking $lockedBooking, User $requester, ?string $reason): void
     {

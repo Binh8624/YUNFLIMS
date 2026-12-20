@@ -20,6 +20,10 @@
         <div class="alert {{ empty($result['failures']) ? 'alert-success' : 'alert-warning' }}" data-cancel-result>
             <div class="fw-bold mb-1">Đã hủy {{ $result['showtime_count'] }} suất chiếu.</div>
             <div>Đã hoàn tiền {{ $result['refunded_count'] }} đơn, tổng {{ $money($result['refunded_total']) }}. Đã gửi email báo cho {{ $result['emails_queued'] }} khách.</div>
+            @if (($result['awaiting_transfer_count'] ?? 0) > 0)
+                <div class="fw-bold mt-2">{{ $result['awaiting_transfer_count'] }} đơn khách trả bằng chuyển khoản, tổng {{ $money($result['awaiting_transfer_total']) }}: vé đã hủy nhưng rạp cần tự chuyển trả tiền.
+                    Xem danh sách ở <a href="{{ route('staff.transfers.index') }}#can-chuyen-tra" class="alert-link">Chuyển khoản → Cần chuyển trả cho khách</a>.</div>
+            @endif
             @if ($result['released_count'] > 0)
                 <div>Đã hủy {{ $result['released_count'] }} đơn đang chờ thanh toán và trả lại ghế.</div>
             @endif

@@ -24,8 +24,8 @@ class ScheduleGeneratorController extends Controller
     public function index()
     {
         return view('admin.showtimes.auto', [
-            'movies' => Movie::with('format')->where('status', '!=', 'inactive')->orderBy('title')->get(),
-            'rooms' => Room::with(['cinema', 'format'])
+            'movies' => Movie::with(['format', 'formats'])->where('status', '!=', 'inactive')->orderBy('title')->get(),
+            'rooms' => Room::with(['cinema', 'format', 'formats'])
                 ->where('is_active', true)
                 ->when(! request()->user()->managesAllCinemas(), fn ($query) => $query->whereIn('cinema_id', request()->user()->assignedCinemaIds()))
                 ->whereHas('cinema', fn ($query) => $query->where('is_active', true))
@@ -161,13 +161,15 @@ class ScheduleGeneratorController extends Controller
     {
         $user = request()->user();
         // Quản lý chi nhánh chỉ được xếp lịch trong các rạp được phân công.
-        $rooms = Room::with(['cinema', 'format'])
+        $rooms = Room::with(['cinema', 'format', 'formats'])
             ->when(! $user->managesAllCinemas(), fn ($query) => $query->whereIn('cinema_id', $user->assignedCinemaIds()));
 
         if ($data['auto_allocate']) {
             $rooms
                 ->where('is_active', true)
-                ->where('format_id', $data['format_id'])
+                ->where(fn ($query) => $query
+                    ->where('format_id', $data['format_id'])
+                    ->orWhereHas('formats', fn ($formats) => $formats->whereKey($data['format_id'])))
                 ->whereHas('cinema', fn ($query) => $query->where('is_active', true))
                 ->when($data['room_ids'] !== [], fn ($query) => $query->whereIn('id', $data['room_ids']));
         } else {
@@ -193,23 +195,23 @@ class ScheduleGeneratorController extends Controller
 
     private function buildPlan(array $data, Collection $rooms, bool $lockExisting = false): array
     {
-        $movie = Movie::with('format')->findOrFail($data['movie_id']);
+        $movie = Movie::with(['format', 'formats'])->findOrFail($data['movie_id']);
         $format = Format::findOrFail($data['format_id']);
 
         if (
             $movie->status === 'inactive'
             || ! $format->is_active
             || ! in_array($format->slug, ['2d', '3d', 'imax'], true)
-            || (int) $movie->format_id !== (int) $format->id
+            || ! self::supportsFormat($movie->format_id, $movie->formats, $format->id)
         ) {
             throw ValidationException::withMessages([
-                'format_id' => 'Định dạng lịch chiếu phải trùng với định dạng của phim.',
+                'format_id' => 'Phim này chưa được bật định dạng đã chọn (xem mục Định dạng trong trang sửa phim).',
             ]);
         }
 
         $compatibleRooms = $rooms->filter(fn (Room $room) => $room->is_active
             && $room->cinema?->is_active
-            && (int) $room->format_id === (int) $format->id);
+            && self::supportsFormat($room->format_id, $room->formats, $format->id));
 
         if ($compatibleRooms->isEmpty()) {
             throw ValidationException::withMessages([
@@ -409,7 +411,7 @@ class ScheduleGeneratorController extends Controller
                 $accepted[] = $candidate;
             }
 
-            $startsAt = $endsAt->addMinutes($breakMinutes);
+            $startsAt = self::roundUpToFiveMinutes($endsAt->addMinutes($breakMinutes));
         }
 
         return [
@@ -417,6 +419,21 @@ class ScheduleGeneratorController extends Controller
             'skipped' => $skipped,
             'count' => count($accepted),
         ];
+    }
+
+    /** Định dạng chính hoặc một trong các định dạng được tích thêm (phim/phòng). */
+    private static function supportsFormat(?int $primaryFormatId, Collection $formats, int $formatId): bool
+    {
+        return (int) $primaryFormatId === $formatId || $formats->contains('id', $formatId);
+    }
+
+    /** Giờ chiếu tròn 5 phút (11:58 -> 12:00) cho khách dễ nhớ. */
+    private static function roundUpToFiveMinutes(Carbon $time): Carbon
+    {
+        $time->second(0);
+        $remainder = $time->minute % 5;
+
+        return $remainder === 0 ? $time : $time->addMinutes(5 - $remainder);
     }
 
     private function hasConflict(

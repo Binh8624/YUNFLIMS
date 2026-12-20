@@ -33,6 +33,55 @@
         </div>
     </form>
 
+    <h2 class="h5 mt-4 mb-2" id="can-chuyen-tra">Cần chuyển trả cho khách
+        @if ($awaitingRefunds->isNotEmpty())<span class="badge bg-danger ms-1">{{ $awaitingRefunds->count() }}</span>@endif
+    </h2>
+    <p class="small text-secondary">Vé trả bằng chuyển khoản đã bị hủy (hoặc tiền về sau khi hết giờ giữ ghế). Rạp phải tự chuyển trả tiền: gọi khách hỏi số tài khoản, chuyển tiền từ tài khoản của rạp, rồi bấm "Đã chuyển trả".</p>
+    @if ($awaitingRefunds->isEmpty())
+        <p class="text-secondary">Không có khoản nào cần chuyển trả.</p>
+    @else
+        <div class="table-responsive cinema-panel mb-2">
+            <table class="table table-cards table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr><th>Đơn</th><th>Khách hàng</th><th class="text-end">Số tiền phải trả</th><th>Lý do</th><th>Từ lúc</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($awaitingRefunds as $refund)
+                        @php
+                            $refundPayment = $refund->payment;
+                            $refundCustomer = $refundPayment?->booking?->user ?? $refundPayment?->concessionOrder?->user;
+                        @endphp
+                        <tr>
+                            <td>
+                                @if ($refundPayment?->booking)
+                                    Vé {{ $refundPayment->booking->booking_code }}<br><span class="small text-secondary">{{ $refundPayment->booking->showtime?->movie?->title }}</span>
+                                @else
+                                    Đồ ăn {{ $refundPayment?->concessionOrder?->order_code }}
+                                @endif
+                                <br><span class="small text-secondary">Nội dung khách đã chuyển: {{ $refundPayment ? \App\Services\Payment\BankTransferGateway::transferContent($refundPayment) : '' }}</span>
+                            </td>
+                            <td>{{ $refundCustomer?->name ?? $refundPayment?->booking?->customer_name ?? '—' }}<br>
+                                <span class="small text-secondary">{{ $refundCustomer?->phone ?? $refundPayment?->booking?->customer_phone }}</span><br>
+                                <span class="small text-secondary">{{ $refundCustomer?->email }}</span></td>
+                            <td class="text-end fw-bold text-warning">{{ number_format((float) $refund->amount, 0, ',', '.') }} đ</td>
+                            <td class="small">{{ $refund->reason }}</td>
+                            <td>{{ $refund->created_at?->format('H:i d/m/Y') }}</td>
+                            <td style="min-width: 260px">
+                                <form method="POST" action="{{ route('staff.transfers.refunded', $refund) }}"
+                                      onsubmit="return confirm('Bạn đã chuyển trả {{ number_format((float) $refund->amount, 0, ',', '.') }} đ cho khách?')">
+                                    @csrf
+                                    <input name="note" class="form-control form-control-sm mb-1" maxlength="500" required
+                                           placeholder="Ví dụ: Đã chuyển vào STK 0123... Vietcombank, mã GD 123456" aria-label="Ghi chú chuyển trả">
+                                    <button type="submit" class="btn btn-sm btn-success w-100"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Đã chuyển trả</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
     @php
         $rows = [
             ['title' => 'Đang chờ tiền về', 'items' => $waiting, 'empty' => 'Không có khách nào đang chờ xác nhận chuyển khoản.', 'late' => false],

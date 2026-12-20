@@ -11,6 +11,11 @@ class PaymentRefund extends Model
     public const STATUS_PROCESSING = 'processing';
     public const STATUS_SUCCEEDED = 'succeeded';
     public const STATUS_FAILED = 'failed';
+    /** Chuyển khoản ngân hàng: vé đã hủy, rạp còn phải tự chuyển trả tiền cho khách. */
+    public const STATUS_AWAITING_TRANSFER = 'awaiting_transfer';
+
+    /** Hoàn tiền đã chốt: cổng đã trả tiền, hoặc vé đã hủy và chờ rạp chuyển khoản trả. */
+    public const SETTLED_STATUSES = [self::STATUS_SUCCEEDED, self::STATUS_AWAITING_TRANSFER];
 
     protected $fillable = [
         'payment_id',
@@ -44,6 +49,16 @@ class PaymentRefund extends Model
     public function booking(): BelongsTo
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    public function isSettled(): bool
+    {
+        return in_array($this->status, self::SETTLED_STATUSES, true);
+    }
+
+    public function isAwaitingTransfer(): bool
+    {
+        return $this->status === self::STATUS_AWAITING_TRANSFER;
     }
 
     public function requester(): BelongsTo

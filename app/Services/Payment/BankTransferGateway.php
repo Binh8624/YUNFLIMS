@@ -120,7 +120,7 @@ class BankTransferGateway implements PaymentGateway
     {
         return [
             'signature_valid' => true,
-            'status' => PaymentRefund::STATUS_SUCCEEDED,
+            'status' => PaymentRefund::STATUS_AWAITING_TRANSFER,
             'gateway_refund_id' => 'HOANTAY-' . strtoupper(Str::random(8)),
             'message' => 'Rạp tự chuyển trả tiền cho khách',
             'raw' => ['order_ref' => $payment->order_ref, 'refund_id' => $refund->id, 'manual' => true],

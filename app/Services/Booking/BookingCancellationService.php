@@ -20,6 +20,8 @@ class BookingCancellationService
     public const OUTCOME_RELEASED = 'released';
 
     public const OUTCOME_REFUNDED = 'refunded';
+    /** Vé chuyển khoản đã hủy, rạp còn phải chuyển trả tiền cho khách. */
+    public const OUTCOME_AWAITING_TRANSFER = 'awaiting_transfer';
 
     public function __construct(
         private BookingReleaser $releaser,
@@ -73,13 +75,13 @@ class BookingCancellationService
         }
 
         $refund = $this->refunds->request($booking, $actor, $reason);
-        if ($refund && $refund->status !== PaymentRefund::STATUS_SUCCEEDED) {
+        if ($refund && ! $refund->isSettled()) {
             throw ValidationException::withMessages([
                 'booking' => 'Cổng thanh toán chưa hoàn tiền thành công. Vé vẫn giữ nguyên, vui lòng thử lại sau.',
             ]);
         }
 
-        return self::OUTCOME_REFUNDED;
+        return $refund?->isAwaitingTransfer() ? self::OUTCOME_AWAITING_TRANSFER : self::OUTCOME_REFUNDED;
     }
 
     /**

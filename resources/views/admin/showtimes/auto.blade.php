@@ -8,7 +8,7 @@
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
     <div class="card bg-dark border-secondary mb-4"><div class="card-body">
         <form method="POST" action="{{ route('admin.showtimes.auto.preview') }}" class="row g-3">@csrf
-            <div class="col-md-6"><label class="form-label">Phim</label><select name="movie_id" class="form-select" required><option value="">Chọn phim</option>@foreach ($movies as $movie)<option value="{{ $movie->id }}" data-format-id="{{ $movie->format_id }}" @selected(old('movie_id') == $movie->id)>{{ $movie->title }} · {{ $movie->duration }} phút ({{ $movie->format?->name }})</option>@endforeach</select></div>
+            <div class="col-md-6"><label class="form-label">Phim</label><select name="movie_id" class="form-select" required><option value="">Chọn phim</option>@foreach ($movies as $movie)<option value="{{ $movie->id }}" data-format-id="{{ $movie->format_id }}" data-format-ids="{{ $movie->formats->pluck('id')->push($movie->format_id)->filter()->unique()->implode(',') }}" @selected(old('movie_id') == $movie->id)>{{ $movie->title }} · {{ $movie->duration }} phút ({{ $movie->formats->pluck('name')->push($movie->format?->name)->filter()->unique()->implode(', ') }})</option>@endforeach</select></div>
             <div class="col-md-6"><label class="form-label">Định dạng</label><select name="format_id" class="form-select" required><option value="">Chọn định dạng</option>@foreach ($formats as $format)<option value="{{ $format->id }}" @selected(old('format_id') == $format->id)>{{ $format->name }}</option>@endforeach</select></div>
             <div class="col-md-3"><label class="form-label">Ngày chiếu</label><input type="date" name="starts_on" min="{{ now()->toDateString() }}" value="{{ old('starts_on', now()->toDateString()) }}" class="form-control" required></div>
             <div class="col-md-3" id="ends-on-field"><label class="form-label">Ngày kết thúc</label><input type="date" name="ends_on" min="{{ now()->toDateString() }}" value="{{ old('ends_on', now()->toDateString()) }}" class="form-control"></div>
@@ -49,7 +49,7 @@
                     <div class="row g-2">
                         @foreach ($rooms as $room)
                             <div class="col-sm-6 col-xl-4">
-                                <label class="schedule-choice w-100 room-format-option" data-format-id="{{ $room->format_id }}">
+                                <label class="schedule-choice w-100 room-format-option" data-format-id="{{ $room->format_id }}" data-format-ids="{{ $room->formats->pluck('id')->push($room->format_id)->filter()->unique()->implode(',') }}">
                                     <input
                                         class="schedule-choice-input"
                                         type="checkbox"
@@ -140,13 +140,18 @@
     function updateScheduleFormats() {
         const isDailyFill = dailyFill.checked;
         if (isDailyFill) autoAllocate.checked = false;
-        const formatId = movieSelect.selectedOptions[0]?.dataset.formatId || '';
-        formatSelect.value = formatId;
+        const movieOption = movieSelect.selectedOptions[0];
+        const movieFormatIds = (movieOption?.dataset.formatIds || '').split(',').filter(Boolean);
+        // Giữ định dạng đang chọn nếu phim hỗ trợ, nếu không thì chọn định dạng chính của phim.
+        if (!movieFormatIds.includes(formatSelect.value)) {
+            formatSelect.value = movieOption?.dataset.formatId || movieFormatIds[0] || '';
+        }
+        const formatId = formatSelect.value;
         Array.from(formatSelect.options).forEach((option) => {
-            if (option.value) option.disabled = option.value !== formatId;
+            if (option.value) option.disabled = !movieFormatIds.includes(option.value);
         });
         roomChoices.forEach((choice) => {
-            const compatible = formatId !== '' && choice.dataset.formatId === formatId;
+            const compatible = formatId !== '' && (choice.dataset.formatIds || choice.dataset.formatId).split(',').includes(formatId);
             choice.hidden = !compatible;
             const input = choice.querySelector('input');
             input.disabled = !compatible;
@@ -169,7 +174,8 @@
         }
     }
 
-    movieSelect.addEventListener('change', updateScheduleFormats);
+    movieSelect.addEventListener('change', () => { formatSelect.value = ''; updateScheduleFormats(); });
+    formatSelect.addEventListener('change', updateScheduleFormats);
     autoAllocate.addEventListener('change', updateScheduleFormats);
     dailyFill.addEventListener('change', updateScheduleFormats);
     manualRoomSelection.addEventListener('change', (event) => {

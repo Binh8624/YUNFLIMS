@@ -22,7 +22,7 @@ class BookingController extends Controller
         $cinemaIds = $request->user()->assignedCinemaIds();
         $bookings = Booking::query()
             ->whereHas('showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
-            ->with(['user', 'seller', 'showtime.movie', 'showtime.room.cinema'])
+            ->with(['user', 'seller', 'showtime.movie', 'showtime.room.cinema', 'concessionOrders'])
             ->when(isset($filters['status']), fn ($query) => $query->where('status', $filters['status']))
             ->when(isset($filters['payment_status']), fn ($query) => $query->where(
                 'payment_status',

@@ -276,6 +276,9 @@ Route::prefix('staff')
             Route::post('/transfers/{payment}/confirm', [\App\Http\Controllers\Staff\BankTransferController::class, 'confirm'])
                 ->middleware('throttle:30,1,staff.transfers.confirm')
                 ->name('transfers.confirm');
+            Route::post('/transfers/refunds/{refund}/done', [\App\Http\Controllers\Staff\BankTransferController::class, 'refunded'])
+                ->middleware('throttle:30,1,staff.transfers.refunded')
+                ->name('transfers.refunded');
         });
 
         Route::middleware('can:manage-concessions')->group(function () {

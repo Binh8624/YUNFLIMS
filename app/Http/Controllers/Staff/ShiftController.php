@@ -95,6 +95,11 @@ class ShiftController extends Controller
             }
             $locked->closed_at = now();
             $totals = $summary->forShift($locked);
+            if (abs((float) $data['counted_cash'] - $totals['expected_cash']) >= 0.01 && trim((string) ($data['note'] ?? '')) === '') {
+                throw ValidationException::withMessages([
+                    'note' => 'Tiền đếm được lệch với tiền dự kiến ('.number_format((float) $data['counted_cash'] - $totals['expected_cash'], 0, ',', '.').' đ). Vui lòng ghi lý do vào ô Ghi chú trước khi đóng ca.',
+                ]);
+            }
             $locked->fill([
                 'cash_sales' => $totals['cash_sales'],
                 'ticket_revenue' => $totals['ticket_revenue'],

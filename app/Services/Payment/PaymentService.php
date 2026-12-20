@@ -5,6 +5,7 @@ namespace App\Services\Payment;
 use App\Models\Booking;
 use App\Models\ConcessionOrder;
 use App\Models\Payment;
+use App\Models\PaymentRefund;
 use App\Models\PaymentEvent;
 use App\Models\User;
 use App\Services\Booking\BookingConfirmationService;
@@ -407,6 +408,21 @@ class PaymentService
                         'paid_at' => now(),
                         'gateway_response' => $payload + ['late_success' => true],
                     ]);
+                    if ($payment->gateway === BankTransferGateway::NAME) {
+                        // Tiền chuyển khoản về muộn: đưa vào danh sách "Cần chuyển trả cho khách" của quầy.
+                        PaymentRefund::firstOrCreate(
+                            ['payment_id' => $payment->id, 'status' => PaymentRefund::STATUS_AWAITING_TRANSFER],
+                            [
+                                'booking_id' => $payment->booking_id,
+                                'amount' => $payment->amount,
+                                'idempotency_key' => (string) \Illuminate\Support\Str::uuid(),
+                                'reason' => 'Tiền chuyển khoản về sau khi đơn đã hết hạn giữ ghế.',
+                                'requested_at' => now(),
+                                'gateway_refund_id' => 'HOANTAY-' . strtoupper(\Illuminate\Support\Str::random(8)),
+                                'gateway_response' => ['order_ref' => $payment->order_ref, 'manual' => true, 'late_success' => true],
+                            ],
+                        );
+                    }
                     Log::warning('Thanh toán thành công sau khi đơn đã hết hạn, cần hoàn tiền thủ công.', [
                         'payment_id' => $payment->id,
                         'order_ref' => $payment->order_ref,

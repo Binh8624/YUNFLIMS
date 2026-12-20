@@ -61,7 +61,7 @@ class ShowtimeCancelledMail extends Mailable
     private function refundAmount(): float
     {
         $refunded = PaymentRefund::where('booking_id', $this->booking->id)
-            ->where('status', PaymentRefund::STATUS_SUCCEEDED)
+            ->whereIn('status', PaymentRefund::SETTLED_STATUSES)
             ->sum('amount');
         if ((float) $refunded > 0) {
             return round((float) $refunded, 2);

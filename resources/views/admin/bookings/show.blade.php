@@ -50,7 +50,11 @@
             <h2 class="h5 mb-3">Thanh toán</h2>
             <dl class="row">
                 <dt class="col-5 text-secondary">Trạng thái đơn</dt><dd class="col-7">{{ \App\Support\Labels::bookingStatus($booking->status) }}</dd>
-                <dt class="col-5 text-secondary">Trạng thái tiền</dt><dd class="col-7">{{ \App\Support\Labels::paymentStatus($booking->payment_status) }}</dd>
+                <dt class="col-5 text-secondary">Trạng thái tiền</dt><dd class="col-7">{{ \App\Support\Labels::paymentStatus($booking->payment_status) }}
+                    @if ($booking->refunds()->where('status', \App\Models\PaymentRefund::STATUS_AWAITING_TRANSFER)->exists())
+                        <div class="small text-warning">Chưa chuyển trả tiền cho khách. <a href="{{ route('staff.transfers.index') }}#can-chuyen-tra" class="link-warning">Xem mục Cần chuyển trả</a></div>
+                    @endif
+                </dd>
                 <dt class="col-5 text-secondary">Phương thức</dt><dd class="col-7">{{ \App\Support\Labels::paymentMethod($booking->payment_method) }}</dd>
                 <dt class="col-5 text-secondary">Mã giao dịch</dt><dd class="col-7 text-break">{{ $booking->payment_reference ?: '—' }}</dd>
                 <dt class="col-5 text-secondary">Thời điểm trả</dt><dd class="col-7">{{ $booking->paid_at?->format('d/m/Y H:i') ?? '—' }}</dd>

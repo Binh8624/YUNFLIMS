@@ -20,7 +20,7 @@ class BookingController extends Controller
         $showAutoCancelled = $request->boolean('show_cancelled') || $request->input('status') === 'cancelled';
         $bookings = Booking::query()
             ->whereHas('showtime.room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
-            ->with(['user', 'seller', 'showtime.movie', 'showtime.room.cinema'])
+            ->with(['user', 'seller', 'showtime.movie', 'showtime.room.cinema', 'concessionOrders'])
             ->withCount('bookingSeats')
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->input('status')))
             ->when($request->filled('payment_status'), fn ($query) => $query->where('payment_status', $request->input('payment_status')))
@@ -88,9 +88,11 @@ class BookingController extends Controller
 
         return redirect()->route('admin.bookings.show', $booking)->with(
             'success',
-            $outcome === BookingCancellationService::OUTCOME_REFUNDED
-                ? 'Đã hủy vé và hoàn tiền cho khách.'
-                : 'Đơn đặt vé đã được hủy.'
+            match ($outcome) {
+                BookingCancellationService::OUTCOME_REFUNDED => 'Đã hủy vé và hoàn tiền cho khách.',
+                BookingCancellationService::OUTCOME_AWAITING_TRANSFER => 'Đã hủy vé. Khách trả bằng chuyển khoản nên rạp cần tự chuyển trả tiền: xem mục "Cần chuyển trả cho khách" ở trang Chuyển khoản.',
+                default => 'Đơn đặt vé đã được hủy.',
+            }
         );
     }
 

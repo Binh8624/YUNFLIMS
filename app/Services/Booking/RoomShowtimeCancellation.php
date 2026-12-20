@@ -102,6 +102,8 @@ class RoomShowtimeCancellation
             'released_count' => 0,
             'refunded_count' => 0,
             'refunded_total' => 0.0,
+            'awaiting_transfer_count' => 0,
+            'awaiting_transfer_total' => 0.0,
             'emails_queued' => 0,
             'failures' => [],
         ];
@@ -146,7 +148,7 @@ class RoomShowtimeCancellation
             $amount = $booking->grandTotal();
             try {
                 $refund = $this->refunds->request($booking, $actor, $reasonText);
-                if ($refund && $refund->status !== PaymentRefund::STATUS_SUCCEEDED) {
+                if ($refund && ! $refund->isSettled()) {
                     throw ValidationException::withMessages([
                         'booking' => 'Cổng thanh toán chưa hoàn tiền thành công.',
                     ]);
@@ -162,8 +164,13 @@ class RoomShowtimeCancellation
                 continue;
             }
 
-            $result['refunded_count']++;
-            $result['refunded_total'] += $amount;
+            if ($refund?->isAwaitingTransfer()) {
+                $result['awaiting_transfer_count']++;
+                $result['awaiting_transfer_total'] += (float) $refund->amount;
+            } else {
+                $result['refunded_count']++;
+                $result['refunded_total'] += $amount;
+            }
 
             try {
                 if ($this->mailer->queueShowtimeCancelled($booking->fresh())) {
@@ -175,6 +182,7 @@ class RoomShowtimeCancellation
         }
 
         $result['refunded_total'] = round($result['refunded_total'], 2);
+        $result['awaiting_transfer_total'] = round($result['awaiting_transfer_total'], 2);
 
         AdminActivityLog::create([
             'actor_id' => $actor->id,

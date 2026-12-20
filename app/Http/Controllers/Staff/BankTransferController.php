@@ -7,7 +7,9 @@ use App\Models\AdminActivityLog;
 use App\Models\Payment;
 use App\Models\PaymentEvent;
 use App\Models\User;
+use App\Models\PaymentRefund;
 use App\Services\Payment\BankTransferGateway;
+use App\Services\Payment\RefundService;
 use App\Services\Payment\PaymentService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -42,7 +44,32 @@ class BankTransferController extends Controller
             ->limit(50)
             ->get();
 
-        return view('staff.transfers.index', compact('waiting', 'expired', 'search'));
+        // Vé chuyển khoản đã hủy (hoặc tiền về muộn): rạp còn nợ khách, chờ nhân viên chuyển trả.
+        $awaitingRefunds = PaymentRefund::query()
+            ->where('status', PaymentRefund::STATUS_AWAITING_TRANSFER)
+            ->whereIn('payment_id', $base()->select('payments.id'))
+            ->with(['payment.booking.user', 'payment.booking.showtime.movie', 'payment.concessionOrder.user'])
+            ->oldest('id')
+            ->limit(200)
+            ->get();
+
+        return view('staff.transfers.index', compact('waiting', 'expired', 'search', 'awaitingRefunds'));
+    }
+
+    public function refunded(Request $request, PaymentRefund $refund, RefundService $refunds)
+    {
+        $user = $request->user();
+        abort_unless($this->scoped(Payment::whereKey($refund->payment_id)->where('gateway', BankTransferGateway::NAME), $user)->exists(), 403, 'Khoản này không thuộc rạp hoặc công việc được phân công.');
+        $data = $request->validate([
+            'note' => ['required', 'string', 'max:500'],
+        ], [
+            'note.required' => 'Ghi lại tài khoản đã chuyển trả hoặc mã giao dịch ngân hàng để tra soát sau này.',
+        ]);
+
+        $refunds->markTransferred($refund, $user, trim($data['note']));
+
+        return redirect()->route('staff.transfers.index')
+            ->with('success', 'Đã ghi nhận chuyển trả ' . number_format((float) $refund->amount, 0, ',', '.') . ' đ cho khách.');
     }
 
     public function confirm(Request $request, Payment $payment, PaymentService $payments)

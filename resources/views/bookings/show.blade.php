@@ -8,6 +8,11 @@
     $movie = $showtime->movie;
     $startsAt = $showtime->starts_at->copy()->locale('vi');
     $isPaid = $booking->status === 'confirmed' && $booking->payment_status === 'paid';
+    // Vé trả bằng chuyển khoản: rạp không biết tài khoản của khách nên khách không tự hủy online được.
+    $paidByTransfer = $booking->payment_method === \App\Services\Payment\BankTransferGateway::NAME;
+    $awaitingRefund = $booking->payment_status === 'refunded'
+        ? $booking->refunds()->where('status', \App\Models\PaymentRefund::STATUS_AWAITING_TRANSFER)->first()
+        : null;
     $seatLabelOf = fn ($bookingSeat) => $bookingSeat->seat->seat_code ?? ($bookingSeat->seat->row_number . $bookingSeat->seat->seat_number);
     $hasConcessionOrDiscount = $booking->concessionTotal() > 0 || (float) ($booking->discount_amount ?? 0) > 0;
 @endphp
@@ -62,7 +67,11 @@
                 @endif
             </x-ui.info>
             <x-ui.info label="Trạng thái thanh toán" icon="bi-receipt">
-                <span class="{{ $booking->payment_status === 'paid' ? 'text-success' : 'text-warning' }}">{{ $booking->payment_status === 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán' }}</span>
+                @if ($awaitingRefund)
+                    <span class="text-warning">Rạp đang chuyển trả {{ number_format((float) $awaitingRefund->amount, 0, ',', '.') }} đ cho bạn</span>
+                @else
+                    <span class="{{ $booking->payment_status === 'paid' ? 'text-success' : 'text-warning' }}">{{ in_array($booking->payment_status, ['paid', 'refunded'], true) ? \App\Support\Labels::paymentStatus($booking->payment_status) : 'Chưa thanh toán' }}</span>
+                @endif
             </x-ui.info>
         </div>
 
@@ -131,7 +140,9 @@
 
             @if ($isPaid && $booking->customerRefundDeadline())
                 <p class="small text-secondary mt-3 mb-0">
-                    @if ($booking->customerRefundDeadline()->isFuture())
+                    @if ($paidByTransfer)
+                        Vé trả bằng chuyển khoản không tự hủy online được. Muốn hủy vé, vui lòng liên hệ quầy vé để rạp chuyển trả tiền cho bạn.
+                    @elseif ($booking->customerRefundDeadline()->isFuture())
                         Bạn có thể tự hủy vé và hoàn tiền đến {{ $booking->customerRefundDeadline()->format('H:i d/m/Y') }}.
                     @else
                         Đã quá hạn tự hủy vé online ({{ $booking->customerRefundDeadline()->format('H:i d/m/Y') }}). Vui lòng liên hệ quầy vé nếu cần hỗ trợ.
@@ -161,7 +172,7 @@
                         @csrf
                         <button type="submit" class="btn btn-outline-light">Hủy giữ ghế</button>
                     </form>
-                @elseif ($isPaid && $booking->customerRefundDeadline()?->isFuture())
+                @elseif ($isPaid && ! $paidByTransfer && $booking->customerRefundDeadline()?->isFuture())
                     <form method="POST" action="{{ route('bookings.cancel', $booking) }}" onsubmit="return confirm('Hủy vé và yêu cầu hoàn tiền theo chính sách? Điểm thưởng của đơn sẽ bị thu hồi.')">
                         @csrf
                         <button type="submit" class="btn btn-outline-warning" title="Tự hủy được đến {{ $booking->customerRefundDeadline()->format('H:i d/m/Y') }}">Hủy vé &amp; hoàn tiền</button>
