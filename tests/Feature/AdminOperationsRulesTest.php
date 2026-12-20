@@ -178,7 +178,7 @@ class AdminOperationsRulesTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.rooms.seats.index', $room))
             ->assertOk()
-            ->assertSee('Đang khóa thêm, xóa và đổi vị trí ghế');
+            ->assertSee('Chưa sửa được sơ đồ phòng hôm nay');
         $this->actingAs($admin)->put(route('admin.rooms.seats.update', [$room, $seat]), ['row_number' => $seat->row_number, 'seat_number' => $seat->seat_number, 'seat_type' => 'standard', 'is_active' => 0])
             ->assertSessionHasErrors('room');
         $this->assertTrue((bool) $seat->fresh()->is_active);
