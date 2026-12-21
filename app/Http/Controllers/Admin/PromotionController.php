@@ -104,9 +104,9 @@ class PromotionController extends Controller
             'code' => ['required', 'string', 'min:4', 'max:30', 'regex:/^[A-Z0-9-]+$/', Rule::unique('promotions', 'code')->ignore($promotion?->id)],
             'description' => ['nullable', 'string', 'max:1000'],
             'discount_type' => ['required', Rule::in(array_keys(Promotion::typeOptions()))],
-            'discount_value' => ['required', 'numeric', 'min:1', 'max:100000000'],
-            'max_discount_amount' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
-            'min_order_amount' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'discount_value' => ['required', 'numeric', 'min:1', 'max:1000000'],
+            'max_discount_amount' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'min_order_amount' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
             'usage_limit' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'per_user_limit' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'starts_at' => ['nullable', 'date'],
@@ -120,6 +120,9 @@ class PromotionController extends Controller
         ], [
             'code.regex' => 'Mã chỉ gồm chữ in hoa, số và dấu gạch ngang.',
             'ends_at.after' => 'Thời gian kết thúc phải sau thời gian bắt đầu.',
+            'discount_value.max' => 'Mức giảm tối đa 1.000.000 đ (hoặc 100%).',
+            'max_discount_amount.max' => 'Mức giảm tối đa không quá 1.000.000 đ.',
+            'min_order_amount.max' => 'Giá trị đơn tối thiểu không quá 10.000.000 đ.',
         ]);
 
         $fail = fn (string $field, string $message) => throw \Illuminate\Validation\ValidationException::withMessages([$field => $message]);
