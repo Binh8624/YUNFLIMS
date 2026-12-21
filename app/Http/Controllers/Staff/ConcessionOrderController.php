@@ -90,7 +90,7 @@ class ConcessionOrderController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:30'],
             'items.*' => ['required', 'integer', 'min:0', 'max:20'],
             'customer_name' => ['nullable', 'string', 'max:255', 'required_without:customer_phone'],
-            'customer_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+()\-\s]{8,30}$/', 'required_without:customer_name'],
+            'customer_phone' => ['nullable', 'string', 'max:30', new \App\Rules\VietnamesePhone, 'required_without:customer_name'],
             'pos_request_key' => ['required', 'uuid'],
         ]);
         $cinema = Cinema::query()

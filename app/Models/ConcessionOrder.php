@@ -10,6 +10,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ConcessionOrder extends Model
 {
+    /** Số đơn đồ ăn mua riêng chưa thanh toán tối đa của một khách. */
+    public const MAX_PENDING_PER_USER = 3;
+
+    /** Đơn đồ ăn mua riêng chưa thanh toán quá số giờ này thì tự hủy. */
+    public const PENDING_EXPIRE_HOURS = 24;
+
     protected $fillable = [
         'order_code',
         'user_id',

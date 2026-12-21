@@ -80,6 +80,10 @@ class RefundService
                 // Vé bán tại quầy thu tiền mặt: quầy trả tiền mặt cho khách (ghi vào ca của người trả).
                 return $this->settleManualRefund($lockedBooking, $requester, $reason, PaymentRefund::METHOD_CASH, null);
             }
+            if (! $payment && $lockedBooking->payment_method === 'free') {
+                // Đơn 0 đ: trả ghế, trả lượt dùng mã giảm giá; chỉ tiền thu thêm tại quầy (nếu có) được trả tiền mặt.
+                return $this->settleManualRefund($lockedBooking, $requester, $reason, PaymentRefund::METHOD_CASH, null);
+            }
             if (! $payment) {
                 throw ValidationException::withMessages([
                     'booking' => 'Không tìm thấy giao dịch thành công để hoàn tiền.',

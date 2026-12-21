@@ -56,6 +56,20 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // "Không đúng định dạng H:i" → mô tả dễ hiểu bằng tiếng Việt.
+        \Illuminate\Support\Facades\Validator::replacer('date_format', function (string $message, string $attribute, string $rule, array $parameters) {
+            $formats = [
+                'H:i' => 'giờ:phút (ví dụ 19:30)',
+                'H:i:s' => 'giờ:phút:giây',
+                'Y-m-d' => 'ngày/tháng/năm',
+                'Y-m-d H:i' => 'ngày/tháng/năm giờ:phút',
+                'Y-m-d H:i:s' => 'ngày/tháng/năm giờ:phút',
+                'Y-m' => 'tháng/năm',
+            ];
+
+            return str_replace(':format', $formats[$parameters[0] ?? ''] ?? 'ngày giờ hợp lệ', $message);
+        });
+
         // Thông báo lỗi ngày tháng: "today/now/tomorrow" hiển thị bằng tiếng Việt.
         foreach (['after', 'after_or_equal', 'before', 'before_or_equal'] as $rule) {
             \Illuminate\Support\Facades\Validator::replacer($rule, function (string $message, string $attribute, string $rule, array $parameters, $validator) {

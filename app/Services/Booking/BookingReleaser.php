@@ -40,6 +40,7 @@ class BookingReleaser
     public function releaseExpiredHolds(): int
     {
         $this->expireAbandonedGatewayPayments();
+        $this->expireStaleConcessionOrders();
 
         return DB::transaction(function () {
             $expiredIds = Booking::query()
@@ -68,6 +69,26 @@ class BookingReleaser
 
             return count($expiredIds);
         }, 3);
+    }
+
+    /**
+     * Đơn đồ ăn mua riêng tạo quá 24 giờ mà chưa trả (và không có chuyển khoản đang chờ đối soát) thì tự hủy,
+     * để danh sách chờ ở quầy không đầy đơn bỏ dở.
+     */
+    public function expireStaleConcessionOrders(): int
+    {
+        return ConcessionOrder::query()
+            ->whereNull('booking_id')
+            ->where('status', 'pending')
+            ->where('created_at', '<=', now()->subHours(ConcessionOrder::PENDING_EXPIRE_HOURS))
+            ->whereDoesntHave('payments', fn ($query) => $query->where('status', Payment::STATUS_PENDING))
+            ->update([
+                'status' => 'cancelled',
+                'fulfillment_status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancellation_reason' => 'Đơn đồ ăn quá '.ConcessionOrder::PENDING_EXPIRE_HOURS.' giờ chưa thanh toán nên đã tự hủy.',
+                'updated_at' => now(),
+            ]);
     }
 
     /**

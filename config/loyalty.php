@@ -1,9 +1,8 @@
 <?php
 
 return [
-    // Mỗi 10.000đ thực trả (vé + đồ ăn − giảm giá) được 1 điểm, tối thiểu 10 điểm/đơn.
+    // Mỗi trọn 10.000đ thực trả (vé + đồ ăn − giảm giá) được 1 điểm; đơn 0đ không có điểm.
     'vnd_per_point' => 10000,
-    'min_points_per_order' => 10,
 
     // Hạng tính theo điểm tích lũy trọn đời (đổi điểm không làm tụt hạng).
     'tiers' => [

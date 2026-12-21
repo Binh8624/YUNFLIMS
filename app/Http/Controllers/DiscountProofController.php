@@ -18,13 +18,14 @@ class DiscountProofController extends Controller
     public function store(Request $request, DiscountProofs $proofs)
     {
         $request->validate([
-            'proof' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.DiscountProofs::MAX_KB],
+            'proof' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.DiscountProofs::MAX_KB, 'dimensions:min_width=300,min_height=300'],
             'proof_consent' => ['accepted'],
         ], [
             'proof.required' => 'Hãy chọn ảnh thẻ học sinh, sinh viên hoặc căn cước.',
             'proof.image' => 'Ảnh giấy tờ phải là tệp ảnh (JPG hoặc PNG).',
             'proof.mimes' => 'Ảnh giấy tờ phải là tệp JPG, PNG hoặc WEBP.',
             'proof.max' => 'Ảnh giấy tờ tối đa 5 MB.',
+            'proof.dimensions' => 'Ảnh giấy tờ quá nhỏ, không đọc được. Hãy chụp rõ, ảnh tối thiểu 300×300 điểm ảnh.',
             'proof_consent.accepted' => 'Hãy đánh dấu đồng ý cho rạp xem ảnh giấy tờ.',
         ]);
         $user = $request->user();

@@ -201,6 +201,23 @@ class Booking extends Model
             ->all();
     }
 
+    /**
+     * Ghế đang giữ nhưng rạp vừa khóa (ghế hỏng, sửa chữa): không cho thanh toán ghế đó.
+     *
+     * @return list<string> mã ghế
+     */
+    public function lockedHeldSeatCodes(): array
+    {
+        return $this->bookingSeats()
+            ->whereNull('released_at')
+            ->whereHas('seat', fn ($query) => $query->where('is_active', false))
+            ->with('seat')
+            ->get()
+            ->map(fn ($bookingSeat) => $bookingSeat->seat?->seat_code ?? (string) $bookingSeat->seat_id)
+            ->values()
+            ->all();
+    }
+
     public function ticketPrinter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'tickets_printed_by');

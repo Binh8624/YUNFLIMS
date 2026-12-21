@@ -682,6 +682,16 @@ class BookingController extends Controller
             ]);
         }
 
+        if ($booking->status === 'pending' && ($lockedSeats = $booking->lockedHeldSeatCodes()) !== []) {
+            return redirect()->route('bookings.payment', $booking)->withErrors([
+                'payment' => 'Ghế '.implode(', ', $lockedSeats).' vừa được rạp tạm khóa (đang sửa chữa) nên không bán được. Vui lòng hủy đơn này và chọn ghế khác.',
+            ]);
+        }
+
+        if ($request->boolean('confirm_free')) {
+            return $this->confirmFreeBooking($booking, $payments, $confirmation);
+        }
+
         if ($request->filled('gateway') || $request->filled('method')) {
             return $this->startGatewayPayment($request, $booking, $payments);
         }
@@ -721,6 +731,39 @@ class BookingController extends Controller
         return $error
             ? $redirect->withErrors(['payment' => $error])
             : $redirect->with('success', 'Thanh toán thành công. Vé đã được xác nhận và điểm tích lũy đã được cập nhật.');
+    }
+
+    /** Đơn 0 đ (mã giảm giá trừ hết): xác nhận luôn, không tạo giao dịch chuyển khoản 0 đ. */
+    private function confirmFreeBooking(Booking $booking, PaymentService $payments, BookingConfirmationService $confirmation)
+    {
+        $error = DB::transaction(function () use ($booking, $payments, $confirmation) {
+            $locked = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->isPaid()) {
+                return null;
+            }
+            if ($locked->status !== 'pending' || $locked->payment_status === 'paid') {
+                return 'Đơn vé đã bị hủy hoặc giao dịch đã được xử lý.';
+            }
+            if ($this->releaser->expireLockedHold($locked)) {
+                return 'Thời gian giữ ghế đã hết. Vui lòng đặt lại ghế.';
+            }
+            if ($payments->payableAmount($locked) > 0) {
+                return 'Đơn này còn tiền phải trả. Hãy chọn cách thanh toán.';
+            }
+
+            // Giao dịch chuyển khoản đang chờ (tạo trước khi áp mã) không còn cần nữa.
+            $this->releaser->closePendingPayments(\App\Models\Payment::query()->where('booking_id', $locked->id));
+            $confirmation->confirmPaid($locked, 'free', 'YF-FREE-'.strtoupper(\Illuminate\Support\Str::random(10)));
+
+            return null;
+        });
+
+        $redirect = redirect()->route('bookings.show', $booking);
+
+        return $error
+            ? $redirect->withErrors(['payment' => $error])
+            : $redirect->with('success', 'Đơn 0 đ đã được xác nhận. Vé của bạn đã sẵn sàng.');
     }
 
     private function startGatewayPayment(Request $request, Booking $booking, PaymentService $payments)

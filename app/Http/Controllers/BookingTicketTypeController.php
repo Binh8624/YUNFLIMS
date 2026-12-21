@@ -29,7 +29,7 @@ class BookingTicketTypeController extends Controller
             'ticket_types' => ['required', 'array', 'max:10'],
             'ticket_types.*' => ['required', 'string', Rule::in(array_keys(TicketTypePricing::LABELS))],
             'proofs' => ['sometimes', 'array', 'max:10'],
-            'proofs.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.DiscountProofs::MAX_KB],
+            'proofs.*' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.DiscountProofs::MAX_KB, 'dimensions:min_width=300,min_height=300'],
             'use_saved_proof' => ['nullable', 'integer'],
             'save_to_account' => ['nullable', 'boolean'],
             'proof_consent' => ['nullable', 'boolean'],
@@ -37,6 +37,7 @@ class BookingTicketTypeController extends Controller
             'proofs.*.image' => 'Ảnh giấy tờ phải là tệp ảnh (JPG hoặc PNG).',
             'proofs.*.mimes' => 'Ảnh giấy tờ phải là tệp JPG, PNG hoặc WEBP.',
             'proofs.*.max' => 'Ảnh giấy tờ tối đa 5 MB.',
+            'proofs.*.dimensions' => 'Ảnh giấy tờ quá nhỏ, không đọc được. Hãy chụp rõ, ảnh tối thiểu 300×300 điểm ảnh.',
         ]);
         $uploads = array_filter($request->file('proofs', []));
         $useSavedFor = isset($data['use_saved_proof']) && $user->discount_proof_path ? (int) $data['use_saved_proof'] : null;
@@ -56,6 +57,9 @@ class BookingTicketTypeController extends Controller
             }
 
             $pricing->applyToBooking($locked, $data['ticket_types']);
+            TicketTypePricing::assertChildAccompanied(
+                $locked->bookingSeats()->whereNull('released_at')->pluck('ticket_type')
+            );
         }, 3);
 
         // Ảnh giấy tờ: chỉ giữ cho ghế HSSV/U22; ghế đổi sang loại khác thì xóa ảnh cũ.

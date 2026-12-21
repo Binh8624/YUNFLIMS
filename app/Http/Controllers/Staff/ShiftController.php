@@ -52,7 +52,10 @@ class ShiftController extends Controller
         $user = $request->user();
         $data = $request->validate([
             'cinema_id' => ['required', 'integer', 'exists:cinemas,id'],
-            'opening_cash' => ['required', 'numeric', 'min:0', 'max:1000000000'],
+            'opening_cash' => ['required', 'integer', 'min:0', 'max:100000000'],
+        ], [
+            'opening_cash.integer' => 'Tiền đầu ca là số tiền nguyên (đồng), chỉ gồm chữ số.',
+            'opening_cash.max' => 'Tiền đầu ca tối đa 100.000.000 đ. Hãy kiểm tra lại số đã nhập.',
         ]);
         abort_unless($user->canAccessCinema((int) $data['cinema_id']), 403, 'Bạn không được phân công tại rạp này.');
 
@@ -80,10 +83,15 @@ class ShiftController extends Controller
         $user = $request->user();
         abort_unless($shift->user_id === $user->id, 403, 'Chỉ người mở ca mới được đóng ca.');
         $data = $request->validate([
-            'counted_cash' => ['required', 'numeric', 'min:0', 'max:1000000000'],
+            'counted_cash' => ['required', 'integer', 'min:0', 'max:1000000000'],
             'handed_to' => ['nullable', 'integer', Rule::exists('cinema_user', 'user_id')->where('cinema_id', $shift->cinema_id)],
             'note' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'counted_cash.integer' => 'Tiền đếm được là số tiền nguyên (đồng), chỉ gồm chữ số.',
         ]);
+        if (isset($data['handed_to']) && ! User::query()->whereKey($data['handed_to'])->where('is_active', true)->exists()) {
+            throw ValidationException::withMessages(['handed_to' => 'Người nhận bàn giao đang bị khóa tài khoản. Hãy chọn người khác.']);
+        }
         if (isset($data['handed_to']) && (int) $data['handed_to'] === $user->id) {
             throw ValidationException::withMessages(['handed_to' => 'Không thể bàn giao cho chính mình.']);
         }
@@ -95,6 +103,12 @@ class ShiftController extends Controller
             }
             $locked->closed_at = now();
             $totals = $summary->forShift($locked);
+            $difference = round((float) $data['counted_cash'] - $totals['expected_cash'], 2);
+            if (abs($difference) >= 1 && trim((string) ($data['note'] ?? '')) === '') {
+                throw ValidationException::withMessages([
+                    'note' => 'Tiền đếm được lệch '.number_format($difference, 0, ',', '.').' đ so với số phải có. Hãy ghi chú lý do lệch tiền trước khi đóng ca.',
+                ]);
+            }
             $locked->fill([
                 'cash_sales' => $totals['cash_sales'],
                 'cash_refunds' => $totals['cash_refunds'],

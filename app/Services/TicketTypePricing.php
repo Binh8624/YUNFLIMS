@@ -37,6 +37,21 @@ class TicketTypePricing
 
     private ?Collection $settings = null;
 
+    /**
+     * Trẻ em dưới 13 tuổi phải đi cùng người lớn: một đơn không được toàn vé trẻ em.
+     *
+     * @param  iterable<string|null>  $types  loại vé của từng ghế trong đơn
+     */
+    public static function assertChildAccompanied(iterable $types, string $field = 'ticket_types'): void
+    {
+        $types = collect($types)->map(fn ($type) => $type ?: self::ADULT);
+        if ($types->isNotEmpty() && $types->every(fn ($type) => $type === self::CHILD)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                $field => 'Trẻ em dưới 13 tuổi phải đi cùng người lớn: đơn cần ít nhất một vé không phải vé trẻ em.',
+            ]);
+        }
+    }
+
     public static function label(?string $type): string
     {
         return self::LABELS[$type ?? self::ADULT] ?? (string) $type;

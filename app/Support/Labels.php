@@ -36,6 +36,7 @@ class Labels
         'vietqr' => 'Chuyển khoản ngân hàng (mã QR)',
         'mock_test' => 'Thanh toán thử nghiệm',
         'cash_counter' => 'Tiền mặt tại quầy',
+        'free' => 'Đơn 0 đ (không cần thanh toán)',
         'cash' => 'Tiền mặt tại quầy',
         'card' => 'Thẻ tại quầy',
         'transfer' => 'Chuyển khoản tại quầy',

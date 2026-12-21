@@ -51,10 +51,16 @@ class ManualRefunds
     /** Tạo khoản cần trả tay khi hủy một đơn đã thu tiền (chuyển khoản hoặc tiền mặt). */
     public function requestPayout(array $owner, float $amount, string $method, ?Payment $payment, User $requester, ?string $reason): PaymentRefund
     {
+        // Đơn 0 đ: không có tiền phải trả, ghi nhận xong luôn.
+        $nothingToPay = round($amount, 2) <= 0;
+
         return PaymentRefund::create($owner + [
             'payment_id' => $payment?->id,
-            'amount' => round($amount, 2),
-            'status' => PaymentRefund::STATUS_REQUESTED,
+            'amount' => max(0, round($amount, 2)),
+            'status' => $nothingToPay ? PaymentRefund::STATUS_SUCCEEDED : PaymentRefund::STATUS_REQUESTED,
+            'processed_at' => $nothingToPay ? now() : null,
+            'processed_by' => $nothingToPay ? $requester->id : null,
+            'gateway_refund_id' => $nothingToPay ? 'KHONGTIEN-'.now()->format('YmdHis') : null,
             'method' => $method,
             'idempotency_key' => (string) Str::uuid(),
             'reason' => $reason,

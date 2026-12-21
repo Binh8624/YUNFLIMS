@@ -129,6 +129,11 @@ class ReportController extends Controller
         $from = isset($data['from']) ? Carbon::parse($data['from'])->startOfDay() : now()->startOfMonth();
         $to = isset($data['to']) ? Carbon::parse($data['to'])->endOfDay() : now()->endOfDay();
 
+        if ($from->greaterThan($to)) {
+            throw ValidationException::withMessages([
+                'from' => '"Từ ngày" phải trước hoặc bằng "Đến ngày".',
+            ]);
+        }
         if ($from->diffInDays($to) > 366) {
             throw ValidationException::withMessages([
                 'to' => 'Khoảng thời gian báo cáo không được vượt quá 367 ngày.',

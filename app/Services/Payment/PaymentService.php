@@ -125,7 +125,18 @@ class PaymentService
                 ]);
             }
 
+            if (($lockedSeats = $lockedBooking->lockedHeldSeatCodes()) !== []) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Ghế '.implode(', ', $lockedSeats).' vừa được rạp tạm khóa (đang sửa chữa) nên không bán được. Vui lòng hủy đơn này và chọn ghế khác.',
+                ]);
+            }
+
             $amount = $this->payableAmount($lockedBooking);
+            if ($amount <= 0) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Đơn này 0 đ nên không cần chuyển khoản. Hãy bấm "Xác nhận đơn 0 đ".',
+                ]);
+            }
             $existing = Payment::where('booking_id', $lockedBooking->id)
                 ->where('status', Payment::STATUS_PENDING)
                 ->lockForUpdate()
@@ -161,6 +172,11 @@ class PaymentService
             }
 
             $amount = round((float) $locked->total_amount, 2);
+            if ($amount <= 0) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Đơn đồ ăn 0 đ không cần thanh toán.',
+                ]);
+            }
             $existing = Payment::where('concession_order_id', $locked->id)
                 ->where('status', Payment::STATUS_PENDING)
                 ->lockForUpdate()

@@ -114,7 +114,7 @@ class PosController extends Controller
             'seat_ids' => ['required', 'array', 'min:1', 'max:10'],
             'seat_ids.*' => ['required', 'integer', 'distinct', 'exists:seats,id'],
             'customer_name' => ['required', 'string', 'max:255'],
-            'customer_phone' => ['required', 'string', 'regex:/^[0-9+()\-\s]{8,30}$/'],
+            'customer_phone' => ['required', 'string', 'max:30', new \App\Rules\VietnamesePhone],
             'items' => ['sometimes', 'array', 'max:30'],
             'items.*' => ['required', 'integer', 'min:0', 'max:20'],
             'pos_request_key' => ['required', 'uuid'],
@@ -218,6 +218,9 @@ class PosController extends Controller
                 $ticketCounts = array_filter(array_map('intval', $validated['ticket_counts'] ?? []));
                 if (array_sum($ticketCounts) > $seats->count()) {
                     throw ValidationException::withMessages(['ticket_types' => 'Số vé ưu đãi nhiều hơn số ghế đã chọn.']);
+                }
+                if (($ticketCounts['child'] ?? 0) >= $seats->count()) {
+                    throw ValidationException::withMessages(['ticket_types' => 'Trẻ em dưới 13 tuổi phải đi cùng người lớn: cần ít nhất một vé không phải vé trẻ em.']);
                 }
                 if ($ticketCounts !== [] && empty($validated['proof_checked'])) {
                     throw ValidationException::withMessages(['proof_checked' => 'Có vé ưu đãi: hãy xem thẻ học sinh, sinh viên, căn cước hoặc tuổi của trẻ rồi đánh dấu "Đã xem giấy tờ".']);

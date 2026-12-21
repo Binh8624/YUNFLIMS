@@ -251,10 +251,14 @@ class PricingRuleController extends Controller
             'holiday_date' => [
                 'required',
                 'date',
+                'after_or_equal:'.now()->subYear()->toDateString(),
+                'before_or_equal:'.now()->addYears(5)->toDateString(),
                 'unique:pricing_holidays,holiday_date',
             ],
         ], [
             'holiday_date.unique' => 'Ngày này đã được thêm.',
+            'holiday_date.after_or_equal' => 'Ngày lễ chỉ nhận trong khoảng từ 1 năm trước đến 5 năm tới.',
+            'holiday_date.before_or_equal' => 'Ngày lễ chỉ nhận trong khoảng từ 1 năm trước đến 5 năm tới.',
         ]);
 
         PricingHoliday::create($data);

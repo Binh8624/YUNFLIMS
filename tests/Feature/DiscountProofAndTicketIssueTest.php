@@ -133,9 +133,9 @@ class DiscountProofAndTicketIssueTest extends TestCase
         $user = $this->makeBooking()->user;
 
         $this->actingAs($user)->get(route('profile'))->assertOk()->assertSee('Ảnh thẻ học sinh, sinh viên');
-        $this->actingAs($user)->post(route('profile.discount-proof.store'), ['proof' => UploadedFile::fake()->image('cccd.png')])
+        $this->actingAs($user)->post(route('profile.discount-proof.store'), ['proof' => UploadedFile::fake()->image('cccd.png', 800, 600)])
             ->assertSessionHasErrors('proof_consent');
-        $this->actingAs($user)->post(route('profile.discount-proof.store'), ['proof' => UploadedFile::fake()->image('cccd.png'), 'proof_consent' => '1'])
+        $this->actingAs($user)->post(route('profile.discount-proof.store'), ['proof' => UploadedFile::fake()->image('cccd.png', 800, 600), 'proof_consent' => '1'])
             ->assertSessionHasNoErrors();
         $path = $user->fresh()->discount_proof_path;
         Storage::disk(DiscountProofs::DISK)->assertExists($path);
@@ -152,7 +152,7 @@ class DiscountProofAndTicketIssueTest extends TestCase
         [$first, $second] = $this->seatIds($booking);
         $this->actingAs($booking->user)->post(route('bookings.ticket-types', $booking), [
             'ticket_types' => [$first => 'student', $second => 'child'],
-            'proofs' => [$first => UploadedFile::fake()->image('the-sv.jpg')],
+            'proofs' => [$first => UploadedFile::fake()->image('the-sv.jpg', 800, 600)],
             'proof_consent' => '1',
         ])->assertSessionHasNoErrors();
         $booking->update(['status' => 'confirmed', 'payment_status' => 'paid', 'paid_at' => now()]);

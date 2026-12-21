@@ -83,13 +83,17 @@ class ConcessionProductController extends Controller
     private function validateProduct(Request $request): array
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
+            'name' => ['required', 'string', 'max:150', \Illuminate\Validation\Rule::unique('concession_products', 'name')->ignore($request->route()?->parameter('concession_product'))],
             'category' => ['required', 'in:food,drink,combo'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
+            'price' => ['required', 'integer', 'min:1000', 'max:5000000'],
             'is_active' => ['required', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [
+            'name.unique' => 'Đã có sản phẩm cùng tên.',
+            'price.integer' => 'Giá bán phải là số tiền nguyên (đồng).',
+            'price.min' => 'Giá bán tối thiểu 1.000 đ.',
+            'price.max' => 'Giá bán tối đa 5.000.000 đ.',
             'image.image' => 'Ảnh sản phẩm phải là tệp hình ảnh hợp lệ.',
             'image.max' => 'Ảnh sản phẩm không được vượt quá 5 MB.',
         ]);

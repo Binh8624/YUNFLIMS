@@ -33,7 +33,7 @@ class MockPaymentSecurityTest extends TestCase
         $this->assertSame('confirmed', $booking->status);
         $this->assertSame('paid', $booking->payment_status);
         $this->assertSame('mock_test', $booking->payment_method);
-        $this->assertSame(10, $user->fresh()->loyalty_points);
+        $this->assertSame(8,  $user->fresh()->loyalty_points); // 80.000 đ = 8 điểm, không còn mức tối thiểu 10 điểm/đơn
         Mail::assertSent(BookingConfirmedMail::class, 1);
     }
 
@@ -129,7 +129,7 @@ class MockPaymentSecurityTest extends TestCase
 
         $this->assertSame('paid', $booking->fresh()->payment_status);
         $this->assertSame($paymentReference, $booking->fresh()->payment_reference);
-        $this->assertSame(10, $user->fresh()->loyalty_points);
+        $this->assertSame(8,  $user->fresh()->loyalty_points);
         Mail::assertSent(BookingConfirmedMail::class, 1);
     }
 
