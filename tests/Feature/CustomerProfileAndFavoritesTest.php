@@ -28,6 +28,7 @@ class CustomerProfileAndFavoritesTest extends TestCase
         $this->put(route('profile.update'), [
             'name' => 'Updated Customer',
             'email' => $updatedEmail,
+            'current_password_for_email' => 'password',
             'id' => $otherUser->id,
         ])->assertRedirect(route('profile'))
             ->assertSessionHas('success');

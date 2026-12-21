@@ -73,7 +73,9 @@ class ManagementLayoutTest extends TestCase
         $this->actingAs($this->user(User::ROLE_CONTENT_STAFF))
             ->get(route('admin.movies.index'))
             ->assertOk()
-            ->assertSee(route('admin.promotions.index'), false)
+            // Giá vé và mã giảm giá chỉ dành cho admin và quản lý chi nhánh (Binh, 22/12/2026).
+            ->assertDontSee(route('admin.promotions.index'), false)
+            ->assertDontSee(route('admin.pricing.index'), false)
             ->assertDontSee(route('staff.pos.index'), false)
             ->assertDontSee('href="'.route('admin.dashboard').'"', false);
     }

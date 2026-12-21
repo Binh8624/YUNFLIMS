@@ -81,11 +81,13 @@ class QaAuditRegressionTest extends TestCase
         }
     }
 
-    public function test_content_staff_manages_pricing_and_formats_but_not_audit_logs(): void
+    public function test_content_staff_manages_formats_but_not_pricing_or_audit_logs(): void
     {
         $content = $this->staff('content_staff');
 
-        $this->actingAs($content)->get(route('admin.pricing.index'))->assertOk();
+        $this->actingAs($content)->get(route('admin.pricing.index'))->assertForbidden();
+        $this->actingAs($content)->get(route('admin.promotions.index'))->assertForbidden();
+        $this->actingAs($content)->post(route('admin.pricing.base-prices'), ['standard' => 1, 'vip' => 1, 'couple' => 1])->assertForbidden();
         $this->actingAs($content)->get(route('admin.formats.index'))->assertOk();
         $this->actingAs($content)->get(route('admin.activity-logs.index'))->assertForbidden();
     }

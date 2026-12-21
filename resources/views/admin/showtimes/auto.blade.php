@@ -29,7 +29,7 @@
             </div>
             <div class="col-md-4 daily-fill-field" @if (!old('daily_fill')) hidden @endif>
                 <label class="form-label" for="break-minutes">Khoảng nghỉ giữa hai suất (phút)</label>
-                <input type="number" id="break-minutes" name="break_minutes" value="{{ old('break_minutes', 30) }}" min="0" max="180" class="form-control">
+                <input type="number" id="break-minutes" name="break_minutes" value="{{ old('break_minutes', 30) }}" min="10" max="180" class="form-control">
             </div>
             <div class="col-md-4 daily-fill-field d-flex align-items-end" @if (!old('daily_fill')) hidden @endif>
                 <small class="text-secondary pb-2">Giờ hoạt động: {{ $openingTime }}–{{ $closingTime }} (giờ Việt Nam)</small>

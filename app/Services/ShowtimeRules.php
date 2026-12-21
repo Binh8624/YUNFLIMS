@@ -39,6 +39,26 @@ class ShowtimeRules
         return null;
     }
 
+    /**
+     * Phim có được xếp suất vào thời điểm này không: không xếp cho phim đang ẩn, phim bị cấm chiếu (C)
+     * hoặc trước ngày khởi chiếu.
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public static function assertMovieSchedulable(\App\Models\Movie $movie, CarbonInterface $startsAt, string $field = 'movie_id'): void
+    {
+        $message = match (true) {
+            $movie->status === 'inactive' => 'Phim "'.$movie->title.'" đang ẩn, không xếp suất chiếu được.',
+            $movie->age_rating === 'C' => 'Phim "'.$movie->title.'" thuộc loại cấm chiếu (C), không xếp suất chiếu được.',
+            $movie->release_date !== null && $startsAt->lt(\Illuminate\Support\Carbon::parse($movie->release_date)->startOfDay())
+                => 'Phim "'.$movie->title.'" khởi chiếu ngày '.\Illuminate\Support\Carbon::parse($movie->release_date)->format('d/m/Y').', không xếp suất trước ngày này được.',
+            default => null,
+        };
+        if ($message) {
+            throw \Illuminate\Validation\ValidationException::withMessages([$field => $message]);
+        }
+    }
+
     public static function supportsFormat(iterable $movieFormatIds, iterable $roomFormatIds, int $formatId): bool
     {
         return in_array($formatId, is_array($movieFormatIds) ? $movieFormatIds : iterator_to_array($movieFormatIds), false)

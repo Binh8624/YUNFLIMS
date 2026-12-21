@@ -105,17 +105,17 @@ class ScheduleGeneratorController extends Controller
             'format_id' => ['required', 'integer', 'exists:formats,id,is_active,1'],
             'auto_allocate' => ['nullable', 'boolean'],
             'daily_fill' => ['nullable', 'boolean'],
-            'starts_on' => ['required', 'date', 'after_or_equal:today'],
+            'starts_on' => ['required', 'date', 'after_or_equal:today', 'before:'.now()->addYear()->toDateString()],
         ];
 
         if ($request->boolean('daily_fill')) {
             $rules['daily_start_time'] = ['required', 'date_format:H:i'];
-            $rules['break_minutes'] = ['required', 'integer', 'min:0', 'max:180'];
+            $rules['break_minutes'] = ['required', 'integer', 'min:10', 'max:180'];
             $rules['room_ids'] = ['required', 'array', 'size:1'];
             $rules['room_ids.*'] = ['required', 'integer', 'distinct', 'exists:rooms,id'];
             $rules['auto_allocate'] = ['prohibited'];
         } else {
-            $rules['ends_on'] = ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'];
+            $rules['ends_on'] = ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on', 'before:'.now()->addYear()->toDateString()];
             $rules['times'] = ['required', 'array', 'min:1', 'max:8'];
             $rules['times.*'] = ['required', 'date_format:H:i', 'distinct'];
         }
@@ -132,9 +132,11 @@ class ScheduleGeneratorController extends Controller
         $data = $request->validate($rules, [
             'daily_start_time.date_format' => 'Giờ bắt đầu phải có định dạng HH:MM hợp lệ.',
             'break_minutes.integer' => 'Khoảng nghỉ phải là số phút nguyên.',
-            'break_minutes.min' => 'Khoảng nghỉ không được nhỏ hơn 0 phút.',
+            'break_minutes.min' => 'Khoảng nghỉ giữa hai suất tối thiểu 10 phút để dọn phòng.',
             'break_minutes.max' => 'Khoảng nghỉ không được vượt quá 180 phút.',
             'room_ids.size' => 'Chế độ lấp lịch trong ngày chỉ chọn đúng một phòng chiếu.',
+            'starts_on.before' => 'Chỉ xếp lịch trong vòng một năm tới.',
+            'ends_on.before' => 'Chỉ xếp lịch trong vòng một năm tới.',
         ]);
         $data['daily_fill'] = $request->boolean('daily_fill');
         $data['auto_allocate'] = ! $data['daily_fill'] && $request->boolean('auto_allocate');
@@ -206,6 +208,8 @@ class ScheduleGeneratorController extends Controller
                 'format_id' => 'Định dạng lịch chiếu phải trùng với định dạng của phim.',
             ]);
         }
+
+        \App\Services\ShowtimeRules::assertMovieSchedulable($movie, Carbon::parse($data['starts_on'])->startOfDay());
 
         $compatibleRooms = $rooms->filter(fn (Room $room) => $room->is_active
             && $room->cinema?->is_active

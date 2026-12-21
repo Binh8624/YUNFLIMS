@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Room extends Model
 {
+    /** Sức chứa tối đa một phòng (chặn phòng hàng chục nghìn ghế làm trang sơ đồ ghế quá nặng). */
+    public const MAX_SEATS = 500;
+
     protected $fillable = [
         'cinema_id',
         'room_code',

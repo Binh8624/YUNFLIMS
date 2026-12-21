@@ -177,7 +177,7 @@ return [
         'couple' => 'giá ghế đôi',
         'is_special' => 'suất chiếu đặc biệt',
         'channel' => 'kênh áp dụng',
-        'applies_to' => 'áp dụng cho',
+        'applies_to' => 'phạm vi áp dụng',
         'min_member_tier' => 'hạng thành viên tối thiểu',
         'original_language' => 'ngôn ngữ gốc',
         'subtitle_languages' => 'ngôn ngữ phụ đề',

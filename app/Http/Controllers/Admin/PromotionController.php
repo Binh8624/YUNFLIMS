@@ -67,6 +67,12 @@ class PromotionController extends Controller
 
     public function update(Request $request, Promotion $promotion)
     {
+        if ($promotion->owner_user_id) {
+            // Voucher cá nhân của khách (quà sinh nhật, đổi điểm): không sửa mức giảm, chỉ bật/tắt.
+            $promotion->update(['is_active' => $request->boolean('is_active')]);
+
+            return redirect()->route('admin.promotions.index')->with('success', 'Voucher cá nhân của khách chỉ bật hoặc tắt được. Đã lưu trạng thái của mã '.$promotion->code.'.');
+        }
         $data = $this->validated($request, $promotion);
         if ($promotion->usage_count > 0) {
             // Mã đã có người dùng: không cho đổi mã/kiểu giảm để lịch sử đơn khớp với điều kiện cũ.
@@ -116,8 +122,43 @@ class PromotionController extends Controller
             'ends_at.after' => 'Thời gian kết thúc phải sau thời gian bắt đầu.',
         ]);
 
-        if ($data['discount_type'] === Promotion::TYPE_PERCENTAGE && $data['discount_value'] > 100) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['discount_value' => 'Giảm theo % không được vượt quá 100%.']);
+        $fail = fn (string $field, string $message) => throw \Illuminate\Validation\ValidationException::withMessages([$field => $message]);
+        $percent = $data['discount_type'] === Promotion::TYPE_PERCENTAGE;
+        $value = (float) $data['discount_value'];
+        if ($percent && $value > 100) {
+            $fail('discount_value', 'Giảm theo % không được vượt quá 100%.');
+        }
+        if (! $percent && $value > 1000000) {
+            $fail('discount_value', 'Giảm cố định tối đa 1.000.000 đ.');
+        }
+        // Mã giảm lớn mà không giới hạn lượt thì ai biết mã cũng dùng mãi được.
+        if (($percent ? $value >= 50 : $value >= 50000) && empty($data['usage_limit'])) {
+            $fail('usage_limit', 'Mã giảm lớn (từ 50% hoặc từ 50.000 đ) bắt buộc phải nhập giới hạn tổng lượt dùng.');
+        }
+        if (! empty($data['usage_limit']) && ! empty($data['per_user_limit']) && $data['per_user_limit'] > $data['usage_limit']) {
+            $fail('per_user_limit', 'Số lượt mỗi khách không được lớn hơn tổng lượt dùng.');
+        }
+        if (! $percent) {
+            $data['max_discount_amount'] = null; // Giảm cố định không cần mức tối đa.
+        }
+        if ($percent && isset($data['max_discount_amount']) && $data['max_discount_amount'] !== null && (float) $data['max_discount_amount'] < 1000) {
+            $fail('max_discount_amount', 'Mức giảm tối đa phải từ 1.000 đ trở lên, hoặc để trống nếu không giới hạn.');
+        }
+        if ((float) ($data['min_order_amount'] ?? 0) > 10000000) {
+            $fail('min_order_amount', 'Đơn tối thiểu không được vượt quá 10.000.000 đ.');
+        }
+        if ($data['applies_to'] === 'ticket' && ! empty($data['concession_product_id'])) {
+            $fail('concession_product_id', 'Mã chỉ giảm tiền vé thì không gắn với món bắp nước. Bỏ chọn món hoặc đổi phạm vi áp dụng.');
+        }
+        if ($data['applies_to'] === 'concession' && ! empty($data['movie_id'])) {
+            $fail('movie_id', 'Mã chỉ giảm đồ ăn thì không gắn với phim. Bỏ chọn phim hoặc đổi phạm vi áp dụng.');
+        }
+        if (! empty($data['movie_id']) && Movie::whereKey($data['movie_id'])->value('status') === 'inactive') {
+            $fail('movie_id', 'Phim này đang ẩn, không tạo mã giảm giá cho phim này được.');
+        }
+        $endsAt = ! empty($data['ends_at']) ? \Illuminate\Support\Carbon::parse($data['ends_at']) : null;
+        if ($endsAt && $endsAt->isPast() && ($promotion === null || ! $promotion->ends_at || ! $promotion->ends_at->equalTo($endsAt))) {
+            $fail('ends_at', 'Thời gian kết thúc đã qua. Mã sẽ hết hạn ngay khi tạo.');
         }
 
         $data['is_active'] = $request->boolean('is_active');

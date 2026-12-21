@@ -135,8 +135,10 @@ class Round2FixesTest extends TestCase
 
         // Không có quyền quản trị toàn hệ thống.
         $this->actingAs($manager)->get(route('admin.users.index'))->assertForbidden();
-        $this->actingAs($manager)->get(route('admin.pricing.index'))->assertForbidden();
         $this->actingAs($manager)->get(route('admin.activity-logs.index'))->assertForbidden();
+        // Giá vé và mã giảm giá: quản lý chi nhánh được làm (Binh, 22/12/2026).
+        $this->actingAs($manager)->get(route('admin.pricing.index'))->assertOk();
+        $this->actingAs($manager)->get(route('admin.promotions.index'))->assertOk();
     }
 
     public function test_p1_9_login_limit_is_per_email_and_ip(): void

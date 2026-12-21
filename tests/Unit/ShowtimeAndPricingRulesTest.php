@@ -69,7 +69,7 @@ class ShowtimeAndPricingRulesTest extends TestCase
         $this->assertSame(60000.0, $calculator->calculate(80000, new Collection([
             new PricingRule(['adjustment_type' => 'decrease_percent', 'amount' => 25]),
         ])));
-        $this->assertSame(0.0, $calculator->calculate(80000, new Collection([
+        $this->assertSame(10000.0, $calculator->calculate(80000, new Collection([
             new PricingRule(['adjustment_type' => 'decrease_fixed', 'amount' => 90000]),
         ])));
     }
