@@ -26,9 +26,10 @@ class StaffOperationsTest extends TestCase
         return $user;
     }
 
+    /** Đơn đã thanh toán và khách đã nhận vé giấy tại quầy (cửa phòng chiếu chỉ nhận vé giấy). */
     private function confirm(Booking $booking): Booking
     {
-        $booking->update(['status' => 'confirmed', 'payment_status' => 'paid', 'paid_at' => now()]);
+        $booking->update(['status' => 'confirmed', 'payment_status' => 'paid', 'paid_at' => now(), 'tickets_printed_at' => now()]);
 
         return $booking->fresh();
     }
@@ -82,11 +83,15 @@ class StaffOperationsTest extends TestCase
         $this->actingAs($seller)->post(route('staff.bookings.reprint', $booking))->assertSessionHasErrors('booking');
 
         $this->confirm($booking);
+        // In lại đi qua trang quầy vé, mỗi lần in lại đều được ghi lại.
         $this->actingAs($seller)
             ->post(route('staff.bookings.reprint', $booking))
-            ->assertRedirect(route('staff.bookings.show', $booking))
-            ->assertSessionHas('print', true);
-        $this->assertSame(1, AdminActivityLog::where('action', 'staff.bookings.reprint')->count());
+            ->assertRedirect(route('staff.bookings.issue', $booking));
+        $this->actingAs($seller)
+            ->post(route('staff.bookings.issue.store', $booking))
+            ->assertRedirect(route('staff.bookings.issue', $booking))
+            ->assertSessionHas('print_tickets', true);
+        $this->assertSame(1, AdminActivityLog::where('action', 'staff.tickets.reprint')->count());
     }
 
     public function test_staff_can_search_booking_by_customer_account_phone(): void

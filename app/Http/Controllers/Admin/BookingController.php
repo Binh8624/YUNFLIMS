@@ -94,6 +94,23 @@ class BookingController extends Controller
         );
     }
 
+    /** Nhân viên gửi lại email vé giúp khách (khách gọi lên báo chưa nhận được). */
+    public function resendEmail(Request $request, Booking $booking, \App\Services\Mail\ConfirmationMailer $mailer)
+    {
+        $this->assertBookingScope($booking, $request->user());
+
+        if (! $booking->isPaid()) {
+            return back()->withErrors(['email' => 'Chỉ gửi lại email được cho đơn đã thanh toán.']);
+        }
+
+        $log = $mailer->queueBookingConfirmation($booking, \App\Models\EmailLog::TRIGGER_RESEND, $request->user());
+        if (! $log) {
+            return back()->withErrors(['email' => 'Khách này không có địa chỉ email để gửi.']);
+        }
+
+        return back()->with('success', 'Đang gửi lại email vé tới '.$log->recipient.'.');
+    }
+
     private function assertBookingScope(Booking $booking, $user): void
     {
         $booking->loadMissing('showtime.room');

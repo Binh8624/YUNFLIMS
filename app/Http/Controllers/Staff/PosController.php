@@ -122,6 +122,7 @@ class PosController extends Controller
             'ticket_counts' => ['sometimes', 'array'],
             'ticket_counts.student' => ['nullable', 'integer', 'min:0', 'max:10'],
             'ticket_counts.child' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'proof_checked' => ['nullable', 'boolean'],
         ], [
             'seat_ids.required' => 'Vui lòng chọn ít nhất một ghế.',
             'seat_ids.max' => 'Mỗi đơn chỉ được bán tối đa 10 ghế.',
@@ -216,6 +217,9 @@ class PosController extends Controller
                 if (array_sum($ticketCounts) > $seats->count()) {
                     throw ValidationException::withMessages(['ticket_types' => 'Số vé ưu đãi nhiều hơn số ghế đã chọn.']);
                 }
+                if ($ticketCounts !== [] && empty($validated['proof_checked'])) {
+                    throw ValidationException::withMessages(['proof_checked' => 'Có vé ưu đãi: hãy xem thẻ học sinh, sinh viên, căn cước hoặc tuổi của trẻ rồi đánh dấu "Đã xem giấy tờ".']);
+                }
                 $seatTicketTypes = $ticketCounts === [] ? [] : $ticketTypePricing->assignByCount($showtime, $seats, $ticketCounts);
                 foreach ($seatTicketTypes as $seatId => $type) {
                     $prices[$seatId] = $ticketTypePricing->priceFor($showtime, $seats->firstWhere('id', $seatId)->seat_type, (float) $prices[$seatId], $type);
@@ -237,9 +241,13 @@ class PosController extends Controller
                     'paid_at' => now(),
                     'qr_code' => Booking::generateQrSvg($bookingCode),
                     'ticket_status' => 'available',
+                    // Bán tại quầy: vé giấy được in ngay.
+                    'tickets_printed_at' => now(),
+                    'tickets_printed_by' => $user->id,
                 ]);
 
                 foreach ($seats as $seat) {
+                    $isDiscount = isset($seatTicketTypes[$seat->id]);
                     BookingSeat::create([
                         'booking_id' => $booking->id,
                         'showtime_id' => $showtime->id,
@@ -247,6 +255,10 @@ class PosController extends Controller
                         'price' => $prices[$seat->id],
                         'ticket_type' => $seatTicketTypes[$seat->id] ?? \App\Services\TicketTypePricing::ADULT,
                         'ticket_code' => BookingSeat::generateTicketCode(),
+                        // Nhân viên đã xem giấy tờ tận mắt khi bán.
+                        'proof_status' => $isDiscount ? 'accepted' : null,
+                        'proof_checked_by' => $isDiscount ? $user->id : null,
+                        'proof_checked_at' => $isDiscount ? now() : null,
                     ]);
                 }
 
@@ -299,7 +311,8 @@ class PosController extends Controller
         }
 
         return redirect()->route('staff.bookings.show', $booking)
-            ->with('success', 'Đã bán vé tại quầy và ghi nhận thanh toán tiền mặt.');
+            ->with('print_tickets', true)
+            ->with('success', 'Đã bán vé tại quầy và ghi nhận thanh toán tiền mặt. Đang mở trang in vé giấy.');
     }
 
     private function seatData(Showtime $showtime, TicketPriceCalculator $priceCalculator): array

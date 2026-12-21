@@ -72,52 +72,64 @@ class AdminOperationsRulesTest extends TestCase
             ->assertDontSee('cash_counter');
     }
 
-    public function test_combined_qr_contains_cinema_movie_price_and_combo(): void
+    public function test_combined_qr_is_one_line_with_movie_showtime_seats_and_food(): void
     {
         [$booking] = $this->paidWithFood();
         $payload = app(CombinedTicketQr::class)->payload($booking);
 
+        $this->assertStringNotContainsString("\n", $payload);
         $this->assertStringContainsString($booking->showtime->room->cinema->name, $payload);
-        $this->assertStringContainsString($booking->showtime->movie->title, $payload);
-        $this->assertStringContainsString('[VÉ XEM PHIM] A1 Thường 80.000đ', $payload);
-        $this->assertStringContainsString('[VÉ ĐỒ ĂN] 1 x Bắp rang bơ 55.000đ', $payload);
-        $this->assertStringContainsString('Tổng tiền: 215.000đ', $payload);
+        $this->assertStringContainsString('Phim: '.$booking->showtime->movie->title, $payload);
+        $this->assertStringContainsString('Ghế: A1', $payload);
+        $this->assertStringContainsString('Bắp nước: 1 Bắp rang bơ', $payload);
+        $this->assertStringEndsWith('YFQR:'.$booking->booking_code, $payload);
         $this->assertSame($booking->booking_code, CombinedTicketQr::bookingCodeFrom($payload));
-        // Dán vào ô nhập một dòng (mất xuống dòng) vẫn đọc được.
-        $this->assertSame($booking->booking_code, CombinedTicketQr::bookingCodeFrom(str_replace("\n", ' ', $payload)));
+        // QR kiểu cũ (nhiều dòng) vẫn đọc được.
+        $this->assertSame($booking->booking_code, CombinedTicketQr::bookingCodeFrom("YUNFLIMS - VÉ TỔNG HỢP\nPhim: X\nYFQR:".$booking->booking_code));
     }
 
-    public function test_scanning_combined_qr_splits_movie_ticket_and_food_without_using_them(): void
+    public function test_door_scanner_sends_combined_qr_and_booking_code_to_the_counter(): void
     {
-        // Suất mẫu chiếu ngày mai: tắt cửa sổ giờ soát vé để kiểm tra các trạng thái khác.
         config(['cinema.checkin_open_minutes' => 0]);
         [$booking, $order] = $this->paidWithFood();
-        $checker = User::factory()->create(['role' => User::ROLE_TICKET_SELLER]);
-        $checker->forceFill(['is_active' => true])->save();
-        $checker->cinemas()->sync([$booking->showtime->room->cinema_id]);
+        $staff = User::factory()->create(['role' => User::ROLE_TICKET_SELLER]);
+        $staff->forceFill(['is_active' => true])->save();
+        $staff->cinemas()->sync([$booking->showtime->room->cinema_id]);
         $payload = app(CombinedTicketQr::class)->payload($booking);
+        $seat = $booking->bookingSeats()->firstOrFail();
 
-        $this->actingAs($checker)->postJson(route('staff.scanner.scan'), ['code' => $payload, 'scan_type' => 'ticket'])
-            ->assertOk()
-            ->assertJsonPath('type', 'combined')
-            ->assertJsonPath('ticket.status', 'valid')
-            ->assertJsonPath('ticket.showtime_id', $booking->showtime_id)
-            ->assertJsonPath('food.0.code', $order->order_code)
-            ->assertJsonPath('food.0.status', 'valid')
-            ->assertJsonPath('food.0.items.0.product_name', 'Bắp rang bơ');
-
-        // Chỉ đọc: chưa soát vé, chưa giao đồ ăn.
+        // Cửa phòng chiếu: mã chung, mã đơn và vé ghế chưa in đều bị từ chối, kèm đường tới trang in vé.
+        $this->actingAs($staff)->postJson(route('staff.scanner.scan'), ['code' => $payload, 'scan_type' => 'ticket'])
+            ->assertStatus(422)
+            ->assertJsonPath('status', 'must_print')
+            ->assertJsonPath('issue_url', route('staff.bookings.issue', $booking));
+        $this->actingAs($staff)->postJson(route('staff.scanner.scan'), ['code' => $booking->booking_code, 'scan_type' => 'ticket', 'showtime_id' => $booking->showtime_id])
+            ->assertStatus(422)->assertJsonPath('status', 'must_print');
+        $this->actingAs($staff)->postJson(route('staff.scanner.scan'), ['code' => $seat->ticket_code, 'scan_type' => 'ticket', 'showtime_id' => $booking->showtime_id])
+            ->assertStatus(422)->assertJsonPath('status', 'must_print');
+        $this->actingAs($staff)->postJson(route('staff.scanner.scan'), ['code' => $payload, 'scan_type' => 'concession'])
+            ->assertStatus(422)->assertJsonPath('status', 'must_print');
         $this->assertSame(0, $booking->bookingSeats()->where('ticket_status', 'used')->count());
         $this->assertSame('ready', $order->fresh()->fulfillment_status);
 
-        // Hai nút ghi nhận dùng lại luồng soát riêng (vé theo mã đơn + suất, đồ ăn theo mã đơn đồ ăn).
-        $this->actingAs($checker)->postJson(route('staff.scanner.scan'), ['code' => $booking->booking_code, 'scan_type' => 'ticket', 'showtime_id' => $booking->showtime_id])
+        // Quầy vé: quét mã chung, in vé giấy (mỗi ghế một vé, bắp nước một vé).
+        $this->actingAs($staff)->post(route('staff.tickets.lookup'), ['code' => $payload])
+            ->assertRedirect(route('staff.bookings.issue', $booking));
+        $this->actingAs($staff)->get(route('staff.bookings.issue', $booking))->assertOk()->assertSee('In vé giấy');
+        $this->actingAs($staff)->post(route('staff.bookings.issue.store', $booking))->assertSessionHasNoErrors();
+        $this->assertNotNull($booking->fresh()->tickets_printed_at);
+        $this->actingAs($staff)->get(route('staff.bookings.tickets', $booking))
+            ->assertOk()
+            ->assertSee('VÉ XEM PHIM')
+            ->assertSee($seat->ticket_code)
+            ->assertSee('VÉ BẮP NƯỚC')
+            ->assertSee($order->order_code);
+
+        // Sau khi in: vé giấy từng ghế vào được, vé bắp nước nhận được.
+        $this->actingAs($staff)->postJson(route('staff.scanner.scan'), ['code' => $seat->ticket_code, 'scan_type' => 'ticket', 'showtime_id' => $booking->showtime_id])
             ->assertOk()->assertJsonPath('status', 'valid');
-        $this->actingAs($checker)->postJson(route('staff.scanner.scan'), ['code' => $order->order_code, 'scan_type' => 'concession'])
+        $this->actingAs($staff)->postJson(route('staff.scanner.scan'), ['code' => $order->order_code, 'scan_type' => 'concession'])
             ->assertOk()->assertJsonPath('status', 'valid');
-        $this->actingAs($checker)->postJson(route('staff.scanner.scan'), ['code' => $payload, 'scan_type' => 'concession'])
-            ->assertJsonPath('ticket.status', 'used')
-            ->assertJsonPath('food.0.status', 'used');
     }
 
     public function test_booking_list_auto_cancels_expired_holds_and_hides_failed_orders_by_default(): void

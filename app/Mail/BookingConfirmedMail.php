@@ -46,11 +46,6 @@ class BookingConfirmedMail extends Mailable
             'code' => $bookingSeat->ticket_code,
             'ticketType' => ($bookingSeat->ticket_type ?? 'adult') === 'adult' ? null : \App\Services\TicketTypePricing::label($bookingSeat->ticket_type),
             'price' => $bookingSeat->price,
-            'image' => self::qrPng(route('tickets.verify', $bookingSeat->ticket_code)),
-        ]);
-        $concessionQrCodes = $concessionOrders->map(fn ($order) => [
-            'code' => $order->order_code,
-            'image' => self::qrPng(route('concession-orders.verify', $order->order_code)),
         ]);
 
         return new Content(
@@ -59,7 +54,7 @@ class BookingConfirmedMail extends Mailable
                 'verificationUrl' => route('bookings.show', $this->booking),
                 'ticketQrCodes' => $ticketQrCodes,
                 'concessionOrders' => $concessionOrders,
-                'concessionQrCodes' => $concessionQrCodes,
+                'combinedQrPng' => app(\App\Services\Ticket\CombinedTicketQr::class)->png($this->booking, 220),
                 'concessionTotal' => $concessionTotal,
                 'paymentLabel' => self::paymentLabel($this->booking->payment_method),
                 'googleCalendarUrl' => app(CalendarInvite::class)->googleUrl($this->booking),

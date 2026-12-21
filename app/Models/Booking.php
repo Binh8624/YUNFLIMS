@@ -42,6 +42,8 @@ class Booking extends Model
         'cancelled_by',
         'cancel_reason',
         'points_earned',
+        'tickets_printed_at',
+        'tickets_printed_by',
     ];
 
     protected function casts(): array
@@ -54,6 +56,7 @@ class Booking extends Model
             'ticket_used_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'points_earned' => 'integer',
+            'tickets_printed_at' => 'datetime',
         ];
     }
 
@@ -178,6 +181,11 @@ class Booking extends Model
     public function promotion(): BelongsTo
     {
         return $this->belongsTo(Promotion::class);
+    }
+
+    public function ticketPrinter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'tickets_printed_by');
     }
 
     public function seller(): BelongsTo

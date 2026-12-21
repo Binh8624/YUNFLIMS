@@ -71,19 +71,11 @@
                     @endif
                 </div>
                 <div class="col-md-4 text-center">
-                    <p class="small text-secondary mt-2">Mã QR riêng cho từng vé</p>
-                    <div class="row row-cols-1 g-3">
-                        @foreach ($booking->bookingSeats as $bookingSeat)
-                            <div class="col border-bottom border-secondary pb-3">
-                                @if ($bookingSeat->ticket_code)
-                                    <div class="bg-white p-2 rounded d-inline-block">{!! $bookingSeat->qrSvg() !!}</div>
-                                    <div class="small mt-1">{{ $bookingSeat->seat->seat_code ?: $bookingSeat->seat->row_number.$bookingSeat->seat->seat_number }}</div>
-                                    <div class="small {{ $bookingSeat->ticket_status === 'used' ? 'text-warning' : 'text-success' }}">
-                                        {{ $bookingSeat->ticket_status === 'used' ? 'Đã soát' : 'Chưa soát' }}
-                                    </div>
-                                @endif
-                            </div>
-                        @endforeach
+                    <p class="small text-secondary mt-2">Mã QR chung của đơn</p>
+                    <div class="bg-white p-2 rounded d-inline-block staff-combined-qr">{!! app(\App\Services\Ticket\CombinedTicketQr::class)->svg($booking, 220) !!}</div>
+                    <div class="small mt-1">{{ $booking->booking_code }}</div>
+                    <div class="small mt-1 {{ $booking->tickets_printed_at ? 'text-success' : 'text-warning' }}">
+                        {{ $booking->tickets_printed_at ? 'Đã in vé giấy lúc '.$booking->tickets_printed_at->format('H:i d/m') : 'Chưa in vé giấy' }}
                     </div>
                     <p class="fw-bold mt-3">Tổng thanh toán: {{ number_format($booking->grandTotal(), 0, ',', '.') }} đ</p>
                 </div>
@@ -94,10 +86,7 @@
     <div class="d-flex flex-wrap gap-2 justify-content-center mt-3 no-print">
         <a href="{{ route('staff.bookings.index', request()->query()) }}" class="btn btn-outline-light">Quay lại danh sách</a>
         @if ($booking->isPaid())
-            <form method="POST" action="{{ route('staff.bookings.reprint', [$booking, ...request()->query()]) }}">
-                @csrf
-                <button type="submit" class="btn btn-danger">In lại vé</button>
-            </form>
+            <a href="{{ route('staff.bookings.issue', $booking) }}" class="btn btn-danger"><i class="bi bi-printer"></i> {{ $booking->tickets_printed_at ? 'In lại vé giấy' : 'In vé giấy' }}</a>
             <a href="{{ route('staff.bookings.receipt', $booking) }}" target="_blank" class="btn btn-outline-light"><i class="bi bi-printer"></i> In hóa đơn</a>
             <a href="{{ route('staff.bookings.ticket-pdf', $booking) }}" class="btn btn-outline-warning"><i class="bi bi-file-earmark-pdf"></i> Tải vé PDF</a>
         @endif
@@ -120,8 +109,8 @@
             Lý do: {{ $booking->cancel_reason ?: '—' }}
         </div>
     @endif
-    @if (session('print'))
-        <script>window.addEventListener('load', () => window.print());</script>
+    @if (session('print_tickets') && $booking->tickets_printed_at)
+        <script>window.addEventListener('load', () => window.open(@json(route('staff.bookings.tickets', $booking)), '_blank'));</script>
     @endif
 </div>
 

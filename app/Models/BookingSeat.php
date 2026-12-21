@@ -16,6 +16,11 @@ class BookingSeat extends Model
         'seat_id',
         'price',
         'ticket_type',
+        'proof_path',
+        'proof_status',
+        'proof_checked_by',
+        'proof_checked_at',
+        'proof_extra_amount',
         'ticket_code',
         'ticket_status',
         'ticket_used_at',
@@ -29,6 +34,8 @@ class BookingSeat extends Model
             'price' => 'decimal:2',
             'ticket_used_at' => 'datetime',
             'released_at' => 'datetime',
+            'proof_checked_at' => 'datetime',
+            'proof_extra_amount' => 'decimal:2',
         ];
     }
 
@@ -74,6 +81,17 @@ class BookingSeat extends Model
     public function seat(): BelongsTo
     {
         return $this->belongsTo(Seat::class);
+    }
+
+    /** Vé HSSV / dưới 22 tuổi cần ảnh giấy tờ; vé trẻ em được kiểm tra tận mắt tại quầy. */
+    public function needsProofPhoto(): bool
+    {
+        return $this->ticket_type === \App\Services\TicketTypePricing::STUDENT;
+    }
+
+    public function proofChecker(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'proof_checked_by');
     }
 
     public function checker(): BelongsTo

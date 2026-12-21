@@ -25,3 +25,9 @@ Schedule::command('db:backup --keep=14')
     ->name('daily-database-backup')
     ->dailyAt('02:00')
     ->withoutOverlapping();
+
+// Gửi lại email vé chưa gửi được (mất mạng, hộp thư chưa cài).
+Schedule::command('emails:retry')
+    ->name('retry-unsent-emails')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

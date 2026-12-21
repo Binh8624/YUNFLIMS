@@ -63,7 +63,9 @@ class BookingFlowUiTest extends TestCase
             ->assertOk()
             ->assertSee('class="e-ticket"', false)
             ->assertSee('Vé đã xác nhận')
-            ->assertSee('Mã QR riêng cho từng ghế')
+            ->assertSee('Mã QR của đơn '.$booking->booking_code)
+            ->assertSee('Đưa mã này ra quầy vé để nhận vé giấy')
+            ->assertDontSee('Mã QR riêng cho từng ghế')
             ->assertSee('Đã thanh toán')
             ->assertSee('Tải vé PDF');
     }

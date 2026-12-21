@@ -181,6 +181,11 @@
                                         </div>
                                     @endforeach
                                     <div class="form-text">Các vé còn lại tính giá người lớn.</div>
+                                    <div class="form-check mt-2">
+                                        <input class="form-check-input @error('proof_checked') is-invalid @enderror" type="checkbox" value="1" id="pos-proof-checked" name="proof_checked" @checked(old('proof_checked'))>
+                                        <label class="form-check-label small" for="pos-proof-checked">Đã xem giấy tờ (thẻ học sinh, sinh viên, căn cước, hoặc nhìn tuổi của trẻ)</label>
+                                        @error('proof_checked')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
                                 </div>
                             @endif
                             <div class="mt-3">

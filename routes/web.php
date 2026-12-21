@@ -267,6 +267,19 @@ Route::prefix('staff')
             Route::post('/bookings/{booking}/reprint', [StaffBookingController::class, 'reprint'])
                 ->middleware('throttle:20,1,bookings.reprint')
                 ->name('bookings.reprint');
+            // Quầy vé: quét mã QR chung của đơn, kiểm tra giấy tờ vé ưu đãi, in vé giấy từng ghế.
+            Route::post('/tickets/lookup', [\App\Http\Controllers\Staff\TicketIssueController::class, 'lookup'])
+                ->middleware('throttle:60,1,staff.tickets.lookup')
+                ->name('tickets.lookup');
+            Route::get('/bookings/{booking}/issue', [\App\Http\Controllers\Staff\TicketIssueController::class, 'show'])
+                ->name('bookings.issue');
+            Route::post('/bookings/{booking}/issue', [\App\Http\Controllers\Staff\TicketIssueController::class, 'store'])
+                ->middleware('throttle:30,1,staff.bookings.issue')
+                ->name('bookings.issue.store');
+            Route::get('/bookings/{booking}/paper-tickets', [\App\Http\Controllers\Staff\TicketIssueController::class, 'tickets'])
+                ->name('bookings.tickets');
+            Route::get('/bookings/{booking}/seats/{bookingSeat}/proof', [\App\Http\Controllers\Staff\TicketIssueController::class, 'proof'])
+                ->name('bookings.proof');
         });
 
         // Xác nhận tay tiền chuyển khoản (quyền theo loại đơn và rạp được kiểm tra trong controller).
@@ -377,6 +390,9 @@ Route::prefix('admin')
             Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
             Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');
             Route::patch('/bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
+            Route::post('/bookings/{booking}/resend-email', [AdminBookingController::class, 'resendEmail'])
+                ->middleware('throttle:10,1,admin.bookings.resend-email')
+                ->name('bookings.resend-email');
         });
 
         // Trang "Thanh toán" riêng của admin đã bỏ: giao dịch của từng đơn xem trong chi tiết đơn đặt vé.
