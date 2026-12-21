@@ -78,12 +78,26 @@ class TicketIssueController extends Controller
             );
 
             $adultPrices = $this->adultPrices($locked);
+            $extras = $unchecked->mapWithKeys(fn (BookingSeat $seat) => [
+                $seat->id => $data['proof'][$seat->id] === 'rejected'
+                    ? max(0, round((float) ($adultPrices[$seat->id] ?? $seat->price) - (float) $seat->price, 2))
+                    : 0.0,
+            ]);
+            // Giấy tờ sai: phải thu đủ tiền chênh lệch rồi mới in vé, để khoản này vào phiếu giao ca và báo cáo.
+            if ($extras->sum() > 0 && ! $request->boolean('extra_collected')) {
+                throw ValidationException::withMessages([
+                    'extra_collected' => 'Cần thu thêm '.number_format((float) $extras->sum(), 0, ',', '.')
+                        .' đ tiền chênh lệch vé ưu đãi và đánh dấu "Đã thu" trước khi in vé. Nếu khách không trả, không in vé; quản lý có thể hủy đơn.',
+                ]);
+            }
+            if ($extras->sum() > 0) {
+                \App\Services\Staff\ShiftGuard::assertOpen($user, (int) $locked->showtime->room->cinema_id, 'extra_collected');
+            }
+
             $extraTotal = 0.0;
             foreach ($unchecked as $seat) {
                 $result = $data['proof'][$seat->id];
-                $extra = $result === 'rejected'
-                    ? max(0, round((float) ($adultPrices[$seat->id] ?? $seat->price) - (float) $seat->price, 2))
-                    : 0;
+                $extra = (float) $extras[$seat->id];
                 $seat->update([
                     // Giấy tờ sai: vé đổi thành vé người lớn, khách trả thêm tiền chênh lệch tại quầy.
                     'ticket_type' => $result === 'rejected' ? TicketTypePricing::ADULT : $seat->ticket_type,
@@ -91,6 +105,7 @@ class TicketIssueController extends Controller
                     'proof_checked_by' => $user->id,
                     'proof_checked_at' => now(),
                     'proof_extra_amount' => $extra,
+                    'proof_extra_collected_at' => $extra > 0 ? now() : null,
                 ]);
                 $extraTotal += $extra;
             }
@@ -117,7 +132,7 @@ class TicketIssueController extends Controller
         return redirect()->route('staff.bookings.issue', $booking)
             ->with('print_tickets', true)
             ->with('success', ($reprint ? 'Đã ghi nhận in lại vé.' : 'Đã ghi nhận khách nhận vé giấy.')
-                .($extraTotal > 0 ? ' Nhớ thu thêm '.number_format($extraTotal, 0, ',', '.').' đ tiền chênh lệch vé ưu đãi.' : ''));
+                .($extraTotal > 0 ? ' Đã ghi nhận thu thêm '.number_format($extraTotal, 0, ',', '.').' đ tiền chênh lệch vé ưu đãi vào ca của bạn.' : ''));
     }
 
     /** Trang in nhiệt 80mm: mỗi ghế một vé có mã QR riêng, bắp nước một vé riêng. */

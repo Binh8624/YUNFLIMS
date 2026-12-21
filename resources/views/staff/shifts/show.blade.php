@@ -9,6 +9,7 @@
     'ticket_revenue' => $shift->ticket_revenue, 'food_order_count' => $shift->food_order_count,
     'food_revenue' => $shift->food_revenue, 'discount_total' => $shift->discount_total,
     'cash_sales' => $shift->cash_sales, 'scan_count' => $shift->scan_count,
+    'cash_refunds' => $shift->cash_refunds,
 ])
 <div class="container py-4 ys-page-wide">
     <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
@@ -28,6 +29,9 @@
     <table class="table table-dark mt-4">
         <tr><th>Tiền đầu ca</th><td class="text-end">{{ $vnd($shift->opening_cash) }}</td></tr>
         <tr><th>Tiền mặt thu trong ca</th><td class="text-end">{{ $vnd($totals['cash_sales']) }}</td></tr>
+        @if ((float) ($totals['cash_refunds'] ?? 0) > 0)
+            <tr><th>Tiền mặt trả lại khách trong ca</th><td class="text-end">-{{ $vnd($totals['cash_refunds']) }}</td></tr>
+        @endif
         <tr><th>Tiền mặt dự kiến</th><td class="text-end fw-bold">{{ $vnd($live['expected_cash'] ?? $shift->expected_cash) }}</td></tr>
         @unless ($shift->isOpen())
             <tr><th>Tiền mặt đếm thực tế</th><td class="text-end fw-bold">{{ $vnd($shift->counted_cash) }}</td></tr>

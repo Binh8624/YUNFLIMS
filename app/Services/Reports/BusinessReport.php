@@ -69,7 +69,9 @@ class BusinessReport
             ->join('showtimes', 'bookings.showtime_id', '=', 'showtimes.id')
             ->join('rooms', 'showtimes.room_id', '=', 'rooms.id')
             ->where('booking_seats.proof_status', 'rejected')
-            ->whereBetween('booking_seats.proof_checked_at', [$this->from, $this->to])
+            ->whereNotNull('booking_seats.proof_extra_collected_at')
+            ->where('bookings.payment_status', 'paid')
+            ->whereBetween('booking_seats.proof_extra_collected_at', [$this->from, $this->to])
             ->whereIn('rooms.cinema_id', $this->cinemaIds)
             ->sum('booking_seats.proof_extra_amount');
         $net = (float) $tickets->revenue + (float) $food->revenue - (float) $tickets->discount + $proofExtra;

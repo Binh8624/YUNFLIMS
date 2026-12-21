@@ -843,9 +843,12 @@ class BookingController extends Controller
 
     private function otherActiveHoldCount(int $userId): int
     {
+        // Đếm mọi đơn đang chiếm ghế, kể cả đơn đã hết đồng hồ giữ ghế nhưng còn chờ chuyển khoản,
+        // để không lách được giới hạn số suất giữ ghế cùng lúc.
         return Booking::query()
             ->where('user_id', $userId)
-            ->activeHolds()
+            ->where('status', 'pending')
+            ->occupyingSeats()
             ->count();
     }
 

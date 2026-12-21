@@ -75,6 +75,7 @@ class Round2FixesTest extends TestCase
         $seatIds = Seat::where('room_id', $showtime->room_id)->whereIn('seat_number', [3, 4])->pluck('id')->all();
         $key = (string) Str::uuid();
 
+        $this->openShift($seller, (int) $showtime->room->cinema_id);
         $this->actingAs($seller)->post(route('staff.pos.store'), [
             'cinema_id' => $showtime->room->cinema_id,
             'showtime_id' => $showtime->id,

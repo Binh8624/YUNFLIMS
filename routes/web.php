@@ -296,6 +296,11 @@ Route::prefix('staff')
             Route::post('/transfers/{payment}/confirm', [\App\Http\Controllers\Staff\BankTransferController::class, 'confirm'])
                 ->middleware('throttle:30,1,staff.transfers.confirm')
                 ->name('transfers.confirm');
+            Route::get('/refunds', [\App\Http\Controllers\Staff\RefundPayoutController::class, 'index'])
+                ->name('refunds.index');
+            Route::post('/refunds/{refund}/paid', [\App\Http\Controllers\Staff\RefundPayoutController::class, 'paid'])
+                ->middleware('throttle:30,1,staff.refunds.paid')
+                ->name('refunds.paid');
         });
 
         Route::middleware('can:manage-concessions')->group(function () {
@@ -312,6 +317,8 @@ Route::prefix('staff')
                 ->name('concessions.ready');
             Route::post('/concessions/{order}/cancel', [StaffConcessionOrderController::class, 'cancel'])
                 ->name('concessions.cancel');
+            Route::post('/concessions/{order}/refund', [StaffConcessionOrderController::class, 'refund'])
+                ->name('concessions.refund');
         });
 
         Route::middleware('can:check-tickets')->group(function () {

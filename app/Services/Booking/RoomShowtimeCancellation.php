@@ -101,6 +101,7 @@ class RoomShowtimeCancellation
             'showtime_count' => 0,
             'released_count' => 0,
             'refunded_count' => 0,
+            'manual_count' => 0,
             'refunded_total' => 0.0,
             'emails_queued' => 0,
             'failures' => [],
@@ -146,7 +147,9 @@ class RoomShowtimeCancellation
             $amount = $booking->grandTotal();
             try {
                 $refund = $this->refunds->request($booking, $actor, $reasonText);
-                if ($refund && $refund->status !== PaymentRefund::STATUS_SUCCEEDED) {
+                if ($refund->isWaitingManualPayout()) {
+                    $result['manual_count']++;
+                } elseif ($refund->status !== PaymentRefund::STATUS_SUCCEEDED) {
                     throw ValidationException::withMessages([
                         'booking' => 'Cổng thanh toán chưa hoàn tiền thành công.',
                     ]);

@@ -212,7 +212,10 @@ class ScanController extends Controller
                     return $details;
                 }
                 if (! $booking->tickets_printed_at) {
-                    return $this->mustPrint(['type' => 'ticket'], $booking->booking_code, $user);
+                    // Vé giấy của một ghế mà đơn chưa được ghi nhận in vé ở quầy (vé lạ hoặc in ngoài hệ thống).
+                    return array_merge($this->mustPrint(['type' => 'ticket'], $booking->booking_code, $user), [
+                        'message' => 'Vé ghế này chưa được quầy vé ghi nhận đã in. Mời khách ra quầy vé để kiểm tra và in lại vé giấy.',
+                    ]);
                 }
                 if ($seatTicket->ticket_status === 'cancelled') {
                     return ['valid' => false, 'status' => 'cancelled', 'type' => 'ticket', 'message' => 'Vé này thuộc đơn đã hủy.'];

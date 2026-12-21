@@ -97,6 +97,7 @@ class ShiftController extends Controller
             $totals = $summary->forShift($locked);
             $locked->fill([
                 'cash_sales' => $totals['cash_sales'],
+                'cash_refunds' => $totals['cash_refunds'],
                 'ticket_revenue' => $totals['ticket_revenue'],
                 'food_revenue' => $totals['food_revenue'],
                 'discount_total' => $totals['discount_total'],

@@ -411,6 +411,10 @@ class PaymentService
                         'payment_id' => $payment->id,
                         'order_ref' => $payment->order_ref,
                     ]);
+                    app(ManualRefunds::class)->recordUnexpectedPayment(
+                        $payment,
+                        'Tiền về sau khi đơn đã hết hạn, bị hủy hoặc khách đã trả bằng cách khác.'
+                    );
 
                     return $finish(PaymentEvent::OUTCOME_LATE_SUCCESS);
                 }
@@ -422,19 +426,21 @@ class PaymentService
                 return $finish(PaymentEvent::OUTCOME_PENDING);
             }
 
+            $applied = true;
             if ($payment->booking_id) {
                 $booking = Booking::whereKey($payment->booking_id)->lockForUpdate()->firstOrFail();
-                match ($result['status']) {
+                $applied = match ($result['status']) {
                     Payment::STATUS_SUCCEEDED => $this->markSucceeded($payment, $booking, $result, $payload),
-                    Payment::STATUS_FAILED, Payment::STATUS_TIMEOUT => $this->markFailed($payment, $booking, $result['status'], $payload),
-                    default => null,
+                    Payment::STATUS_FAILED, Payment::STATUS_TIMEOUT => $this->markFailed($payment, $booking, $result['status'], $payload) ?? true,
+                    default => true,
                 };
             } else {
                 $order = ConcessionOrder::whereKey($payment->concession_order_id)->lockForUpdate()->firstOrFail();
-                $this->settleConcessionPayment($payment, $order, $result, $payload);
+                $applied = $this->settleConcessionPayment($payment, $order, $result, $payload);
             }
 
-            return $finish(PaymentEvent::OUTCOME_PROCESSED);
+            // Tiền đã về nhưng đơn không còn nhận tiền (đã hủy, đã trả bằng cách khác): báo để trả lại khách.
+            return $finish($applied ? PaymentEvent::OUTCOME_PROCESSED : PaymentEvent::OUTCOME_LATE_SUCCESS);
         });
 
         // Nhật ký riêng cho thanh toán (storage/logs/payments-*.log): không ghi payload/chữ ký.
@@ -450,7 +456,8 @@ class PaymentService
         return $event;
     }
 
-    private function markSucceeded(Payment $payment, Booking $booking, array $result, array $payload): void
+    /** Trả về false khi tiền về nhưng đơn không còn nhận tiền (khi đó đã ghi vào sổ cần trả lại khách). */
+    private function markSucceeded(Payment $payment, Booking $booking, array $result, array $payload): bool
     {
         $payment->update([
             'status' => Payment::STATUS_SUCCEEDED,
@@ -459,21 +466,23 @@ class PaymentService
             'gateway_response' => $payload,
         ]);
 
-        if ($booking->isPaid()) {
-            return;
-        }
-
-        if ($booking->status !== 'pending') {
-            // Đơn đã bị hủy/hết hạn trước khi tiền về: không tự cấp lại ghế, chuyển quản trị hoàn tiền.
+        if ($booking->isPaid() || $booking->status !== 'pending') {
+            // Đơn đã được trả bằng giao dịch khác, hoặc đã bị hủy/hết hạn trước khi tiền về:
+            // không tự cấp lại ghế, ghi vào danh sách cần trả lại tiền cho khách.
             Log::warning('Thanh toán thành công cho đơn không còn chờ thanh toán, cần hoàn tiền thủ công.', [
                 'payment_id' => $payment->id,
                 'booking_id' => $booking->id,
             ]);
+            app(ManualRefunds::class)->recordUnexpectedPayment($payment, $booking->isPaid()
+                ? 'Khách trả tiền lần thứ hai cho đơn vé đã thanh toán.'
+                : 'Tiền về sau khi đơn vé đã bị hủy hoặc hết hạn.');
 
-            return;
+            return false;
         }
 
         $this->confirmation->confirmPaid($booking, $payment->method ?? $payment->gateway, $payment->order_ref);
+
+        return true;
     }
 
     private function markFailed(Payment $payment, Booking $booking, string $status, array $payload): void
@@ -495,13 +504,13 @@ class PaymentService
         $this->releaser->releaseLocked($booking, ['payment_status' => $status], 'Thanh toán không thành công.');
     }
 
-    private function settleConcessionPayment(Payment $payment, ConcessionOrder $order, array $result, array $payload): void
+    private function settleConcessionPayment(Payment $payment, ConcessionOrder $order, array $result, array $payload): bool
     {
         if ($result['status'] !== Payment::STATUS_SUCCEEDED) {
             // Đơn đồ ăn vẫn chờ thanh toán để khách thử lại; chỉ ghi nhận giao dịch thất bại.
             $payment->update(['status' => $result['status'], 'gateway_response' => $payload]);
 
-            return;
+            return true;
         }
 
         $payment->update([
@@ -516,8 +525,11 @@ class PaymentService
                 'payment_id' => $payment->id,
                 'concession_order_id' => $order->id,
             ]);
+            app(ManualRefunds::class)->recordUnexpectedPayment($payment, $order->status === 'paid'
+                ? 'Khách trả tiền lần thứ hai cho đơn đồ ăn đã thanh toán.'
+                : 'Tiền về sau khi đơn đồ ăn đã bị hủy.');
 
-            return;
+            return false;
         }
 
         $order->update([
@@ -526,6 +538,8 @@ class PaymentService
             'payment_method' => $payment->method ?? $payment->gateway,
         ]);
         $this->mailer->queueConcessionConfirmation($order);
+
+        return true;
     }
 
     private function canonical(array $payload): array

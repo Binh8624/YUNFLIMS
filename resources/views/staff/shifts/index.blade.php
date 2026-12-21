@@ -20,7 +20,7 @@
                 <a href="{{ route('staff.shifts.show', $current) }}" class="btn btn-outline-light align-self-start">Xem chi tiết</a>
             </div>
             @include('staff.shifts._totals', ['totals' => $live])
-            <div class="alert alert-info mt-3 mb-0">Tiền mặt dự kiến trong két: <strong>{{ $vnd($live['expected_cash']) }}</strong> (tiền đầu ca + tiền mặt thu trong ca).</div>
+            <div class="alert alert-info mt-3 mb-0">Tiền mặt dự kiến trong két: <strong>{{ $vnd($live['expected_cash']) }}</strong> (tiền đầu ca + tiền mặt thu trong ca − tiền mặt trả lại khách).</div>
 
             <form method="POST" action="{{ route('staff.shifts.close', $current) }}" class="row g-2 align-items-end mt-3" onsubmit="return confirm('Đóng ca và chốt số liệu?')">
                 @csrf

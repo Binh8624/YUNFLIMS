@@ -21,6 +21,9 @@ class BookingCancellationService
 
     public const OUTCOME_REFUNDED = 'refunded';
 
+    /** Đã hủy vé, rạp còn phải tự trả tiền (tiền mặt hoặc chuyển khoản) cho khách. */
+    public const OUTCOME_REFUND_PENDING = 'refund_pending';
+
     public function __construct(
         private BookingReleaser $releaser,
         private RefundService $refunds,
@@ -39,7 +42,13 @@ class BookingCancellationService
             $locked = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status === 'pending' && $locked->payment_status !== 'paid') {
-                if ($this->releaser->hasPendingGatewayPayment($locked)) {
+                // Chuyển khoản ngân hàng không có cổng trả kết quả: khách được tự hủy để trả ghế.
+                // Nếu sau đó tiền vẫn về, quầy được báo và khoản tiền vào danh sách cần trả lại khách.
+                $pendingOnlineGateway = \App\Models\Payment::where('booking_id', $locked->id)
+                    ->where('status', \App\Models\Payment::STATUS_PENDING)
+                    ->where('gateway', '!=', \App\Services\Payment\BankTransferGateway::NAME)
+                    ->exists();
+                if ($pendingOnlineGateway) {
                     throw ValidationException::withMessages([
                         'booking' => 'Đơn đang có giao dịch thanh toán chờ cổng trả kết quả, chưa thể hủy.',
                     ]);
@@ -73,7 +82,10 @@ class BookingCancellationService
         }
 
         $refund = $this->refunds->request($booking, $actor, $reason);
-        if ($refund && $refund->status !== PaymentRefund::STATUS_SUCCEEDED) {
+        if ($refund->isWaitingManualPayout()) {
+            return self::OUTCOME_REFUND_PENDING;
+        }
+        if ($refund->status !== PaymentRefund::STATUS_SUCCEEDED) {
             throw ValidationException::withMessages([
                 'booking' => 'Cổng thanh toán chưa hoàn tiền thành công. Vé vẫn giữ nguyên, vui lòng thử lại sau.',
             ]);

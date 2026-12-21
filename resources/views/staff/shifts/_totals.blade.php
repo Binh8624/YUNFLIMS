@@ -7,6 +7,7 @@
         ['Giảm giá', '-'.$vnd($totals['discount_total']), 'bi-percent'],
         ['Tiền mặt thu', $vnd($totals['cash_sales']), 'bi-wallet2'],
         ['Vé đã soát', number_format($totals['scan_count'], 0, ',', '.'), 'bi-qr-code-scan'],
+        ($totals['cash_refunds'] ?? 0) > 0 ? ['Tiền mặt trả lại khách', '-'.$vnd($totals['cash_refunds']), 'bi-cash-coin'] : null,
         ($totals['proof_extra'] ?? 0) > 0 ? ['Thu thêm do sai vé ưu đãi', $vnd($totals['proof_extra']), 'bi-person-vcard'] : null,
     ]) as [$label, $value, $icon])
         <div class="col-6 col-lg-4">

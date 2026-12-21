@@ -173,6 +173,7 @@ class QaRound4RegressionTest extends TestCase
         $seller = User::factory()->create(['role' => User::ROLE_TICKET_SELLER]);
         $seller->forceFill(['is_active' => true])->save();
         $seller->cinemas()->sync([$booking->showtime->room->cinema_id]);
+        $this->openShift($seller, (int) $booking->showtime->room->cinema_id);
         $this->actingAs($seller)
             ->post(route('staff.pos.store'), [
                 'cinema_id' => $booking->showtime->room->cinema_id,

@@ -167,6 +167,7 @@ class TicketTypePricingTest extends TestCase
         $seller->cinemas()->sync([$showtime->room->cinema_id]);
         $seatIds = Seat::where('room_id', $showtime->room_id)->whereIn('seat_number', [3, 4])->orderBy('seat_number')->pluck('id')->all();
 
+        $this->openShift($seller, (int) $showtime->room->cinema_id);
         $sale = fn (array $counts, bool $proofChecked = true) => $this->actingAs($seller)->post(route('staff.pos.store'), [
             'cinema_id' => $showtime->room->cinema_id, 'showtime_id' => $showtime->id, 'seat_ids' => $seatIds,
             'customer_name' => 'Khách quầy', 'customer_phone' => '0901234567', 'pos_request_key' => (string) Str::uuid(),

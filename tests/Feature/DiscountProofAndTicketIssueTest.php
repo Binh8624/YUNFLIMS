@@ -176,7 +176,16 @@ class DiscountProofAndTicketIssueTest extends TestCase
             ->assertSessionHasErrors();
         $this->assertNull($booking->fresh()->tickets_printed_at);
 
+        // Giấy tờ sai: chưa đánh dấu đã thu tiền chênh lệch thì không in được.
         $this->actingAs($seller)->post(route('staff.bookings.issue.store', $booking), ['proof' => [$student->id => 'rejected', $child->id => 'accepted']])
+            ->assertSessionHasErrors('extra_collected');
+        // Thu tiền mặt cần ca đang mở.
+        $this->actingAs($seller)->post(route('staff.bookings.issue.store', $booking), ['proof' => [$student->id => 'rejected', $child->id => 'accepted'], 'extra_collected' => 1])
+            ->assertSessionHasErrors('extra_collected');
+        $this->assertNull($booking->fresh()->tickets_printed_at);
+        $this->openShift($seller, (int) $booking->showtime->room->cinema_id);
+
+        $this->actingAs($seller)->post(route('staff.bookings.issue.store', $booking), ['proof' => [$student->id => 'rejected', $child->id => 'accepted'], 'extra_collected' => 1])
             ->assertSessionHasNoErrors()
             ->assertSessionHas('success', fn ($message) => str_contains($message, 'thu thêm 25.000 đ'));
 

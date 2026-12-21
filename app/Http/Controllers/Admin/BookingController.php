@@ -88,9 +88,11 @@ class BookingController extends Controller
 
         return redirect()->route('admin.bookings.show', $booking)->with(
             'success',
-            $outcome === BookingCancellationService::OUTCOME_REFUNDED
-                ? 'Đã hủy vé và hoàn tiền cho khách.'
-                : 'Đơn đặt vé đã được hủy.'
+            match ($outcome) {
+                BookingCancellationService::OUTCOME_REFUNDED => 'Đã hủy vé và hoàn tiền cho khách qua cổng thanh toán.',
+                BookingCancellationService::OUTCOME_REFUND_PENDING => 'Đã hủy vé. Rạp cần tự trả tiền cho khách: nhân viên quầy vào mục "Trả tiền cho khách", trả tiền rồi bấm "Đã trả".',
+                default => 'Đơn đặt vé đã được hủy.',
+            }
         );
     }
 

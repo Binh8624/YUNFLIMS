@@ -82,10 +82,22 @@ class BookingReleaser
 
         $this->releaseSeats([$locked->id]);
         $this->cancelPendingConcessions([$locked->id], $concessionReason, $actorId);
+        // Đơn đã hủy thì giao dịch đang chờ cũng đóng lại, để quầy không còn thấy nó trong mục
+        // "Đang chờ tiền về". Nếu tiền vẫn về sau đó, PaymentService ghi vào sổ cần trả lại khách.
+        $this->closePendingPayments(Payment::where('booking_id', $locked->id));
         // Đơn chưa thanh toán bị hủy / hết hạn: trả lại lượt dùng voucher.
         if ($locked->payment_status !== 'paid' && $locked->paid_at === null) {
             app(PromotionService::class)->releaseForBookings([$locked->id]);
         }
+    }
+
+    /** Đóng các giao dịch đang chờ của một đơn không còn nhận tiền. */
+    public function closePendingPayments($paymentQuery): void
+    {
+        $paymentQuery->where('status', Payment::STATUS_PENDING)->update([
+            'status' => Payment::STATUS_FAILED,
+            'updated_at' => now(),
+        ]);
     }
 
     /** @param array<int, int> $bookingIds */

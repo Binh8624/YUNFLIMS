@@ -132,6 +132,8 @@ class PosController extends Controller
 
         $user = $request->user();
         abort_unless($user->canAccessCinema((int) $validated['cinema_id']), 403);
+        // Tiền mặt bán tại quầy phải vào phiếu giao ca: bắt mở ca tại đúng rạp trước khi bán.
+        \App\Services\Staff\ShiftGuard::assertOpen($user, (int) $validated['cinema_id'], 'pos');
         $quantities = collect($validated['items'] ?? [])
             ->mapWithKeys(fn ($quantity, $productId) => [(int) $productId => (int) $quantity])
             ->filter(fn (int $quantity) => $quantity > 0)

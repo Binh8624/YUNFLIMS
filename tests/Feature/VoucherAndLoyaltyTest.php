@@ -186,6 +186,7 @@ class VoucherAndLoyaltyTest extends TestCase
         $seller->cinemas()->sync([$showtime->room->cinema_id]);
         $seatIds = Seat::where('room_id', $showtime->room_id)->whereIn('seat_number', [3, 4])->pluck('id')->all();
         $promotion = $this->promotion(['discount_type' => Promotion::TYPE_FIXED, 'discount_value' => 25000, 'channel' => Promotion::CHANNEL_POS]);
+        $this->openShift($seller, (int) $showtime->room->cinema_id);
         $sale = fn (string $code, string $key) => $this->actingAs($seller)->post(route('staff.pos.store'), [
             'cinema_id' => $showtime->room->cinema_id, 'showtime_id' => $showtime->id, 'seat_ids' => $seatIds,
             'customer_name' => 'Khách POS', 'customer_phone' => '0901234567', 'pos_request_key' => $key, 'promotion_code' => $code,

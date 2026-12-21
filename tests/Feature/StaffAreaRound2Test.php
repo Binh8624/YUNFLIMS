@@ -33,6 +33,7 @@ class StaffAreaRound2Test extends TestCase
     {
         $showtime = $reference->showtime;
         $key = (string) Str::uuid();
+        $this->openShift($seller, (int) $showtime->room->cinema_id);
         $this->actingAs($seller)->post(route('staff.pos.store'), array_filter([
             'cinema_id' => $showtime->room->cinema_id,
             'showtime_id' => $showtime->id,

@@ -11,6 +11,8 @@
         </div>
     </div>
 
+    @include('staff.partials.shift-warning', ['cinemaId' => $cinemaId ?? null])
+
     @if ($errors->any())
         <div class="alert alert-danger" role="alert">
             @foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach

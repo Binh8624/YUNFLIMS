@@ -21,6 +21,7 @@ class BookingSeat extends Model
         'proof_checked_by',
         'proof_checked_at',
         'proof_extra_amount',
+        'proof_extra_collected_at',
         'ticket_code',
         'ticket_status',
         'ticket_used_at',
@@ -36,6 +37,7 @@ class BookingSeat extends Model
             'released_at' => 'datetime',
             'proof_checked_at' => 'datetime',
             'proof_extra_amount' => 'decimal:2',
+            'proof_extra_collected_at' => 'datetime',
         ];
     }
 

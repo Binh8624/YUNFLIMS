@@ -20,6 +20,9 @@
         <div class="alert {{ empty($result['failures']) ? 'alert-success' : 'alert-warning' }}" data-cancel-result>
             <div class="fw-bold mb-1">Đã hủy {{ $result['showtime_count'] }} suất chiếu.</div>
             <div>Đã hoàn tiền {{ $result['refunded_count'] }} đơn, tổng {{ $money($result['refunded_total']) }}. Đã gửi email báo cho {{ $result['emails_queued'] }} khách.</div>
+            @if (($result['manual_count'] ?? 0) > 0)
+                <div class="mt-1">Trong đó {{ $result['manual_count'] }} đơn khách trả tiền mặt hoặc chuyển khoản: rạp cần tự trả tiền cho khách. Danh sách nằm ở mục <a href="{{ route('staff.refunds.index') }}">Trả tiền cho khách</a>.</div>
+            @endif
             @if ($result['released_count'] > 0)
                 <div>Đã hủy {{ $result['released_count'] }} đơn đang chờ thanh toán và trả lại ghế.</div>
             @endif

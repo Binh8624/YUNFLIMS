@@ -81,6 +81,14 @@
                             <button class="btn btn-outline-danger w-100" type="submit">Hủy đơn chưa thanh toán</button>
                         </form>
                     @endif
+                    @if ($order->status === 'paid' && $order->booking_id === null && $order->fulfillment_status !== 'completed' && auth()->user()->hasPermission('manage_reports'))
+                        <form method="POST" action="{{ route('staff.concessions.refund', $order) }}" class="mt-3" onsubmit="return confirm('Hủy đơn đã thu tiền và trả lại tiền cho khách?')">
+                            @csrf
+                            <label class="form-label" for="refund-reason">Lý do hoàn đơn (bán nhầm, khách đổi ý...)</label>
+                            <input id="refund-reason" name="reason" class="form-control mb-2" maxlength="500" required>
+                            <button class="btn btn-outline-danger w-100" type="submit">Hủy đơn và trả lại tiền</button>
+                        </form>
+                    @endif
                 </div>
                 <div class="col-md-6 text-center">
                     @if ($order->qrSvg())

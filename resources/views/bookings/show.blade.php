@@ -131,13 +131,22 @@
                 </div>
                 <strong>{{ number_format($booking->grandTotal(), 0, ',', '.') }} đ</strong>
             </div>
+            @php
+                $waitingPayout = $booking->refunds()->where('status', \App\Models\PaymentRefund::STATUS_REQUESTED)
+                    ->where('method', '!=', \App\Models\PaymentRefund::METHOD_GATEWAY)->first();
+            @endphp
+            @if ($waitingPayout)
+                <p class="small text-warning mt-2 mb-0">Vé đã hủy. Rạp đang chuẩn bị trả lại {{ number_format((float) $waitingPayout->amount, 0, ',', '.') }} đ cho bạn{{ $waitingPayout->method === \App\Models\PaymentRefund::METHOD_CASH ? ' bằng tiền mặt tại quầy' : ' bằng chuyển khoản' }}. Vui lòng liên hệ quầy vé nếu cần hỗ trợ.</p>
+            @endif
             @if ($booking->status === 'pending' && $booking->hold_expires_at)
                 <p class="small text-secondary mt-2 mb-0">Giữ ghế đến {{ $booking->hold_expires_at->format('d/m/Y H:i:s') }}</p>
             @endif
 
             @if ($isPaid && $booking->customerRefundDeadline())
                 <p class="small text-secondary mt-3 mb-0">
-                    @if ($booking->customerRefundDeadline()->isFuture())
+                    @if (in_array($booking->payment_method, ['vietqr', 'cash_counter'], true))
+                        Vé đã trả bằng {{ $booking->payment_method === 'vietqr' ? 'chuyển khoản ngân hàng' : 'tiền mặt tại quầy' }}. Muốn hủy vé, bạn vui lòng liên hệ quầy vé trước giờ chiếu để rạp trả lại tiền.
+                    @elseif ($booking->customerRefundDeadline()->isFuture())
                         Bạn có thể tự hủy vé và hoàn tiền đến {{ $booking->customerRefundDeadline()->format('H:i d/m/Y') }}.
                     @else
                         Đã quá hạn tự hủy vé online ({{ $booking->customerRefundDeadline()->format('H:i d/m/Y') }}). Vui lòng liên hệ quầy vé nếu cần hỗ trợ.
@@ -163,6 +172,8 @@
                         @csrf
                         <button type="submit" class="btn btn-outline-light">Hủy giữ ghế</button>
                     </form>
+                @elseif ($isPaid && in_array($booking->payment_method, ['vietqr', 'cash_counter'], true))
+                    {{-- Rạp không biết tài khoản của khách nên không tự hoàn được: không hiện nút rồi lại từ chối. --}}
                 @elseif ($isPaid && $booking->customerRefundDeadline()?->isFuture())
                     <form method="POST" action="{{ route('bookings.cancel', $booking) }}" onsubmit="return confirm('Hủy vé và yêu cầu hoàn tiền theo chính sách? Điểm thưởng của đơn sẽ bị thu hồi.')">
                         @csrf
