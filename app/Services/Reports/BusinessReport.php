@@ -63,9 +63,19 @@ class BusinessReport
         $ticketCount = DB::table('booking_seats')
             ->whereIn('booking_id', (clone $this->paidBookings())->select('bookings.id'))
             ->count();
-        $net = (float) $tickets->revenue + (float) $food->revenue - (float) $tickets->discount;
+        // Tiền chênh lệch thu thêm ở quầy khi khách dùng sai vé ưu đãi.
+        $proofExtra = (float) DB::table('booking_seats')
+            ->join('bookings', 'booking_seats.booking_id', '=', 'bookings.id')
+            ->join('showtimes', 'bookings.showtime_id', '=', 'showtimes.id')
+            ->join('rooms', 'showtimes.room_id', '=', 'rooms.id')
+            ->where('booking_seats.proof_status', 'rejected')
+            ->whereBetween('booking_seats.proof_checked_at', [$this->from, $this->to])
+            ->whereIn('rooms.cinema_id', $this->cinemaIds)
+            ->sum('booking_seats.proof_extra_amount');
+        $net = (float) $tickets->revenue + (float) $food->revenue - (float) $tickets->discount + $proofExtra;
 
         return [
+            'proof_extra' => $proofExtra,
             'ticket_revenue' => (float) $tickets->revenue,
             'food_revenue' => (float) $food->revenue,
             'discount' => (float) $tickets->discount,

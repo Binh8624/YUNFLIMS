@@ -107,7 +107,9 @@ class ConfirmationEmailTest extends TestCase
 
         $this->assertSame('paid', $booking->payment_status);
         $log = EmailLog::where('booking_id', $booking->id)->sole();
-        $this->assertSame(EmailLog::STATUS_FAILED, $log->status);
+        // Lần đầu lỗi: vẫn để "đang chờ" để hệ thống tự gửi lại sau, đủ 3 lần lỗi mới tính là gửi lỗi.
+        $this->assertSame(EmailLog::STATUS_QUEUED, $log->status);
+        $this->assertSame(1, $log->attempts);
         $this->assertStringContainsString('SMTP connection refused', $log->error);
     }
 }

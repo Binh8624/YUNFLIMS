@@ -31,3 +31,9 @@ Schedule::command('emails:retry')
     ->name('retry-unsent-emails')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+// Xóa ảnh giấy tờ vé ưu đãi 7 ngày sau suất chiếu.
+Schedule::command('discount-proofs:prune')
+    ->name('prune-discount-proofs')
+    ->dailyAt('03:00')
+    ->withoutOverlapping();

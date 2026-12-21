@@ -149,6 +149,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     // Hồ sơ, phim yêu thích, đánh giá
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/profile/discount-proof', [\App\Http\Controllers\DiscountProofController::class, 'show'])->name('profile.discount-proof');
+    Route::post('/profile/discount-proof', [\App\Http\Controllers\DiscountProofController::class, 'store'])
+        ->middleware('throttle:10,1,profile.discount-proof')
+        ->name('profile.discount-proof.store');
+    Route::delete('/profile/discount-proof', [\App\Http\Controllers\DiscountProofController::class, 'destroy'])->name('profile.discount-proof.destroy');
     Route::put('/profile/password', [AuthController::class, 'updatePassword'])
         ->middleware('throttle:5,1,profile.password')
         ->name('profile.password');
@@ -187,6 +192,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/bookings/{booking}/ticket-types', [\App\Http\Controllers\BookingTicketTypeController::class, 'update'])
         ->middleware('throttle:20,1,bookings.ticket-types')
         ->name('bookings.ticket-types');
+    Route::get('/bookings/{booking}/seats/{bookingSeat}/proof', [\App\Http\Controllers\BookingTicketTypeController::class, 'proof'])
+        ->name('bookings.proof');
     Route::post('/bookings/{booking}/promotion', [\App\Http\Controllers\BookingPromotionController::class, 'store'])
         ->middleware('throttle:10,1,bookings.promotion.store')
         ->name('bookings.promotion.store');

@@ -32,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
                     if (\Illuminate\Support\Facades\Cache::add('periodic:email-retry', true, now()->addMinutes(5))) {
                         app(\App\Services\Mail\ConfirmationMailer::class)->retryUnsent();
                     }
+                    // Ảnh giấy tờ vé ưu đãi: xóa 7 ngày sau suất chiếu, mỗi ngày một lần.
+                    if (\Illuminate\Support\Facades\Cache::add('periodic:discount-proofs-prune', true, now()->addDay())) {
+                        app(\App\Services\Ticket\DiscountProofs::class)->prune();
+                    }
                 } catch (\Throwable $exception) {
                     report($exception);
                 }

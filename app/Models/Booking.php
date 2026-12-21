@@ -183,6 +183,24 @@ class Booking extends Model
         return $this->belongsTo(Promotion::class);
     }
 
+    /**
+     * Ghế vé HSSV / dưới 22 tuổi còn thiếu ảnh giấy tờ (chưa được thanh toán khi còn thiếu).
+     *
+     * @return list<string> mã ghế
+     */
+    public function seatsMissingProof(): array
+    {
+        return $this->bookingSeats()
+            ->whereNull('released_at')
+            ->where('ticket_type', \App\Services\TicketTypePricing::STUDENT)
+            ->whereNull('proof_path')
+            ->with('seat')
+            ->get()
+            ->map(fn ($bookingSeat) => $bookingSeat->seat?->seat_code ?? (string) $bookingSeat->seat_id)
+            ->values()
+            ->all();
+    }
+
     public function ticketPrinter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'tickets_printed_by');

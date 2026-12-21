@@ -75,11 +75,12 @@ class SendConfirmationEmail implements ShouldQueue
         ]);
     }
 
-
+    /** Gửi ngay (không qua hàng đợi) mà lỗi thì vẫn để "đang chờ" cho lần thử lại sau; đủ 3 lần mới tính là lỗi. */
     public function failed(Throwable $exception): void
     {
+        $attempts = (int) EmailLog::whereKey($this->emailLogId)->value('attempts');
         EmailLog::whereKey($this->emailLogId)->update([
-            'status' => EmailLog::STATUS_FAILED,
+            'status' => $attempts >= self::TRIES ? EmailLog::STATUS_FAILED : EmailLog::STATUS_QUEUED,
             'error' => Str::limit($exception->getMessage(), 1000),
         ]);
     }
