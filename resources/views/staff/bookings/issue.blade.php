@@ -25,7 +25,6 @@
         </form>
     </div>
 
-    @if (session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 
     @if ($blocker)
@@ -66,7 +65,7 @@
                     <div class="border-bottom border-secondary py-3">
                         <div class="d-flex justify-content-between flex-wrap gap-2">
                             <strong class="fs-5">Ghế {{ $seatCode($bookingSeat) }}</strong>
-                            <span>{{ \App\Services\TicketTypePricing::label($type) }} · {{ $money($bookingSeat->price) }}</span>
+                            <span>{{ \App\Services\TicketTypePricing::label($type) }} · {{ $money($bookingSeat->price + (float) $bookingSeat->proof_extra_amount) }}</span>
                         </div>
 
                         @if ($bookingSeat->proof_status === 'accepted')

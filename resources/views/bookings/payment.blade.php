@@ -113,7 +113,7 @@
                                     @else
                                         <label class="form-label small mb-1" for="proof-{{ $bookingSeat->seat_id }}">Ảnh thẻ học sinh, sinh viên hoặc căn cước <span class="text-danger">*</span></label>
                                     @endif
-                                    <input type="file" id="proof-{{ $bookingSeat->seat_id }}" name="proofs[{{ $bookingSeat->seat_id }}]" accept="image/jpeg,image/png,image/webp" capture="environment" class="form-control form-control-sm">
+                                    <x-ui.photo-input :id="'proof-'.$bookingSeat->seat_id" :name="'proofs['.$bookingSeat->seat_id.']'" />
                                     @if ($savedProof)
                                         <div class="form-check mt-1">
                                             <input class="form-check-input" type="radio" name="use_saved_proof" value="{{ $bookingSeat->seat_id }}" id="use-saved-{{ $bookingSeat->seat_id }}">

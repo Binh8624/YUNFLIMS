@@ -141,7 +141,7 @@
                     <form method="POST" action="{{ route('profile.discount-proof.store') }}" enctype="multipart/form-data">
                         @csrf
                         <label class="form-label small" for="profile-proof">{{ $user->discount_proof_path ? 'Đổi ảnh khác' : 'Chọn hoặc chụp ảnh' }}</label>
-                        <input type="file" id="profile-proof" name="proof" accept="image/jpeg,image/png,image/webp" capture="environment" class="form-control" required>
+                        <x-ui.photo-input id="profile-proof" name="proof" required />
                         <div class="form-check mt-2">
                             <input class="form-check-input" type="checkbox" name="proof_consent" value="1" id="profile-proof-consent" required>
                             <label class="form-check-label small" for="profile-proof-consent">Tôi đồng ý cho rạp xem ảnh này để kiểm tra vé ưu đãi.</label>

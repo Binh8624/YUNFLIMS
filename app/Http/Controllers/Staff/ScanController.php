@@ -301,7 +301,7 @@ class ScanController extends Controller
             'valid' => false,
             'status' => 'must_print',
             'message' => $printedAt
-                ? 'Đây là mã đơn, không phải vé giấy. Đơn đã in vé giấy lúc '.$printedAt->format('H:i d/m').': mời khách đưa vé giấy của từng ghế.'
+                ? 'Đây là mã đơn, không phải vé giấy. Đơn đã in vé giấy lúc '.$printedAt->format('H:i d/m').': mời khách đưa vé giấy của từng ghế, làm mất thì ra quầy in lại.'
                 : 'Đây là mã đơn, chưa phải vé giấy. Mời khách ra quầy vé để in vé (mỗi ghế một vé) rồi mới vào phòng chiếu.',
             'issue_url' => $booking && $user->can('sell-tickets') ? route('staff.bookings.issue', $booking) : null,
         ]);

@@ -73,7 +73,7 @@
                 <h2 class="h5">Quy tắc xác thực</h2>
                 <ul class="text-secondary mb-0">
                     <li>Vé xem phim và QR đồ ăn được xác thực theo hai loại dữ liệu riêng.</li>
-                    <li>QR tổng hợp của đơn (in ở chi tiết đơn) được tự nhận diện và tách thành vé xem phim và vé đồ ăn; bấm nút của từng vé để ghi nhận.</li>
+                    <li>Mã QR chung của đơn (trên điện thoại hoặc email của khách) chỉ dùng ở quầy vé. Ở cửa phòng chiếu chỉ nhận vé giấy, mỗi ghế một vé; vé bắp nước đưa ở quầy bắp nước.</li>
                     <li>Vé phim phải thanh toán, chưa bị hủy, đúng suất chiếu và chưa được soát.</li>
                     <li>Đơn đồ ăn phải thanh toán, ở trạng thái sẵn sàng nhận và chưa giao.</li>
                     <li>Mỗi mã chỉ được ghi nhận một lần, kể cả khi hai máy quét cùng lúc.</li>
@@ -114,7 +114,7 @@
         function syncType() {
             const ticketMode = type.value === 'ticket';
             showtimeWrap.classList.toggle('d-none', !ticketMode);
-            showtime.required = false; // QR tổng hợp không cần chọn suất trước; máy chủ vẫn bắt buộc suất khi soát vé riêng.
+            showtime.required = false; // Mã QR chung không cần chọn suất trước; máy chủ vẫn bắt buộc suất khi soát vé giấy.
         }
 
         const statusLabels = {
@@ -128,7 +128,7 @@
             not_ready: 'CHƯA SẴN SÀNG',
             wrong_type: 'SAI LOẠI MÃ',
             invalid: 'KHÔNG HỢP LỆ',
-            must_print: 'CHƯA IN VÉ GIẤY'
+            must_print: 'MỜI RA QUẦY IN VÉ'
         };
 
         const flash = document.getElementById('scan-flash');
