@@ -320,6 +320,17 @@ class AbuseFixesTest extends TestCase
         ])->assertSessionHasErrors('password');
     }
 
+    /** Lỗi 11: đổi mật khẩu thành công, đăng nhập lại bằng mật khẩu mới được. */
+    public function test_customer_can_change_password(): void
+    {
+        $user = $this->customer();
+        $this->actingAs($user)->put(route('profile.password'), [
+            'current_password' => 'password', 'password' => 'matkhau456', 'password_confirmation' => 'matkhau456',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('matkhau456', $user->fresh()->password));
+    }
+
     /** Lỗi 24, 28: số điện thoại toàn ký tự đặc biệt bị từ chối. */
     public function test_phone_made_of_symbols_is_rejected(): void
     {
