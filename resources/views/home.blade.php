@@ -81,11 +81,9 @@
                                         @endif
                                     </div>
                                 </div>
-                                @unless ($movie->banner_image)
-                                    <a href="{{ route('movies.show', $movie) }}" class="hero-poster" tabindex="-1" aria-hidden="true">
-                                        <img src="{{ $movie->poster }}" alt="" loading="lazy">
-                                    </a>
-                                @endunless
+                                <a href="{{ route('movies.show', $movie) }}" class="hero-poster" tabindex="-1" aria-hidden="true">
+                                    <img src="{{ $movie->poster }}" alt="" loading="lazy">
+                                </a>
                             </div>
                         </div>
                     </article>

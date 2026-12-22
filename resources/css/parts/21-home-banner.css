@@ -118,6 +118,26 @@
     .home-page .cinema-hero {
         min-height: clamp(460px, 36vw, 660px);
     }
+
+    /* Có poster bên phải: ảnh ngang lùi sang trái một đoạn để nhân vật nằm giữa phần chữ và poster,
+       mép phải tan dần vào nền tối phía sau poster. */
+    .home-page .cinema-hero .hero-backdrop {
+        right: 11vw;
+        max-width: 89%;
+    }
+
+    .home-page .cinema-hero .hero-backdrop::after {
+        background:
+            linear-gradient(90deg, #101014 0%, rgb(16 16 20 / 78%) 20%, rgb(16 16 20 / 45%) 42%, transparent 64%),
+            linear-gradient(270deg, #101014 0%, transparent 22%),
+            linear-gradient(0deg, #101014 0%, transparent 28%);
+    }
+
+    /* Màn hình rộng: poster dịch ra gần mép phải, chừa chỗ cho mũi tên chuyển phim. */
+    .home-page .cinema-hero .hero-poster {
+        width: clamp(170px, 15vw, 225px);
+        margin-right: calc(-1 * max(0px, 44vw - 648px));
+    }
 }
 
 @media (max-width: 767.98px) {
