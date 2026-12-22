@@ -8,7 +8,7 @@
     <div class="row g-4 align-items-start movie-detail-layout">
         <div class="col-lg-4">
             <img
-                src="{{ $movie->poster ?? 'https://placehold.co/600x900/1b1b22/e50914?text=YUNFLIMS' }}"
+                src="{{ $movie->posterUrl(1000) }}"
                 alt="{{ $movie->title }}"
                 class="movie-poster movie-detail-poster"
             >

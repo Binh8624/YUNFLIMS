@@ -163,6 +163,17 @@ class Movie extends Model
             : 'Ngày khởi chiếu đang cập nhật';
     }
 
+    /** Ảnh bìa để hiện trên web: bản lưu trên máy chủ nếu có, không thì ảnh gốc. */
+    public function posterUrl(int $width = 500): string
+    {
+        return \App\Services\MovieImages::url($this->poster, $width) ?? asset('images/chua-co-anh.svg');
+    }
+
+    public function bannerUrl(int $width = 2048): ?string
+    {
+        return \App\Services\MovieImages::url($this->banner_image, $width);
+    }
+
     /** Suất gần nhất khách đặt được; null nếu phim chưa mở bán vé. */
     public function nextShowtimeAt(): ?\Illuminate\Support\Carbon
     {

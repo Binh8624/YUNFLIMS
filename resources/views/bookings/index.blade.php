@@ -109,7 +109,7 @@
             @foreach ($cinemaShowtimes->groupBy('movie_id') as $movieShowtimes)
                 @php($movie = $movieShowtimes->first()->movie)
                 <article class="schedule-movie">
-                    <img src="{{ $movie->poster ?? 'https://placehold.co/600x900/1b1b22/e50914?text=YUNFLIMS' }}" alt="{{ $movie->title }}" loading="lazy">
+                    <img src="{{ $movie->posterUrl() }}" alt="{{ $movie->title }}" loading="lazy">
                     <div class="schedule-movie-content">
                         <div class="schedule-movie-heading">
                             <div>

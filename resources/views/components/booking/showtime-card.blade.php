@@ -7,7 +7,7 @@
 {{-- Thẻ tóm tắt suất chiếu: ảnh phim, tên phim, rạp, phòng, giờ chiếu. --}}
 <div {{ $attributes->merge(['class' => 'ys-showtime-card'.($compact ? ' is-compact' : '')]) }}>
     <img class="ys-showtime-poster"
-         src="{{ $movie->poster ?: 'https://placehold.co/300x450/1b1b22/e50914?text=YUNFLIMS' }}"
+         src="{{ $movie->posterUrl() }}"
          alt="" width="72" height="108" loading="lazy" decoding="async">
     <div class="ys-showtime-body">
         <div class="ys-showtime-title">

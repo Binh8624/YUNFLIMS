@@ -37,3 +37,9 @@ Schedule::command('discount-proofs:prune')
     ->name('prune-discount-proofs')
     ->dailyAt('03:00')
     ->withoutOverlapping();
+
+// Lưu ảnh phim còn thiếu về máy chủ (phim mới thêm, lần trước mất mạng).
+Schedule::command('movies:save-images')
+    ->name('save-movie-images')
+    ->dailyAt('04:00')
+    ->withoutOverlapping();

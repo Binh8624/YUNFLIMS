@@ -3,7 +3,7 @@
 <article class="movie-card h-100">
     <div class="position-relative">
         <a href="{{ route('movies.show', $movie) }}" class="movie-poster-link text-decoration-none" aria-label="Xem thông tin phim {{ $movie->title }}">
-            <img src="{{ $movie->poster ?? 'https://placehold.co/600x900/1b1b22/e50914?text=YUNFLIMS' }}" alt="{{ $movie->title }}" class="movie-poster" loading="lazy">
+            <img src="{{ $movie->posterUrl() }}" alt="{{ $movie->title }}" class="movie-poster" loading="lazy">
             <span class="movie-card-tags">
                 <span class="badge {{ $movie->status === 'coming_soon' ? 'badge-soon' : 'badge-red' }}">{{ $movie->statusLabel() }}</span>
                 @if ($movie->highlightLabel())

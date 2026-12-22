@@ -32,7 +32,9 @@
                         @if ($movie->banner_image)
                             <div class="hero-backdrop">
                                 <img
-                                    src="{{ $movie->banner_image }}"
+                                    src="{{ $movie->bannerUrl() }}"
+                                    srcset="{{ $movie->bannerUrl(1024) }} 1024w, {{ $movie->bannerUrl() }} 2048w"
+                                    sizes="(max-width: 767px) 160vw, 100vw"
                                     alt=""
                                     @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif
                                 >
@@ -82,7 +84,7 @@
                                     </div>
                                 </div>
                                 <a href="{{ route('movies.show', $movie) }}" class="hero-poster" tabindex="-1" aria-hidden="true">
-                                    <img src="{{ $movie->poster }}" alt="" @unless ($loop->first) loading="lazy" @endunless>
+                                    <img src="{{ $movie->posterUrl(1000) }}" alt="" @unless ($loop->first) loading="lazy" @endunless>
                                 </a>
                             </div>
                         </div>
