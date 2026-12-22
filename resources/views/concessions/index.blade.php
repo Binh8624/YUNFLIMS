@@ -87,7 +87,7 @@
                 @auth
                     <button type="submit" class="btn btn-danger px-4" id="concession-submit" disabled @disabled($cinemas->isEmpty())>Tạo đơn riêng</button>
                 @else
-                    <a href="{{ route('login') }}" class="btn btn-danger px-4">Đăng nhập để đặt hàng</a>
+                    <a href="{{ route('login', ['redirect' => route('concessions.index')]) }}" class="btn btn-danger px-4">Đăng nhập để đặt hàng</a>
                 @endauth
             </div>
         </form>

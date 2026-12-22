@@ -71,7 +71,7 @@
                 @endphp
                 <article class="ticket-card {{ $stateClass }}">
                     <a href="{{ route('bookings.show', $booking) }}" class="ticket-card-poster" tabindex="-1" aria-hidden="true">
-                        <img loading="lazy" decoding="async" src="{{ $showtime->movie->poster ?: 'https://placehold.co/300x450/1b1b22/e50914?text=YUNFLIMS' }}" alt="">
+                        <img loading="lazy" decoding="async" src="{{ $showtime->movie->posterUrl() }}" alt="">
                     </a>
                     <div class="ticket-card-body">
                         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">

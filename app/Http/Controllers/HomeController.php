@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\CatalogCache;
 use App\Models\Movie;
 use App\Services\Booking\CustomerSchedule;
+use App\Services\Booking\MovieSaleStatus;
 use App\Support\MovieGenres;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -54,7 +55,9 @@ class HomeController extends Controller
                 ->get();
         }
 
+        // Phim đang mở bán vé đứng trước, để khách không phải bấm thử từng phim.
         $nowShowing = $withStats($publicMovies()->where('status', 'now_showing'))
+            ->when(MovieSaleStatus::nextShowtimes()->isNotEmpty(), fn (Builder $query) => $query->orderByRaw(self::onSaleFirst()))
             ->orderByDesc('bookings_count')
             ->orderByDesc('reviews_avg_rating')
             ->orderByDesc('created_at')
@@ -75,6 +78,12 @@ class HomeController extends Controller
             ->get(['id', 'title']);
 
         return view('home', compact('bannerMovies', 'nowShowing', 'comingSoon', 'quickMovies'));
+    }
+
+    /** Câu sắp xếp đưa phim đang bán vé lên trước. */
+    private static function onSaleFirst(): string
+    {
+        return 'movies.id IN ('.MovieSaleStatus::nextShowtimes()->keys()->map(fn ($id) => (int) $id)->implode(',').') DESC';
     }
 
     public function movies(Request $request)
@@ -261,6 +270,7 @@ class HomeController extends Controller
             )
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
+            ->when(MovieSaleStatus::nextShowtimes()->isNotEmpty(), fn (Builder $query) => $query->orderByRaw(self::onSaleFirst()))
             ->latest()
             ->limit(4)
             ->get();

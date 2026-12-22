@@ -13,7 +13,10 @@ class FavoriteController extends Controller
     {
         $favorites = $request->user()
             ->favoriteMovies()
-            ->with('format')
+            ->with(['formats', 'format'])
+            // Phim rạp đã ẩn thì trang phim không mở được, nên không liệt kê.
+            ->whereIn('status', ['now_showing', 'coming_soon'])
+            ->where('age_rating', '<>', 'C')
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->latest('movie_favorites.created_at')

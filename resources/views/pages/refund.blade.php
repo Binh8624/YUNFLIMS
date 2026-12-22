@@ -6,7 +6,7 @@
 @section('content')
 <div class="container py-5">
     <div class="mx-auto ys-page-xwide">
-        <span class="badge bg-primary mb-3">YUNFLIMS</span>
+        <span class="hero-kicker">THÔNG TIN CHO KHÁCH</span>
         <h1 class="text-white fw-bold mb-3">Chính sách hủy vé và hoàn tiền</h1>
         <p class="text-secondary mb-4">Quy định về việc hủy đặt vé, xử lý đơn hàng và hoàn tiền.</p>
 

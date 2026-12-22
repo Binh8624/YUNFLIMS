@@ -1,0 +1,110 @@
+/* ===== Đợt 12/2026: báo rõ phim nào đang bán vé, trang phim gọn hơn trên điện thoại ===== */
+
+.movie-meta-row.is-on-sale {
+    color: #ffc2c5;
+}
+
+.movie-meta-row.is-on-sale i {
+    color: #ff6b73;
+}
+
+/* Màu nhãn độ tuổi giống nhãn trên ảnh phim. */
+.movie-age-badge {
+    color: #231a00;
+    background: var(--ys-gold);
+}
+
+.movie-age-badge.age-T16 {
+    background: #ff8a00;
+}
+
+.movie-age-badge.age-T18 {
+    color: #fff;
+    background: var(--ys-red);
+}
+
+.movie-schedule-empty a {
+    color: #ff8a91;
+}
+
+/* Tiêu đề mục và "Xem tất cả" nằm cùng một dòng trên điện thoại. */
+@media (max-width: 575.98px) {
+    .home-page .home-section-heading {
+        align-items: center;
+        flex-direction: row;
+    }
+}
+
+/* Điện thoại, máy tính bảng: ảnh phim nhỏ nằm cạnh tên phim, để nút mua vé và lịch chiếu hiện sớm. */
+@media (max-width: 991.98px) {
+    .movie-detail {
+        padding-top: 1.5rem !important;
+    }
+
+    .movie-detail-layout {
+        display: grid;
+        grid-template-columns: minmax(7rem, 34%) minmax(0, 1fr);
+        gap: 1rem;
+        margin: 0;
+    }
+
+    .movie-detail-layout > * {
+        width: auto;
+        margin: 0;
+        padding: 0;
+    }
+
+    .movie-detail-copy {
+        display: contents;
+    }
+
+    .movie-detail-copy > * {
+        grid-column: 1 / -1;
+        min-width: 0;
+        margin-bottom: 0 !important;
+    }
+
+    .movie-detail-copy > .movie-detail-head {
+        grid-column: 2;
+        align-self: center;
+    }
+
+    .movie-detail-poster {
+        width: 100%;
+        max-width: 16rem;
+        max-height: none;
+    }
+
+    .movie-detail-head .badge.mb-3 {
+        margin-bottom: .5rem !important;
+        padding: .35rem .6rem !important;
+    }
+
+    .movie-detail-copy h1 {
+        margin-bottom: .6rem !important;
+        font-size: clamp(1.35rem, 6vw, 2.4rem);
+        letter-spacing: -.02em;
+        overflow-wrap: anywhere;
+    }
+
+    .movie-detail-head .movie-facts {
+        gap: .4rem .6rem !important;
+        margin-bottom: .6rem !important;
+        font-size: .85rem;
+    }
+
+    .movie-detail-copy .lead {
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .movie-detail-actions {
+        gap: .5rem !important;
+    }
+
+    .movie-detail-actions .btn {
+        padding: .55rem .85rem;
+        font-size: .95rem;
+    }
+}

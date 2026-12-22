@@ -24,8 +24,8 @@
 
     <article class="e-ticket">
         <header class="e-ticket-head">
-            <img class="e-ticket-backdrop" src="{{ $movie->poster ?: 'https://placehold.co/300x450/1b1b22/e50914?text=YUNFLIMS' }}" alt="" aria-hidden="true">
-            <img class="e-ticket-poster" src="{{ $movie->poster ?: 'https://placehold.co/300x450/1b1b22/e50914?text=YUNFLIMS' }}" alt="Áp phích phim {{ $movie->title }}" width="96" height="144">
+            <img class="e-ticket-backdrop" src="{{ $movie->posterUrl() }}" alt="" aria-hidden="true">
+            <img class="e-ticket-poster" src="{{ $movie->posterUrl() }}" alt="Áp phích phim {{ $movie->title }}" width="96" height="144">
             <div class="flex-grow-1 min-w-0">
                 @if ($booking->status === 'confirmed')
                     <span class="e-ticket-status is-confirmed"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Vé đã xác nhận</span>

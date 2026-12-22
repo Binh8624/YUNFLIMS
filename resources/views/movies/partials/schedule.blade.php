@@ -7,6 +7,26 @@
         </a>
     </div>
 
+    @if ($scheduleDays->sum('count') === 0)
+        <div class="movie-schedule-empty">
+            <i class="bi bi-calendar-x" aria-hidden="true"></i>
+            <div>
+                @if ($nextShowtime = $movie->nextShowtimeAt())
+                    <strong class="d-block text-white">7 ngày tới chưa có suất.</strong>
+                    Suất gần nhất lúc {{ \App\Services\Booking\MovieSaleStatus::label($nextShowtime) }}.
+                    <a href="{{ route('showtimes.index', ['movie_id' => $movie->id, 'date' => $nextShowtime->toDateString()]) }}">Xem lịch ngày này</a>
+                @else
+                    <strong class="d-block text-white">Phim chưa mở bán vé.</strong>
+                    @if ($movie->status === 'coming_soon' && $movie->release_date?->isFuture())
+                        Dự kiến khởi chiếu {{ $movie->release_date->format('d/m/Y') }}, giờ chiếu sẽ hiện ở đây khi rạp mở bán.
+                    @else
+                        Giờ chiếu sẽ hiện ở đây khi rạp mở bán.
+                    @endif
+                    <a href="{{ route('showtimes.index') }}">Xem các phim đang bán vé</a>
+                @endif
+            </div>
+        </div>
+    @else
     <div class="date-strip" role="tablist" aria-label="Chọn ngày xem phim">
         @foreach ($scheduleDays as $day)
             @php($isActive = $day['key'] === $firstScheduleDay)
@@ -44,6 +64,7 @@
                                 @if ($hasSeats)
                                     <a href="{{ route('bookings.seats', $showtime) }}" class="schedule-time" aria-label="Suất {{ $showtime->starts_at->format('H:i') }} ngày {{ $showtime->starts_at->format('d/m') }}, {{ $showtime->room->name }}, {{ $showtime->format?->name }}">
                                         <strong>{{ $showtime->starts_at->format('H:i') }}</strong>
+                                        <small class="schedule-time-end">đến {{ $showtime->ends_at->format('H:i') }}</small>
                                         <small>{{ $showtime->format?->name }} · {{ $showtime->room->name }}{{ $showtime->is_special ? " · Đặc biệt" : "" }}</small>
                                     </a>
                                 @else
@@ -68,4 +89,5 @@
             </div>
         @endforeach
     </div>
+    @endif
 </section>

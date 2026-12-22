@@ -305,6 +305,14 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
 
     public function isFavoriteMovie(Movie $movie): bool
     {
-        return $this->favoriteMovies()->whereKey($movie->getKey())->exists();
+        // Mỗi thẻ phim đều hỏi câu này, nên lấy danh sách một lần cho cả trang.
+        $request = request();
+        $key = 'yunflims.favorites.'.$this->getKey();
+
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, $this->favoriteMovies()->pluck('movies.id')->flip());
+        }
+
+        return $request->attributes->get($key)->has($movie->getKey());
     }
 }

@@ -73,7 +73,7 @@
                     <tr>
                         <td>
                             @if ($movie->poster)
-                                <img class="ys-poster-fit rounded" loading="lazy" decoding="async" src="{{ $movie->poster }}"
+                                <img class="ys-poster-fit rounded" loading="lazy" decoding="async" src="{{ $movie->posterUrl() }}"
                                      alt="{{ $movie->title }}"
                                      width="55">
                             @else

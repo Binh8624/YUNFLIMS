@@ -1,0 +1,59 @@
+/* Dễ đọc hơn trên nền tối: màu đường dẫn, khung thông báo, mã đơn dài. */
+
+:root,
+[data-bs-theme="dark"] {
+    --bs-link-color: #ff9aa0;
+    --bs-link-color-rgb: 255, 154, 160;
+    --bs-link-hover-color: #ffc2c6;
+    --bs-link-hover-color-rgb: 255, 194, 198;
+}
+
+/* Vùng nền sáng cần đường dẫn đậm màu. */
+.bg-white,
+.bg-light {
+    --bs-link-color-rgb: 176, 22, 32;
+    --bs-link-hover-color-rgb: 125, 12, 20;
+}
+
+.alert-success,
+.alert-warning,
+.alert-danger,
+.alert-info {
+    --bs-alert-link-color: #fff;
+}
+
+.alert-success {
+    --bs-alert-color: #c9f2da;
+    --bs-alert-bg: #12291d;
+    --bs-alert-border-color: #2a6a47;
+}
+
+.alert-warning {
+    --bs-alert-color: #ffe6ad;
+    --bs-alert-bg: #2e2410;
+    --bs-alert-border-color: #7a5d1e;
+}
+
+.alert-danger {
+    --bs-alert-color: #ffd0d3;
+    --bs-alert-bg: #331418;
+    --bs-alert-border-color: #8a2f38;
+}
+
+.alert-info {
+    --bs-alert-color: #cfe6fb;
+    --bs-alert-bg: #132534;
+    --bs-alert-border-color: #2f5b7d;
+}
+
+/* Hai khung liền nhau vẫn cách đều dù có đoạn mã nằm giữa. */
+.ys-panel + script + .ys-panel {
+    margin-top: 1rem;
+}
+
+/* Mã đơn dài tự xuống dòng, không đẩy trang rộng quá màn hình điện thoại. */
+.cinema-panel h1,
+.cinema-panel h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

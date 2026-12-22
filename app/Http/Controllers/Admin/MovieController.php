@@ -71,10 +71,13 @@ class MovieController extends Controller
 
         $validated['gallery'] = $this->cleanGallery($request->input('gallery_urls', ''));
 
-        DB::transaction(function () use ($validated, $formatIds) {
+        $movie = DB::transaction(function () use ($validated, $formatIds) {
             $movie = Movie::create($validated);
             $movie->formats()->sync($formatIds);
+
+            return $movie;
         });
+        $this->saveImagesAfterResponse($movie);
 
         return redirect()
             ->route('admin.movies.index')
@@ -153,6 +156,7 @@ class MovieController extends Controller
             $lockedMovie->update($validated);
             $lockedMovie->formats()->sync($formatIds);
         });
+        $this->saveImagesAfterResponse($movie->refresh());
 
         return redirect()
             ->route('admin.movies.index')
@@ -172,6 +176,12 @@ class MovieController extends Controller
         return redirect()
             ->route('admin.movies.index')
             ->with('success', 'Xóa phim thành công!');
+    }
+
+    /** Lưu ảnh phim về máy chủ sau khi trang đã trả lời; lỗi mạng thì web dùng ảnh gốc, lần quét đêm sẽ thử lại. */
+    private function saveImagesAfterResponse(Movie $movie): void
+    {
+        app()->terminating(fn () => rescue(fn () => app(\App\Services\MovieImages::class)->saveFor($movie)));
     }
 
     /** Nhãn là tùy chọn trên form; để trống thì lấy theo trạng thái phim (cột label NOT NULL). */

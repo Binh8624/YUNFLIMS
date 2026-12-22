@@ -197,7 +197,11 @@
             <section class="admin-panel">
                 <div class="admin-panel-heading">
                     <h2>Cảnh báo vận hành</h2>
-                    <i class="bi bi-shield-check text-success" aria-hidden="true"></i>
+                    @if ($roomsWithoutSeats > 0 || $moviesWithoutShowtimes->isNotEmpty())
+                        <i class="bi bi-exclamation-triangle text-warning" aria-hidden="true"></i>
+                    @else
+                        <i class="bi bi-shield-check text-success" aria-hidden="true"></i>
+                    @endif
                 </div>
                 <div class="admin-panel-body">
                     @if ($roomsWithoutSeats > 0)
@@ -206,10 +210,21 @@
                             <span>{{ $roomsWithoutSeats }} phòng đang hoạt động chưa có sơ đồ ghế.</span>
                             <a class="ms-auto" href="{{ route('admin.rooms.index') }}">Xem</a>
                         </div>
-                    @else
+                    @endif
+                    @if ($moviesWithoutShowtimes->isNotEmpty())
+                        <div class="admin-alert-row">
+                            <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                            <span>
+                                {{ $moviesWithoutShowtimes->count() }} phim đang chiếu chưa có suất nào, khách chưa đặt vé được:
+                                {{ $moviesWithoutShowtimes->take(5)->join(', ') }}{{ $moviesWithoutShowtimes->count() > 5 ? '…' : '.' }}
+                            </span>
+                            <a class="ms-auto text-nowrap" href="{{ route('admin.showtimes.auto') }}">Xếp lịch</a>
+                        </div>
+                    @endif
+                    @if ($roomsWithoutSeats === 0 && $moviesWithoutShowtimes->isEmpty())
                         <div class="admin-empty-state py-3">
                             <i class="bi bi-check2-circle text-success" aria-hidden="true"></i>
-                            Không có cảnh báo sơ đồ ghế.
+                            Mọi phòng đã có sơ đồ ghế, mọi phim đang chiếu đã có suất.
                         </div>
                     @endif
                 </div>
