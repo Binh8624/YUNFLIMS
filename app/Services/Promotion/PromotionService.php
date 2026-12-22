@@ -266,7 +266,7 @@ class PromotionService
             throw ValidationException::withMessages(['promotion_code' => 'Đơn không còn ở trạng thái chờ thanh toán.']);
         }
         if (Payment::where('booking_id', $locked->id)->where('status', Payment::STATUS_PENDING)->exists()) {
-            throw ValidationException::withMessages(['promotion_code' => 'Đơn đang chờ cổng thanh toán xử lý, không thể đổi mã giảm giá lúc này.']);
+            throw ValidationException::withMessages(['promotion_code' => 'Đơn đang chờ tiền về theo cách thanh toán bạn đã chọn nên chưa đổi được mã giảm giá. Nếu chưa chuyển khoản, hãy mở lại trang mã QR và bấm "Bỏ mã QR này", rồi nhập mã.']);
         }
     }
 

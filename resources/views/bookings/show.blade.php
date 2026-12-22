@@ -66,6 +66,7 @@
                     ->whereIn('status', [\App\Models\PaymentRefund::STATUS_REQUESTED, \App\Models\PaymentRefund::STATUS_PROCESSING, \App\Models\PaymentRefund::STATUS_SUCCEEDED])
                     ->latest('id')->first();
                 [$payStateText, $payStateClass] = match (true) {
+                    $booking->payment_status === 'paid' && $booking->payment_method === 'free' => ['Không cần thanh toán (đơn 0 đ)', 'text-success'],
                     $booking->payment_status === 'paid' => ['Đã thanh toán', 'text-success'],
                     $moneyBack && $moneyBack->status === \App\Models\PaymentRefund::STATUS_SUCCEEDED => ['Đã trả lại tiền cho bạn', 'text-info'],
                     $moneyBack !== null => [$booking->paid_at ? 'Đã hủy, rạp đang trả lại tiền' : 'Tiền đến sau khi đơn đã hủy, rạp đang trả lại', 'text-warning'],

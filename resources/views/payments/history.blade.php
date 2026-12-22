@@ -30,7 +30,7 @@
                         <th>Thời gian</th>
                         <th>Mã giao dịch</th>
                         <th>Đơn</th>
-                        <th>Cổng</th>
+                        <th>Cách trả</th>
                         <th class="text-end">Số tiền</th>
                         <th>Trạng thái</th>
                     </tr>
@@ -40,9 +40,15 @@
                         <tr>
                             <td>{{ $payment->created_at->format('d/m/Y H:i') }}</td>
                             <td>
-                                <div>{{ $payment->order_ref }}</div>
-                                @if ($payment->transaction_code)
-                                    <div class="small text-secondary">Mã cổng: {{ $payment->transaction_code }}</div>
+                                @if ($payment->gateway === \App\Services\Payment\BankTransferGateway::NAME)
+                                    {{-- Chuyển khoản: hiện đúng nội dung chuyển khoản khách đã ghi, không hiện mã nội bộ của rạp. --}}
+                                    <div>{{ \App\Services\Payment\BankTransferGateway::transferContent($payment) }}</div>
+                                    <div class="small text-secondary">Nội dung chuyển khoản</div>
+                                @else
+                                    <div>{{ $payment->order_ref }}</div>
+                                    @if ($payment->transaction_code)
+                                        <div class="small text-secondary">Mã giao dịch bên {{ config("payment.gateways.{$payment->gateway}.label", 'cổng thanh toán') }}: {{ $payment->transaction_code }}</div>
+                                    @endif
                                 @endif
                             </td>
                             <td>
@@ -53,9 +59,7 @@
                                     <a href="{{ route('concession-orders.show', $payment->concessionOrder) }}">Đồ ăn {{ $payment->concessionOrder->order_code }}</a>
                                 @endif
                             </td>
-                            <td>{{ config("payment.gateways.{$payment->gateway}.label", $payment->gateway) }}
-                                <div class="small text-secondary">{{ config("payment.gateways.{$payment->gateway}.methods.{$payment->method}", $payment->method) }}</div>
-                            </td>
+                            <td>{{ \App\Support\Labels::paymentMethod($payment->method ?: $payment->gateway) }}</td>
                             <td class="text-end">{{ number_format((float) $payment->amount, 0, ',', '.') }} đ</td>
                             <td>
                                 <span class="badge {{ $statusClasses[$payment->status] ?? 'bg-secondary' }}">{{ $statusLabels[$payment->status] ?? $payment->status }}</span>

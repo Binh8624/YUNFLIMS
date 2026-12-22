@@ -41,6 +41,35 @@ class BankTransferController extends Controller
         ]);
     }
 
+    /**
+     * Khách chưa chuyển tiền và muốn đổi mã giảm giá / đồ ăn: bỏ mã QR cũ để tính lại tiền rồi tạo mã mới.
+     * Nếu khách lỡ đã chuyển theo mã cũ, giao dịch vẫn nằm trong mục "hết hạn gần đây" của quầy để xác nhận hoặc trả lại.
+     */
+    public function abandon(Payment $payment)
+    {
+        $this->guard($payment);
+        $backUrl = $payment->booking_id
+            ? route('bookings.payment', $payment->booking_id)
+            : route('concession-orders.show', $payment->concession_order_id);
+
+        $closed = \Illuminate\Support\Facades\DB::transaction(function () use ($payment) {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->first();
+            if (! $locked || $locked->status !== Payment::STATUS_PENDING) {
+                return false;
+            }
+            $locked->update(['status' => Payment::STATUS_FAILED]);
+
+            return true;
+        });
+
+        if (! $closed) {
+            return redirect()->to($this->doneUrl($payment))
+                ->with('warning', 'Mã QR này không còn chờ tiền (rạp có thể đã nhận được tiền).');
+        }
+
+        return redirect()->to($backUrl)->with('success', 'Đã bỏ mã QR cũ. Bạn có thể đổi mã giảm giá hoặc đồ ăn, rồi chọn chuyển khoản lại để nhận mã QR mới với số tiền đúng.');
+    }
+
     public function status(Payment $payment): JsonResponse
     {
         $this->guard($payment);
