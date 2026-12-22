@@ -20,7 +20,7 @@
                 <a href="{{ route('staff.shifts.show', $current) }}" class="btn btn-outline-light align-self-start">Xem chi tiết</a>
             </div>
             @include('staff.shifts._totals', ['totals' => $live])
-            <div class="alert alert-info mt-3 mb-0">Tiền mặt dự kiến trong két: <strong>{{ $vnd($live['expected_cash']) }}</strong> (tiền đầu ca + tiền mặt thu trong ca).</div>
+            <div class="alert alert-info mt-3 mb-0">Tiền mặt dự kiến trong két: <strong>{{ $vnd($live['expected_cash']) }}</strong> (tiền đầu ca + tiền mặt thu trong ca − tiền mặt trả lại khách).</div>
 
             <form method="POST" action="{{ route('staff.shifts.close', $current) }}" class="row g-2 align-items-end mt-3" onsubmit="return confirm('Đóng ca và chốt số liệu?')">
                 @csrf
@@ -39,7 +39,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label" for="note">Ghi chú</label>
-                    <input id="note" name="note" class="form-control" maxlength="1000" value="{{ old('note') }}" placeholder="Chênh lệch, sự cố, hàng tồn...">
+                    <input id="note" name="note" class="form-control" maxlength="1000" value="{{ old('note') }}" placeholder="Bắt buộc ghi nếu tiền đếm được lệch so với số phải có">
                 </div>
                 <div class="col-md-2"><button class="btn btn-danger w-100" type="submit">Đóng ca</button></div>
             </form>
@@ -63,7 +63,7 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label" for="opening_cash">Tiền đầu ca (đ)</label>
-                        <input id="opening_cash" name="opening_cash" type="number" min="0" step="1000" class="form-control" required value="{{ old('opening_cash', 0) }}">
+                        <input id="opening_cash" name="opening_cash" type="number" min="0" max="100000000" step="1000" class="form-control" required value="{{ old('opening_cash', 0) }}">
                     </div>
                     <div class="col-md-3"><button class="btn btn-danger w-100" type="submit">Mở ca</button></div>
                 </form>

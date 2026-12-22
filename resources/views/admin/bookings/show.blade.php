@@ -44,13 +44,17 @@
             <h3 class="h6">Ghế và giá</h3>
             <div class="table-responsive"><table class="table table-dark table-sm align-middle"><thead><tr><th>Ghế</th><th>Loại ghế</th><th>Loại vé</th><th>Giá</th></tr></thead><tbody>
                 @foreach ($booking->bookingSeats as $bookingSeat)<tr><td>{{ $bookingSeat->seat->seat_code }}</td><td>{{ \App\Support\Labels::seatType($bookingSeat->seat->seat_type) }}</td><td>{{ \App\Services\TicketTypePricing::label($bookingSeat->ticket_type) }}</td><td>{{ number_format((float) $bookingSeat->price, 0, ',', '.') }} đ</td></tr>@endforeach
-            </tbody><tfoot><tr><th colspan="2">Tiền vé</th><th>{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</th></tr>@if ($booking->concessionTotal() > 0)<tr><th colspan="2">Tiền đồ ăn</th><th>{{ number_format($booking->concessionTotal(), 0, ',', '.') }} đ</th></tr>@endif @if ((float) ($booking->discount_amount ?? 0) > 0)<tr><th colspan="2">Giảm giá</th><th>−{{ number_format((float) $booking->discount_amount, 0, ',', '.') }} đ</th></tr>@endif<tr><th colspan="2">Tổng thanh toán</th><th class="text-warning">{{ number_format($booking->grandTotal(), 0, ',', '.') }} đ</th></tr></tfoot></table></div>
+            </tbody><tfoot><tr><th colspan="2">Tiền vé</th><th>{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</th></tr>@if ($booking->concessionTotal() > 0)<tr><th colspan="2">Tiền đồ ăn</th><th>{{ number_format($booking->concessionTotal(), 0, ',', '.') }} đ</th></tr>@endif @if ((float) ($booking->discount_amount ?? 0) > 0)<tr><th colspan="2">Giảm giá</th><th>−{{ number_format((float) $booking->discount_amount, 0, ',', '.') }} đ</th></tr>@endif<tr><th colspan="2">Tổng thanh toán</th><th class="text-warning">{{ number_format($booking->grandTotal(), 0, ',', '.') }} đ</th></tr>@php($proofExtraPaid = (float) $booking->bookingSeats->whereNotNull('proof_extra_collected_at')->sum('proof_extra_amount'))@if ($proofExtraPaid > 0)<tr><th colspan="2">Thu thêm tại quầy (sai vé ưu đãi)</th><th>{{ number_format($proofExtraPaid, 0, ',', '.') }} đ</th></tr><tr><th colspan="2">Tổng khách đã trả</th><th class="text-warning">{{ number_format($booking->grandTotal() + $proofExtraPaid, 0, ',', '.') }} đ</th></tr>@endif</tfoot></table></div>
         </div></div></div>
         <div class="col-lg-5"><div class="card bg-dark border-secondary h-100"><div class="card-body p-4">
             <h2 class="h5 mb-3">Thanh toán</h2>
             <dl class="row">
                 <dt class="col-5 text-secondary">Trạng thái đơn</dt><dd class="col-7">{{ \App\Support\Labels::bookingStatus($booking->status) }}</dd>
-                <dt class="col-5 text-secondary">Trạng thái tiền</dt><dd class="col-7">{{ \App\Support\Labels::paymentStatus($booking->payment_status) }}</dd>
+                <dt class="col-5 text-secondary">Trạng thái tiền</dt><dd class="col-7">{{ \App\Support\Labels::paymentStatus($booking->payment_status) }}
+                    @if ($booking->refunds()->waitingManualPayout()->exists())
+                        <div class="small text-warning">Rạp chưa trả tiền lại cho khách. <a href="{{ route('staff.refunds.index') }}" class="link-warning">Xem mục Trả tiền cho khách</a></div>
+                    @endif
+                </dd>
                 <dt class="col-5 text-secondary">Phương thức</dt><dd class="col-7">{{ \App\Support\Labels::paymentMethod($booking->payment_method) }}</dd>
                 <dt class="col-5 text-secondary">Mã giao dịch</dt><dd class="col-7 text-break">{{ $booking->payment_reference ?: '—' }}</dd>
                 <dt class="col-5 text-secondary">Thời điểm trả</dt><dd class="col-7">{{ $booking->paid_at?->format('d/m/Y H:i') ?? '—' }}</dd>

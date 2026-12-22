@@ -157,10 +157,11 @@ class MergeRegressionTest extends TestCase
             'phone' => '0912 345 678',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertRedirect(route('home'));
+        ])->assertRedirect(route('verification.notice'));
 
         $user = User::where('email', $email)->firstOrFail();
         $this->assertSame('0912 345 678', $user->phone);
+        $this->assertNull($user->email_verified_at);
 
         $this->actingAs($user)
             ->put(route('profile.update'), ['name' => $user->name, 'email' => $email, 'phone' => '0987654321'])

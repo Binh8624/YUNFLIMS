@@ -112,4 +112,10 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    | Khách tự đăng ký phải bấm liên kết xác minh trong email trước khi đặt vé
+    | hoặc mua đồ ăn. Chỉ tắt (false) khi rạp chưa cài hộp thư gửi email.
+    */
+    'require_email_verification' => (bool) env('AUTH_REQUIRE_EMAIL_VERIFICATION', true),
+
 ];

@@ -117,6 +117,8 @@ class MovieController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $this->assertSafeChangesForSoldMovie($lockedMovie, $validated);
+
             // Không cho ẩn phim khi còn suất tương lai đã bán vé.
             if (
                 $lockedMovie->status !== 'inactive'
@@ -197,12 +199,68 @@ class MovieController extends Controller
                 ]);
             }
         }
+
+        // Ảnh bìa không được trỏ vào máy nội bộ (localhost, mạng LAN): khách mở trang sẽ gửi yêu cầu vào đó.
+        $posterHost = strtolower((string) parse_url((string) ($validated['poster'] ?? ''), PHP_URL_HOST));
+        if ($posterHost !== '' && $this->isInternalHost($posterHost)) {
+            throw ValidationException::withMessages([
+                'poster' => 'Ảnh bìa phải là liên kết ảnh công khai trên mạng, không dùng địa chỉ nội bộ.',
+            ]);
+        }
+
+        // Đoạn giới thiệu chỉ nhận liên kết YouTube (trang phim nhúng được để khách xem ngay).
+        $trailer = $validated['trailer_url'] ?? null;
+        if ($trailer && (new Movie(['trailer_url' => $trailer]))->trailerEmbedUrl() === null) {
+            throw ValidationException::withMessages([
+                'trailer_url' => 'Đoạn giới thiệu phải là liên kết video YouTube (youtube.com hoặc youtu.be).',
+            ]);
+        }
+    }
+
+    private function isInternalHost(string $host): bool
+    {
+        $host = trim($host, '[]');
+        if ($host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.localhost') || ! str_contains($host, '.') && ! str_contains($host, ':')) {
+            return true;
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+        }
+
+        return false;
+    }
+
+    /**
+     * Phim còn suất sắp chiếu đã bán vé: không đổi trạng thái, phân loại tuổi; còn suất sắp chiếu:
+     * không đổi thời lượng (giờ kết thúc các suất đã xếp sẽ sai).
+     */
+    private function assertSafeChangesForSoldMovie(Movie $locked, array $validated): void
+    {
+        $upcoming = $locked->showtimes()->where('status', 'scheduled')->where('starts_at', '>', now());
+        $hasPaid = (clone $upcoming)->whereHas('bookings', fn ($query) => $query
+            ->where('bookings.status', 'confirmed')->where('bookings.payment_status', 'paid'))->exists();
+
+        if ($hasPaid && $locked->status === 'now_showing' && $validated['status'] !== 'now_showing') {
+            throw ValidationException::withMessages([
+                'status' => 'Phim còn suất sắp chiếu đã có khách mua vé, phải giữ trạng thái "Đang chiếu". Hãy xử lý các vé đã bán trước.',
+            ]);
+        }
+        if ($hasPaid && $locked->age_rating !== $validated['age_rating']) {
+            throw ValidationException::withMessages([
+                'age_rating' => 'Phim còn suất sắp chiếu đã có khách mua vé: không đổi phân loại độ tuổi được (vé đã bán, kể cả vé trẻ em, theo phân loại cũ).',
+            ]);
+        }
+        if ((int) $locked->duration !== (int) $validated['duration'] && (clone $upcoming)->exists()) {
+            throw ValidationException::withMessages([
+                'duration' => 'Phim còn suất sắp chiếu: không đổi thời lượng được vì giờ kết thúc các suất đã xếp sẽ sai. Hãy đổi sau khi các suất đó chiếu xong, hoặc hủy và xếp lại suất.',
+            ]);
+        }
     }
 
     private function validateMovie(Request $request, ?Movie $movie = null): array
     {
         return $request->validate([
-            'title' => 'required|string|max:200',
+            'title' => ['required', 'string', 'max:200', Rule::unique('movies', 'title')->ignore($movie?->id)],
             'slug' => [
                 'nullable',
                 'string',
@@ -210,17 +268,17 @@ class MovieController extends Controller
                 Rule::unique('movies', 'slug')->ignore($movie?->id),
             ],
             'genre' => 'required|string|max:150',
-            'duration' => 'required|integer|min:1|max:65535',
+            'duration' => 'required|integer|min:'.Movie::MIN_DURATION.'|max:'.Movie::MAX_DURATION,
             'label' => 'nullable|string|max:50',
             'poster' => 'nullable|url|max:2048',
             'gallery_urls' => 'nullable|string|max:20000',
-            'description' => 'nullable|string',
+            'description' => 'nullable|string|max:10000',
             'trailer_url' => ['nullable', 'url', 'max:2048'],
             'age_rating' => ['required', 'in:P,K,T13,T16,T18,C'],
             'age_rating_verified' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
             'is_dubbed' => ['nullable', 'boolean'],
-            'release_date' => ['nullable', 'date'],
+            'release_date' => ['nullable', 'date', 'after_or_equal:1900-01-01', 'before_or_equal:'.now()->addYears(3)->toDateString()],
             'country' => ['nullable', 'string', 'max:100'],
             'director' => ['nullable', 'string', 'max:150'],
             'cast_members' => ['nullable', 'string', 'max:10000'],
@@ -235,6 +293,12 @@ class MovieController extends Controller
             'format_ids.*.distinct' => 'Không được chọn trùng định dạng.',
             'format_ids.*.exists' => 'Định dạng phim không hợp lệ.',
             'slug.unique' => 'Đường dẫn SEO này đã được sử dụng.',
+            'title.unique' => 'Đã có phim cùng tên. Nếu là phim khác, hãy thêm năm hoặc phiên bản vào tên (ví dụ "Tên phim (2026)").',
+            'duration.min' => 'Thời lượng phim tối thiểu '.Movie::MIN_DURATION.' phút.',
+            'duration.max' => 'Thời lượng phim tối đa '.Movie::MAX_DURATION.' phút.',
+            'description.max' => 'Mô tả phim tối đa 10.000 ký tự.',
+            'release_date.after_or_equal' => 'Ngày khởi chiếu không hợp lệ.',
+            'release_date.before_or_equal' => 'Ngày khởi chiếu không được xa hơn 3 năm tới.',
         ]);
     }
 

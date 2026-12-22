@@ -78,6 +78,10 @@ class GoogleAuthController extends Controller
         if ($user->google_id !== $google->getId()) {
             $user->forceFill(['google_id' => $google->getId()])->save();
         }
+        // Google đã xác minh email này nên không cần gửi thư xác minh nữa.
+        if (! $user->email_verified_at && $user->email === $email) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
 
         Auth::login($user, true);
         $request->session()->regenerate();

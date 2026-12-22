@@ -143,7 +143,7 @@ class TicketPriceCalculator
         $rule = $rules->first();
 
         if (! $rule) {
-            return round($basePrice, 2);
+            return \App\Support\PriceLimits::clampSeat($basePrice);
         }
 
         $amount = (float) $rule->amount;
@@ -166,7 +166,8 @@ class TicketPriceCalculator
             ),
         };
 
-        return round(max(0, $price), 2);
+        // Giữ giá trong mức hợp lý: không có ghế 0 đ, không vượt mức cơ sở dữ liệu chứa được.
+        return \App\Support\PriceLimits::clampSeat($price);
     }
 
     private function specificity(PricingRule $rule): int

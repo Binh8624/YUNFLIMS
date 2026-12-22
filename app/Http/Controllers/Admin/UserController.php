@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cinema;
+use App\Models\StaffShift;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -80,6 +81,7 @@ class UserController extends Controller
             $user->password = $data['password'];
             $user->role = $data['role'];
             $user->is_active = true;
+            $user->email_verified_at = now();
             $user->save();
 
             if ($worksAtCinema) {
@@ -121,6 +123,10 @@ class UserController extends Controller
                 ]);
             }
 
+            if ($normalizedCurrentRole !== $role) {
+                $this->assertNoOpenShift($lockedUser, 'role', 'đổi vai trò');
+            }
+
             $lockedUser->update(['role' => $role]);
 
             if (! in_array($role, User::BRANCH_ROLES, true)) {
@@ -151,6 +157,18 @@ class UserController extends Controller
             if (User::normalizeRole($lockedUser->role) !== $role) {
                 throw ValidationException::withMessages([
                     'cinemas' => 'Vai trò người dùng đã thay đổi. Hãy tải lại trang và thử lại.',
+                ]);
+            }
+            $openShiftCinemas = StaffShift::query()
+                ->where('user_id', $lockedUser->id)
+                ->whereNull('closed_at')
+                ->pluck('cinema_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+            $removed = array_diff($openShiftCinemas, array_map('intval', $cinemaIds));
+            if ($removed !== []) {
+                throw ValidationException::withMessages([
+                    'cinemas' => 'Nhân viên đang mở ca tại rạp bạn định bỏ phân công. Nhân viên cần đóng ca (giao lại tiền) trước.',
                 ]);
             }
             $lockedUser->cinemas()->sync($cinemaIds);
@@ -185,11 +203,26 @@ class UserController extends Controller
                 }
             }
 
+            if ($lockedUser->is_active) {
+                $this->assertNoOpenShift($lockedUser, 'user', 'khóa tài khoản');
+            }
+
             // is_active không nằm trong $fillable (chống mass assignment) nên phải forceFill; update() sẽ bỏ qua âm thầm.
             $lockedUser->forceFill(['is_active' => ! $lockedUser->is_active])->save();
             $user->is_active = $lockedUser->is_active;
         });
 
         return back()->with('success', $user->is_active ? 'Đã mở khóa tài khoản.' : 'Đã khóa tài khoản.');
+    }
+
+    /** Không đổi vai trò, khóa hay bỏ phân công khi nhân viên còn ca đang mở: tiền trong ca sẽ không ai chốt được. */
+    private function assertNoOpenShift(User $user, string $key, string $action): void
+    {
+        $open = StaffShift::query()->where('user_id', $user->id)->whereNull('closed_at')->exists();
+        if ($open) {
+            throw ValidationException::withMessages([
+                $key => 'Nhân viên đang mở ca. Nhân viên cần đóng ca (đếm và giao lại tiền) trước khi '.$action.'.',
+            ]);
+        }
     }
 }

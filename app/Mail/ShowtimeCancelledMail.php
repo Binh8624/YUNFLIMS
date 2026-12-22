@@ -30,7 +30,7 @@ class ShowtimeCancelledMail extends Mailable
         $this->booking->loadMissing(['user', 'showtime.movie', 'showtime.room.cinema', 'bookingSeats.seat', 'concessionOrders']);
 
         $gateway = Payment::where('booking_id', $this->booking->id)
-            ->where('status', Payment::STATUS_REFUNDED)
+            ->whereIn('status', [Payment::STATUS_REFUNDED, Payment::STATUS_SUCCEEDED])
             ->latest('id')
             ->value('gateway');
 
@@ -60,8 +60,9 @@ class ShowtimeCancelledMail extends Mailable
     /** Số tiền đã hoàn: lấy từ giao dịch hoàn tiền; vé tiền mặt tại quầy thì tính lại (gồm đồ ăn đã trả). */
     private function refundAmount(): float
     {
+        // Gồm cả khoản rạp đang chuẩn bị trả tay (tiền mặt, tự chuyển khoản) chưa bấm "Đã trả".
         $refunded = PaymentRefund::where('booking_id', $this->booking->id)
-            ->where('status', PaymentRefund::STATUS_SUCCEEDED)
+            ->whereIn('status', [PaymentRefund::STATUS_SUCCEEDED, PaymentRefund::STATUS_REQUESTED])
             ->sum('amount');
         if ((float) $refunded > 0) {
             return round((float) $refunded, 2);

@@ -90,7 +90,7 @@ class ConcessionOrderController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:30'],
             'items.*' => ['required', 'integer', 'min:0', 'max:20'],
             'customer_name' => ['nullable', 'string', 'max:255', 'required_without:customer_phone'],
-            'customer_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+()\-\s]{8,30}$/', 'required_without:customer_name'],
+            'customer_phone' => ['nullable', 'string', 'max:30', new \App\Rules\VietnamesePhone, 'required_without:customer_name'],
             'pos_request_key' => ['required', 'uuid'],
         ]);
         $cinema = Cinema::query()
@@ -104,6 +104,8 @@ class ConcessionOrderController extends Controller
                 'items' => 'Vui lòng chọn ít nhất một sản phẩm.',
             ]);
         }
+
+        $this->assertShiftOpen($request->user(), (int) $cinema->id);
 
         try {
             $order = DB::transaction(function () use ($request, $data, $cinema, $quantities, $pricing) {
@@ -169,12 +171,16 @@ class ConcessionOrderController extends Controller
                 ]);
             }
 
+            $this->assertShiftOpen($request->user(), (int) $lockedOrder->cinema_id);
             $lockedOrder->update([
                 'status' => 'paid',
                 'payment_method' => 'cash_counter',
                 'paid_at' => now(),
                 'paid_by' => $request->user()->id,
             ]);
+            // Khách đã trả tiền mặt: đóng giao dịch chuyển khoản đang chờ (nếu có) để không bị thu lần hai.
+            app(\App\Services\Booking\BookingReleaser::class)
+                ->closePendingPayments(\App\Models\Payment::where('concession_order_id', $lockedOrder->id));
         }, 'staff.concessions.collect_payment');
 
         return back()->with('success', 'Đã ghi nhận thu tiền mặt cho đơn đồ ăn.');
@@ -238,9 +244,61 @@ class ConcessionOrderController extends Controller
                 'cancelled_at' => now(),
                 'cancellation_reason' => $data['reason'],
             ]);
+            app(\App\Services\Booking\BookingReleaser::class)
+                ->closePendingPayments(\App\Models\Payment::where('concession_order_id', $lockedOrder->id));
         }, 'staff.concessions.cancel');
 
         return back()->with('success', 'Đã hủy đơn chưa thanh toán và lưu lý do.');
+    }
+
+    /**
+     * Hoàn đơn đồ ăn đã thu tiền (bán nhầm, khách đổi ý) khi khách chưa nhận món.
+     * Chỉ quản lý được làm. Tiền vào mục "Trả tiền cho khách"; trả tiền mặt thì ghi vào ca người trả.
+     */
+    public function refund(ConcessionOrder $order, Request $request, \App\Services\Payment\ManualRefunds $refunds)
+    {
+        abort_unless($request->user()->hasPermission('manage_reports'), 403, 'Chỉ quản lý được hoàn đơn đồ ăn đã thu tiền.');
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ], [
+            'reason.required' => 'Vui lòng nhập lý do hoàn đơn.',
+        ]);
+
+        $this->transition($order, $request, function (ConcessionOrder $lockedOrder) use ($request, $data, $refunds) {
+            if ($lockedOrder->status !== 'paid') {
+                throw ValidationException::withMessages(['order' => 'Chỉ hoàn được đơn đồ ăn đã thu tiền.']);
+            }
+            if ($lockedOrder->booking_id !== null) {
+                throw ValidationException::withMessages(['order' => 'Đồ ăn mua kèm vé được hoàn cùng đơn vé. Vui lòng hủy đơn vé ở trang Đơn đặt vé.']);
+            }
+            if ($lockedOrder->fulfillment_status === 'completed') {
+                throw ValidationException::withMessages(['order' => 'Khách đã nhận món, không hoàn được.']);
+            }
+
+            $payment = \App\Models\Payment::where('concession_order_id', $lockedOrder->id)
+                ->where('status', \App\Models\Payment::STATUS_SUCCEEDED)
+                ->latest('id')
+                ->first();
+            $method = match (true) {
+                $lockedOrder->payment_method === 'cash_counter' || ! $payment => \App\Models\PaymentRefund::METHOD_CASH,
+                $payment->gateway === \App\Services\Payment\BankTransferGateway::NAME => \App\Models\PaymentRefund::METHOD_BANK_TRANSFER,
+                default => \App\Models\PaymentRefund::METHOD_GATEWAY,
+            };
+            $refunds->requestPayout([
+                'concession_order_id' => $lockedOrder->id,
+                'cinema_id' => $lockedOrder->cinema_id,
+            ], (float) $lockedOrder->total_amount, $method, $method === \App\Models\PaymentRefund::METHOD_CASH ? null : $payment, $request->user(), $data['reason']);
+
+            $lockedOrder->update([
+                'status' => 'cancelled',
+                'fulfillment_status' => 'cancelled',
+                'cancelled_by' => $request->user()->id,
+                'cancelled_at' => now(),
+                'cancellation_reason' => $data['reason'],
+            ]);
+        }, 'staff.concessions.refund');
+
+        return back()->with('success', 'Đã hủy đơn đồ ăn. Khoản tiền đã vào mục "Trả tiền cho khách": trả tiền cho khách rồi bấm "Đã trả".');
     }
 
     private function transition(ConcessionOrder $order, Request $request, callable $change, string $action): void
@@ -255,6 +313,11 @@ class ConcessionOrderController extends Controller
             $change($lockedOrder);
             $this->log($request, $action, $lockedOrder, 200);
         });
+    }
+
+    private function assertShiftOpen($user, int $cinemaId): void
+    {
+        \App\Services\Staff\ShiftGuard::assertOpen($user, $cinemaId, 'order');
     }
 
     private function assertOrderScope(ConcessionOrder $order, $user): void

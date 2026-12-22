@@ -11,6 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Movie extends Model
 {
+    /** Thời lượng hợp lệ (phút): chặn phim 1 phút làm lịch tự động sinh hàng trăm suất một ngày. */
+    public const MIN_DURATION = 20;
+
+    public const MAX_DURATION = 400;
+
     protected static function booted(): void
     {
         static::saved(fn () => \App\Support\CatalogCache::flush());

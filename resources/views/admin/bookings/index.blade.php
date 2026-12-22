@@ -21,7 +21,7 @@
             <tbody>@forelse ($bookings as $booking)
                 <tr><td class="text-warning">{{ $booking->booking_code }}<div class="small text-secondary">{{ $booking->created_at->format('d/m/Y H:i') }}</div></td><td>{{ $booking->customer_name ?? $booking->user?->name ?? 'Khách tại quầy' }}<div class="small text-secondary">{{ $booking->customer_phone ?? $booking->user?->phone }}</div><div class="small text-secondary">{{ $booking->user?->email }}</div></td>
                     <td>{{ $booking->showtime->movie->title }}<div class="small text-secondary">{{ $booking->showtime->starts_at->format('d/m/Y H:i') }}</div></td>
-                    <td>{{ $booking->booking_seats_count }}</td><td>{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</td>
+                    <td>{{ $booking->booking_seats_count }}</td><td>{{ number_format($booking->grandTotal(), 0, ',', '.') }} đ@if ($booking->concessionTotal() > 0 || (float) $booking->discount_amount > 0)<div class="small text-secondary">vé {{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</div>@endif</td>
                     <td><span class="badge bg-secondary">{{ \App\Support\Labels::bookingStatus($booking->status) }}</span> <span class="badge {{ $booking->payment_status === 'paid' ? 'bg-success' : 'bg-warning text-dark' }}">{{ \App\Support\Labels::paymentStatus($booking->payment_status) }}</span></td>
                     <td><a href="{{ route('admin.bookings.show', ['booking' => $booking, ...request()->only(['search', 'status', 'payment_status', 'show_cancelled', 'page'])]) }}" class="btn btn-sm btn-outline-light">Chi tiết</a></td></tr>
             @empty<tr><td colspan="7" class="text-center text-secondary py-4">Không có đơn đặt vé.</td></tr>@endforelse</tbody>

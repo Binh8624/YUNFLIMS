@@ -16,11 +16,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'admin.audit' => \App\Http\Middleware\AdminActivityLogMiddleware::class,
             'active' => \App\Http\Middleware\ActiveAccountMiddleware::class,
+            'verified.customer' => \App\Http\Middleware\EnsureCustomerEmailVerified::class,
         ]);
 
         // Cổng thanh toán gọi webhook từ máy chủ của họ nên không có CSRF token;
         // tính hợp lệ được kiểm tra bằng chữ ký trong PaymentService.
+        // Đổi mật khẩu thì các phiên đăng nhập khác (máy khác, trình duyệt khác) bị đăng xuất.
         $middleware->web(append: [
+            \Illuminate\Session\Middleware\AuthenticateSession::class,
             \App\Http\Middleware\SecurityHeaders::class,
         ]);
 

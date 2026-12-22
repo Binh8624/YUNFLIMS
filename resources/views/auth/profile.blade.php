@@ -68,7 +68,16 @@
                             <div class="col-md-6">
                                 <label for="profile-email" class="form-label">Email</label>
                                 <input id="profile-email" type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control" required autocomplete="email">
+                                <div class="form-text">Đổi email thì cần nhập mật khẩu hiện tại bên dưới và bấm liên kết xác minh gửi tới email mới.</div>
                             </div>
+                                <div class="col-md-6">
+                                    <label for="profile-email-password" class="form-label">Mật khẩu hiện tại (chỉ cần khi đổi email)</label>
+                                    <input id="profile-email-password" type="password" name="current_password_for_email" class="form-control @error('current_password_for_email') is-invalid @enderror" autocomplete="current-password">
+                                    @error('current_password_for_email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    @if ($user->google_id)
+                                        <div class="form-text">Bạn đăng nhập bằng Google và chưa có mật khẩu? Dùng "Quên mật khẩu" ở trang đăng nhập để đặt mật khẩu trước.</div>
+                                    @endif
+                                </div>
                             <div class="col-md-6">
                                 <label for="profile-phone" class="form-label">Số điện thoại</label>
                                 <input id="profile-phone" type="tel" name="phone" value="{{ old('phone', $user->phone) }}" class="form-control" maxlength="30" autocomplete="tel">
@@ -79,7 +88,7 @@
                                     <input id="profile-birth-date" type="text" value="{{ $user->birth_date->format('d/m/Y') }}" class="form-control" disabled>
                                     <div class="form-text">Ngày sinh đã lưu. Muốn sửa, vui lòng liên hệ rạp.</div>
                                 @else
-                                    <input id="profile-birth-date" type="date" name="birth_date" value="{{ old('birth_date') }}" class="form-control" max="{{ now()->subDay()->toDateString() }}" autocomplete="bday">
+                                    <input id="profile-birth-date" type="date" name="birth_date" value="{{ old('birth_date') }}" class="form-control" max="{{ now()->subYear()->toDateString() }}" autocomplete="bday">
                                     <div class="form-text">Nhập để nhận quà sinh nhật mỗi năm. Chỉ nhập được một lần.</div>
                                 @endif
                             </div>

@@ -42,6 +42,12 @@
                 <div class="mb-3">
                     <label class="form-label">Rạp *</label>
 
+                    @if ($room->exists)
+                        {{-- Phòng thuộc cố định một rạp, không đổi được. --}}
+                        <input type="hidden" name="cinema_id" value="{{ $room->cinema_id }}">
+                        <input type="text" class="form-control" value="{{ $room->cinema?->name }}" disabled>
+                        <div class="form-text">Phòng đã tạo thì không đổi rạp được.</div>
+                    @else
                     <select name="cinema_id" class="form-select" required>
                         <option value="">Chọn rạp</option>
 
@@ -52,6 +58,7 @@
                             </option>
                         @endforeach
                     </select>
+                    @endif
                 </div>
 
                 <div class="mb-3">
@@ -114,7 +121,7 @@
                            value="{{ old('total_seats', $room->total_seats) }}"
                            required
                            min="1"
-                           max="65535">
+                           max="{{ \App\Models\Room::MAX_SEATS }}">
                 </div>
 
                 <div class="mb-4">

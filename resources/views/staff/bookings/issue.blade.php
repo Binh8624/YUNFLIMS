@@ -113,7 +113,11 @@
                         @endif
                     </div>
                     @if ($toCheck->isNotEmpty())
-                        <div class="form-text">Chọn kết quả kiểm tra cho từng vé ưu đãi trước khi in. Khách không chịu trả tiền chênh lệch thì không in vé.</div>
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" name="extra_collected" value="1" id="extra-collected" @checked(old('extra_collected'))>
+                            <label class="form-check-label" for="extra-collected">Đã thu đủ tiền chênh lệch (chỉ cần đánh dấu khi có vé chọn "Không đúng")</label>
+                        </div>
+                        <div class="form-text">Chọn kết quả kiểm tra cho từng vé ưu đãi trước khi in. Khách không chịu trả tiền chênh lệch thì không in vé. Tiền thu thêm được ghi vào ca của bạn.</div>
                     @endif
                 @endunless
             </form>

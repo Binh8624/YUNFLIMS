@@ -55,6 +55,18 @@ class ConcessionOrderController extends Controller
             ]);
         }
 
+        // Không cho tạo hàng loạt đơn chưa trả để chiếm hàng hoặc làm rối quầy.
+        $pendingOrders = ConcessionOrder::query()
+            ->where('user_id', $request->user()->id)
+            ->whereNull('booking_id')
+            ->where('status', 'pending')
+            ->count();
+        if ($pendingOrders >= ConcessionOrder::MAX_PENDING_PER_USER) {
+            throw ValidationException::withMessages([
+                'items' => 'Bạn đang có '.$pendingOrders.' đơn đồ ăn chưa thanh toán. Hãy thanh toán hoặc hủy bớt trước khi tạo đơn mới.',
+            ]);
+        }
+
         $order = DB::transaction(function () use ($quantities, $request, $cinema, $pricing) {
             $items = $pricing->pricedItems($quantities);
             $order = ConcessionOrder::create([

@@ -66,6 +66,7 @@ class StaffPosTest extends TestCase
         $this->assertSame('held', $soldSeat['status']);
 
         $requestKey = (string) Str::uuid();
+        $this->openShift($seller, (int) $showtime->room->cinema_id);
         $response = $this->actingAs($seller)
             ->post(route('staff.pos.store'), [
                 'cinema_id' => $showtime->room->cinema_id,
@@ -107,6 +108,7 @@ class StaffPosTest extends TestCase
     {
         $booking = $this->makeBooking();
         $seller = $this->sellerFor($booking->showtime->room->cinema_id);
+        $this->openShift($seller, (int) $booking->showtime->room->cinema_id);
 
         $this->actingAs($seller)
             ->post(route('staff.pos.store'), [

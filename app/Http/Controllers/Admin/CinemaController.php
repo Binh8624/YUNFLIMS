@@ -9,6 +9,7 @@ use App\Models\Cinema;
 use App\Models\Showtime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CinemaController extends Controller
 {
@@ -92,6 +93,22 @@ class CinemaController extends Controller
                         ->where('status', 'confirmed')
                         ->where('payment_status', 'paid'))
                     ->count();
+
+                // Giống tắt phòng: không ngừng rạp khi còn vé đã bán cho suất sắp chiếu.
+                $futureSold = BookingSeat::query()
+                    ->whereHas('showtime', fn ($query) => $query
+                        ->where('status', 'scheduled')
+                        ->where('starts_at', '>', now())
+                        ->whereHas('room', fn ($room) => $room->where('cinema_id', $lockedCinema->id)))
+                    ->whereHas('booking', fn ($query) => $query
+                        ->where('status', 'confirmed')
+                        ->where('payment_status', 'paid'))
+                    ->count();
+                if ($futureSold > 0) {
+                    throw ValidationException::withMessages([
+                        'is_active' => 'Rạp còn '.$futureSold.' vé đã bán cho các suất sắp chiếu. Hãy hủy các suất đó (hệ thống hoàn tiền cho khách) ở mục "Hủy suất theo phòng" trước khi ngừng hoạt động rạp.',
+                    ]);
+                }
             }
 
             $lockedCinema->update($data);
@@ -127,11 +144,14 @@ class CinemaController extends Controller
     private function validateCinema(Request $request): array
     {
         return $request->validate([
-            'name' => ['required', 'string', 'max:150'],
+            'name' => ['required', 'string', 'max:150', \Illuminate\Validation\Rule::unique('cinemas', 'name')->ignore($request->route()?->parameter('cinema'))],
             'address' => ['required', 'string', 'max:255'],
-            'city' => ['required', 'string', 'max:100'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'city' => ['required', 'string', 'max:100', 'regex:/^[\pL\s.\-]+$/u'],
+            'phone' => ['nullable', 'string', 'max:30', new \App\Rules\VietnamesePhone()],
             'is_active' => ['required', 'boolean'],
+        ], [
+            'name.unique' => 'Đã có rạp cùng tên.',
+            'city.regex' => 'Tên thành phố chỉ gồm chữ cái.',
         ]);
     }
 }

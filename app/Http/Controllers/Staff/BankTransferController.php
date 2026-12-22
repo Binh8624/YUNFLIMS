@@ -68,7 +68,7 @@ class BankTransferController extends Controller
 
         return match ($event->currentOutcome ?? $event->outcome) {
             PaymentEvent::OUTCOME_PROCESSED => $redirect->with('success', 'Đã xác nhận nhận tiền cho mã ' . BankTransferGateway::transferContent($payment) . '. Đơn của khách đã được xác nhận.'),
-            PaymentEvent::OUTCOME_LATE_SUCCESS => $redirect->with('warning', 'Đã ghi nhận tiền cho mã ' . BankTransferGateway::transferContent($payment) . ', nhưng đơn đã hết hạn giữ ghế nên không còn vé. Vui lòng chuyển trả tiền cho khách.'),
+            PaymentEvent::OUTCOME_LATE_SUCCESS => $redirect->with('warning', 'Đã ghi nhận tiền cho mã ' . BankTransferGateway::transferContent($payment) . ', nhưng đơn này không còn nhận tiền (đã hủy, đã hết hạn hoặc khách đã trả bằng cách khác). Khoản tiền đã được đưa vào mục "Trả tiền cho khách" để rạp trả lại.'),
             default => $redirect->with('warning', 'Giao dịch ' . BankTransferGateway::transferContent($payment) . ' đã được xử lý trước đó, không cần xác nhận lại.'),
         };
     }

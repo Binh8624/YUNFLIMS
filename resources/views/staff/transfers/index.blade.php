@@ -43,7 +43,7 @@
     @foreach ($rows as $row)
         <h2 class="h5 mt-4 mb-3">{{ $row['title'] }}</h2>
         @if ($row['late'])
-            <p class="small text-secondary">Chỉ xác nhận ở đây khi khách báo đã chuyển tiền muộn. Hệ thống sẽ ghi nhận tiền nhưng ghế có thể đã trả lại; khi đó cần chuyển trả tiền cho khách.</p>
+            <p class="small text-secondary">Chỉ xác nhận ở đây khi khách báo đã chuyển tiền muộn. Hệ thống sẽ ghi nhận tiền nhưng ghế hoặc món có thể đã trả lại; khi đó khoản tiền tự vào mục <a href="{{ route('staff.refunds.index') }}">Trả tiền cho khách</a>.</p>
         @endif
         @if ($row['items']->isEmpty())
             <p class="text-secondary">{{ $row['empty'] }}</p>

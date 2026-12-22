@@ -27,10 +27,12 @@ class RefundService
     public const COUNTER_CASH = 'cash_counter';
 
     /**
-     * Hoàn tiền một đơn đã thanh toán. Trả về null khi đơn bán tại quầy bằng tiền mặt
-     * (hoàn tiền mặt trực tiếp, không qua cổng nên không có PaymentRefund).
+     * Hoàn tiền một đơn đã thanh toán.
+     * - Trả qua cổng (VNPay, MoMo...): gọi cổng hoàn tiền ngay.
+     * - Trả tiền mặt tại quầy hoặc chuyển khoản ngân hàng: hủy vé ngay và ghi khoản "cần trả lại khách"
+     *   (trạng thái requested) để quầy trả tay rồi bấm "Đã trả cho khách".
      */
-    public function request(Booking $booking, User $requester, ?string $reason = null): ?PaymentRefund
+    public function request(Booking $booking, User $requester, ?string $reason = null): PaymentRefund
     {
         return DB::transaction(function () use ($booking, $requester, $reason) {
             $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
@@ -75,10 +77,12 @@ class RefundService
                 ->lockForUpdate()
                 ->first();
             if (! $payment && $lockedBooking->payment_method === self::COUNTER_CASH) {
-                // Vé bán tại quầy thu tiền mặt: không có giao dịch cổng, hoàn tiền mặt tại quầy.
-                $this->settleCounterRefund($lockedBooking, $requester, $reason);
-
-                return null;
+                // Vé bán tại quầy thu tiền mặt: quầy trả tiền mặt cho khách (ghi vào ca của người trả).
+                return $this->settleManualRefund($lockedBooking, $requester, $reason, PaymentRefund::METHOD_CASH, null);
+            }
+            if (! $payment && $lockedBooking->payment_method === 'free') {
+                // Đơn 0 đ: trả ghế, trả lượt dùng mã giảm giá; chỉ tiền thu thêm tại quầy (nếu có) được trả tiền mặt.
+                return $this->settleManualRefund($lockedBooking, $requester, $reason, PaymentRefund::METHOD_CASH, null);
             }
             if (! $payment) {
                 throw ValidationException::withMessages([
@@ -104,6 +108,11 @@ class RefundService
                 throw ValidationException::withMessages([
                     'booking' => 'Đơn này đã có yêu cầu hoàn tiền, không thể hoàn lần hai.',
                 ]);
+            }
+
+            if ($payment->gateway === BankTransferGateway::NAME) {
+                // Rạp tự chuyển khoản trả khách: hủy vé ngay, khoản tiền vào danh sách "cần trả lại khách".
+                return $this->settleManualRefund($lockedBooking, $requester, $reason, PaymentRefund::METHOD_BANK_TRANSFER, $payment);
             }
 
             $refund = PaymentRefund::create([
@@ -155,8 +164,16 @@ class RefundService
 
 
 
-    private function settleCounterRefund(Booking $lockedBooking, User $requester, ?string $reason): void
+    private function settleManualRefund(Booking $lockedBooking, User $requester, ?string $reason, string $method, ?Payment $payment): PaymentRefund
     {
+        $manual = app(ManualRefunds::class);
+        $collectedExtra = (float) $lockedBooking->bookingSeats()->whereNotNull('proof_extra_collected_at')->sum('proof_extra_amount');
+        $amount = ($payment ? (float) $payment->amount : $lockedBooking->grandTotal()) + $collectedExtra;
+        $refund = $manual->requestPayout([
+            'booking_id' => $lockedBooking->id,
+            'cinema_id' => $manual->cinemaIdForBooking($lockedBooking),
+        ], $amount, $method, $payment, $requester, $reason);
+
         $this->releaser->releaseLocked($lockedBooking, [
             'payment_status' => 'refunded',
             'cancelled_at' => now(),
@@ -169,12 +186,14 @@ class RefundService
 
         AdminActivityLog::create([
             'actor_id' => $requester->id,
-            'action' => 'booking.counter_cash_refund',
+            'action' => 'booking.manual_refund_requested',
             'subject_type' => 'Booking',
             'subject_id' => (string) $lockedBooking->id,
             'http_method' => 'POST',
             'response_status' => 200,
         ]);
+
+        return $refund;
     }
 
     /** Đơn bắp nước đã trả cùng vé được hoàn cùng giao dịch, nên hủy theo. */

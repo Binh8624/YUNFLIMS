@@ -21,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Mật khẩu mọi tài khoản (khách, nhân viên, đặt lại): tối thiểu 8 ký tự, có cả chữ và số.
+        \Illuminate\Validation\Rules\Password::defaults(fn () => \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers());
+
         // Máy không chạy scheduler (Laragon): sau khi trả trang, tối đa 5 phút một lần tự gửi email nhắc giờ chiếu và gửi lại email lỗi.
         if (! $this->app->runningInConsole()) {
             $this->app->terminating(function () {
@@ -53,6 +56,20 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // "Không đúng định dạng H:i" → mô tả dễ hiểu bằng tiếng Việt.
+        \Illuminate\Support\Facades\Validator::replacer('date_format', function (string $message, string $attribute, string $rule, array $parameters) {
+            $formats = [
+                'H:i' => 'giờ:phút (ví dụ 19:30)',
+                'H:i:s' => 'giờ:phút:giây',
+                'Y-m-d' => 'ngày/tháng/năm',
+                'Y-m-d H:i' => 'ngày/tháng/năm giờ:phút',
+                'Y-m-d H:i:s' => 'ngày/tháng/năm giờ:phút',
+                'Y-m' => 'tháng/năm',
+            ];
+
+            return str_replace(':format', $formats[$parameters[0] ?? ''] ?? 'ngày giờ hợp lệ', $message);
+        });
+
         // Thông báo lỗi ngày tháng: "today/now/tomorrow" hiển thị bằng tiếng Việt.
         foreach (['after', 'after_or_equal', 'before', 'before_or_equal'] as $rule) {
             \Illuminate\Support\Facades\Validator::replacer($rule, function (string $message, string $attribute, string $rule, array $parameters, $validator) {
@@ -82,6 +99,18 @@ class AppServiceProvider extends ServiceProvider
                 ->action('Đặt lại mật khẩu', $url)
                 ->line('Đường dẫn có hiệu lực trong 60 phút.')
                 ->line('Nếu bạn không yêu cầu, hãy bỏ qua email này. Mật khẩu hiện tại vẫn giữ nguyên.')
+                ->salutation('Rạp chiếu phim YUNFLIMS');
+        });
+
+        // Email xác minh tài khoản bằng tiếng Việt.
+        \Illuminate\Auth\Notifications\VerifyEmail::toMailUsing(function ($user, string $url) {
+            return (new \Illuminate\Notifications\Messages\MailMessage)
+                ->subject('YUNFLIMS - Xác minh email tài khoản')
+                ->greeting('Xin chào '.$user->name.',')
+                ->line('Cảm ơn bạn đã đăng ký tài khoản YUNFLIMS. Bấm nút dưới đây để xác minh email và bắt đầu đặt vé.')
+                ->action('Xác minh email', $url)
+                ->line('Đường dẫn có hiệu lực trong 60 phút.')
+                ->line('Nếu bạn không đăng ký tài khoản, hãy bỏ qua email này.')
                 ->salutation('Rạp chiếu phim YUNFLIMS');
         });
 
@@ -118,9 +147,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('staff-reports', fn (User $user) => $user->hasPermission('staff_reports'));
         Gate::define('handle-cash', fn (User $user) => $user->hasPermission('sell_tickets') || $user->hasPermission('manage_concessions'));
         Gate::define('view-schedule', fn (User $user) => $user->hasPermission('view_schedule'));
-        // Định dạng phim và bảng giá thuộc nhóm nội dung; nhật ký hoạt động thuộc quản lý người dùng.
+        // Định dạng phim thuộc nhóm nội dung; nhật ký hoạt động thuộc quản lý người dùng.
         Gate::define('manage-formats', fn (User $user) => $user->hasPermission('manage_content'));
-        Gate::define('manage-pricing', fn (User $user) => $user->hasPermission('manage_content'));
+        // Giá vé và mã giảm giá là chuyện tiền: chỉ admin và quản lý chi nhánh, không giao cho nhân viên nội dung.
+        Gate::define('manage-pricing', fn (User $user) => $user->hasPermission('manage_pricing'));
         Gate::define('view-audit-logs', fn (User $user) => $user->hasPermission('manage_users'));
 
         Blade::if('admin', function () {

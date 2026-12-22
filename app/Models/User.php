@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -197,6 +197,7 @@ class User extends Authenticatable
                 'access_admin',
                 'manage_cinema',
                 'manage_content',
+                'manage_pricing',
                 'manage_bookings',
                 'manage_payments',
                 'manage_reports',
@@ -211,6 +212,8 @@ class User extends Authenticatable
                 'access_admin',
                 // Chỉ trong các rạp được phân công (cinema_user): controller luôn kiểm tra canManageCinema().
                 'manage_cinema',
+                // Giá vé và mã giảm giá (Binh chọn 22/12/2026: chỉ admin và quản lý chi nhánh).
+                'manage_pricing',
                 'manage_bookings',
                 'manage_payments',
                 'manage_reports',

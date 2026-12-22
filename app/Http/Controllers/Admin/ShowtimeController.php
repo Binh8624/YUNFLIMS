@@ -155,6 +155,7 @@ class ShowtimeController extends Controller
 
         abort_unless($request->user()->canManageCinema((int) $room->cinema_id), 403);
         $this->assertFormatSupported($movie, $room, $format);
+        \App\Services\ShowtimeRules::assertMovieSchedulable($movie, Carbon::parse($data['date'], config('app.timezone'))->endOfDay(), 'movie_id');
 
         $slots = $availability->availableSlots(
             $movie,
@@ -208,6 +209,8 @@ class ShowtimeController extends Controller
         ShowtimeAvailabilityService $availability
     )
     {
+        // Suất mới luôn mở bán; tạo sẵn suất ở trạng thái "Đã hủy" không có ý nghĩa.
+        $request->merge(['status' => 'scheduled']);
         $data = $this->validateShowtime($request);
         $room = Room::findOrFail($data['room_id']);
         abort_unless($request->user()->canManageCinema((int) $room->cinema_id), 403);
@@ -403,12 +406,13 @@ class ShowtimeController extends Controller
             'room_id' => 'required|integer|exists:rooms,id',
             'starts_on' => 'required|date_format:Y-m-d',
             'starts_time' => 'required|date_format:H:i',
-            'starts_at' => 'required|date|after:now',
+            'starts_at' => 'required|date|after:now|before:'.now()->addYear()->toDateString(),
             'status' => 'required|in:scheduled,cancelled',
             'format_id' => 'required|integer|exists:formats,id,is_active,1',
             'is_special' => 'sometimes|boolean',
         ], [
             'starts_at.after' => 'Thời gian bắt đầu phải sau thời điểm hiện tại. Vui lòng chọn giờ chiếu sắp tới.',
+            'starts_at.before' => 'Chỉ xếp suất chiếu trong vòng một năm tới.',
         ], [
             'starts_at' => 'thời gian bắt đầu',
         ]);
@@ -431,6 +435,9 @@ class ShowtimeController extends Controller
         }
 
         $this->assertFormatSupported($movie, $room, $format);
+        if ($data['status'] === 'scheduled') {
+            \App\Services\ShowtimeRules::assertMovieSchedulable($movie, Carbon::parse($data['starts_at']));
+        }
 
         $data['ends_at'] = Carbon::parse($data['starts_at'])
             ->addMinutes((int) $movie->duration)

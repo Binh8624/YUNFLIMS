@@ -85,6 +85,12 @@ class RoomController extends Controller
     public function update(Request $request, Room $room)
     {
         abort_unless($this->canManageRoom($room), 403);
+        // Phòng thuộc cố định một rạp: đổi rạp sẽ làm vé đã bán đổi sang thành phố khác.
+        if ((int) $request->input('cinema_id') !== (int) $room->cinema_id) {
+            throw ValidationException::withMessages([
+                'cinema_id' => 'Không đổi được rạp của phòng chiếu. Muốn có phòng ở rạp khác, hãy tạo phòng mới tại rạp đó.',
+            ]);
+        }
         $data = $this->validateRoom($request, $room);
 
         $formats = $this->activeCinemaFormats($data['format_ids']);
@@ -183,16 +189,23 @@ class RoomController extends Controller
                 'max:30',
                 Rule::unique('rooms', 'room_code')->ignore($room?->id),
             ],
-            'name' => ['required', 'string', 'max:100'],
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('rooms', 'name')->where('cinema_id', (int) $request->input('cinema_id'))->ignore($room?->id),
+            ],
             'format_ids' => ['required', 'array', 'min:1'],
             'format_ids.*' => ['required', 'integer', 'distinct', 'exists:formats,id'],
-            'total_seats' => ['required', 'integer', 'min:1', 'max:65535'],
+            'total_seats' => ['required', 'integer', 'min:1', 'max:'.Room::MAX_SEATS],
             'is_active' => ['required', 'boolean'],
         ], [
             'format_ids.required' => 'Vui lòng chọn ít nhất một định dạng phòng chiếu.',
             'format_ids.min' => 'Phòng chiếu phải có ít nhất một định dạng.',
             'format_ids.*.distinct' => 'Không được chọn trùng định dạng.',
             'format_ids.*.exists' => 'Định dạng phòng chiếu không hợp lệ.',
+            'name.unique' => 'Rạp này đã có phòng cùng tên. Hãy đặt tên khác.',
+            'total_seats.max' => 'Sức chứa tối đa '.Room::MAX_SEATS.' chỗ một phòng.',
         ]);
     }
 

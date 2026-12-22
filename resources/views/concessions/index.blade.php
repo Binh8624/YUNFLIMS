@@ -45,7 +45,7 @@
                 <select id="pickup-cinema" name="cinema_id" class="form-select ys-maxw-480" required>
                     <option value="">Chọn rạp nhận đồ ăn</option>
                     @foreach ($cinemas as $cinema)
-                        <option value="{{ $cinema->id }}" @selected(old('cinema_id') == $cinema->id)>{{ $cinema->name }} · {{ $cinema->city }}</option>
+                        <option value="{{ $cinema->id }}" @selected(old('cinema_id') == $cinema->id || $cinemas->count() === 1)>{{ $cinema->name }} · {{ $cinema->city }}</option>
                     @endforeach
                 </select>
                 @if ($cinemas->isEmpty())

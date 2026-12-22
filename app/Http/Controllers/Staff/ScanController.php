@@ -20,13 +20,17 @@ class ScanController extends Controller
         $cinemaIds = $request->user()->assignedCinemaIds();
         $showtimes = Showtime::query()
             ->whereIn('status', ['scheduled', 'cancelled'])
-            ->whereBetween('ends_at', [now()->subDays(14), now()->addDays(14)])
+            // Chỉ suất hôm nay còn chưa kết thúc quá 30 phút: cửa soát vé không cần cả lịch nhiều ngày.
+            ->where('ends_at', '>=', now()->subMinutes(30))
+            ->where('starts_at', '<=', now()->endOfDay())
             ->whereHas('room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
             ->with(['movie', 'room.cinema'])
             ->orderBy('starts_at')
             ->get();
+        // Chọn sẵn suất đang chiếu hoặc sắp chiếu gần nhất.
+        $defaultShowtimeId = $showtimes->where('status', 'scheduled')->first(fn ($showtime) => $showtime->ends_at->isFuture())?->id;
 
-        return view('staff.scanner', compact('showtimes'));
+        return view('staff.scanner', compact('showtimes', 'defaultShowtimeId'));
     }
 
     public function scan(Request $request)
@@ -212,7 +216,10 @@ class ScanController extends Controller
                     return $details;
                 }
                 if (! $booking->tickets_printed_at) {
-                    return $this->mustPrint(['type' => 'ticket'], $booking->booking_code, $user);
+                    // Vé giấy của một ghế mà đơn chưa được ghi nhận in vé ở quầy (vé lạ hoặc in ngoài hệ thống).
+                    return array_merge($this->mustPrint(['type' => 'ticket'], $booking->booking_code, $user), [
+                        'message' => 'Vé ghế này chưa được quầy vé ghi nhận đã in. Mời khách ra quầy vé để kiểm tra và in lại vé giấy.',
+                    ]);
                 }
                 if ($seatTicket->ticket_status === 'cancelled') {
                     return ['valid' => false, 'status' => 'cancelled', 'type' => 'ticket', 'message' => 'Vé này thuộc đơn đã hủy.'];

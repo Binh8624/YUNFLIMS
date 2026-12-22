@@ -26,6 +26,8 @@ class SystemHealth
     public function checks(): array
     {
         return [
+            $this->customerPayments(),
+            $this->pendingRefundTransfers(),
             $this->scheduler(),
             $this->queue(),
             $this->failedJobs(),
@@ -34,6 +36,30 @@ class SystemHealth
             $this->backup(),
             $this->logs(),
         ];
+    }
+
+    private function customerPayments(): array
+    {
+        $label = 'Cách thanh toán cho khách';
+        $gateways = collect(app(\App\Services\Payment\PaymentService::class)->gatewaysFor(null))->pluck('label');
+        if ($gateways->isEmpty()) {
+            return $this->row('customer_payments', $label, 'fail',
+                'Chưa có cách thanh toán nào cho khách. Khách vẫn chọn và giữ được ghế nhưng không trả tiền được.',
+                'Điền VIETQR_BANK, VIETQR_ACCOUNT_NO, VIETQR_ACCOUNT_NAME (hoặc khóa MoMo/VNPay) trong .env. Xem docs/VIETQR.md.');
+        }
+
+        return $this->row('customer_payments', $label, 'ok', 'Khách đang trả được bằng: '.$gateways->implode(', ').'.');
+    }
+
+    private function pendingRefundTransfers(): array
+    {
+        $refunds = \App\Models\PaymentRefund::query()->waitingManualPayout();
+        $count = (clone $refunds)->count();
+
+        return $this->row('refund_transfers', 'Tiền rạp cần trả lại khách', $count === 0 ? 'ok' : 'warn',
+            $count === 0
+                ? 'Không còn khoản nào phải trả lại khách.'
+                : $count.' khoản, tổng '.number_format((float) $refunds->sum('amount'), 0, ',', '.').' đ: vé hoặc đồ ăn đã hủy, rạp chưa trả tiền cho khách. Xem mục "Trả tiền cho khách".');
     }
 
     private function scheduler(): array

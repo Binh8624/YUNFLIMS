@@ -46,7 +46,7 @@
             <div class="col-md-6 mb-3">
                 <label class="form-label">Thời lượng (phút) *</label>
                 <input type="number" name="duration" class="form-control"
-                       value="{{ old('duration') }}" min="1" max="65535" required>
+                       value="{{ old('duration') }}" min="{{ \App\Models\Movie::MIN_DURATION }}" max="{{ \App\Models\Movie::MAX_DURATION }}" required>
             </div>
         </div>
 

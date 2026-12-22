@@ -86,9 +86,19 @@ class PricingRuleController extends Controller
         Gate::authorize('manage-pricing');
 
         $data = $request->validate([
-            'standard' => ['required', 'numeric', 'min:1', 'max:99999999.99'],
-            'vip' => ['required', 'numeric', 'min:1', 'max:99999999.99'],
-            'couple' => ['required', 'numeric', 'min:1', 'max:99999999.99'],
+            'standard' => ['required', 'integer', 'min:'.\App\Support\PriceLimits::BASE_MIN, 'max:'.\App\Support\PriceLimits::BASE_MAX],
+            'vip' => ['required', 'integer', 'min:'.\App\Support\PriceLimits::BASE_MIN, 'max:'.\App\Support\PriceLimits::BASE_MAX, 'gte:standard'],
+            'couple' => ['required', 'integer', 'min:'.\App\Support\PriceLimits::BASE_MIN, 'max:'.\App\Support\PriceLimits::BASE_MAX, 'gte:standard'],
+        ], [
+            '*.min' => 'Giá ghế phải từ '.\App\Support\PriceLimits::vnd(\App\Support\PriceLimits::BASE_MIN).' trở lên.',
+            '*.max' => 'Giá ghế không được vượt quá '.\App\Support\PriceLimits::vnd(\App\Support\PriceLimits::BASE_MAX).'.',
+            '*.integer' => 'Giá ghế phải là số tiền nguyên, không có số lẻ.',
+            'vip.gte' => 'Giá ghế VIP không được rẻ hơn ghế thường.',
+            'couple.gte' => 'Giá ghế đôi không được rẻ hơn ghế thường.',
+        ], [
+            'standard' => 'giá ghế thường',
+            'vip' => 'giá ghế VIP',
+            'couple' => 'giá ghế đôi',
         ]);
 
         DB::transaction(function () use ($data) {
@@ -115,13 +125,13 @@ class PricingRuleController extends Controller
         $data = $request->validate([
             'surcharges.weekend.is_active' => ['nullable', 'boolean'],
             'surcharges.weekend.adjustment_type' => ['required', 'in:increase_fixed,increase_percent'],
-            'surcharges.weekend.amount' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'surcharges.weekend.amount' => ['required', 'numeric', 'min:0', 'max:'.\App\Support\PriceLimits::SURCHARGE_FIXED_MAX],
             'surcharges.holiday.is_active' => ['nullable', 'boolean'],
             'surcharges.holiday.adjustment_type' => ['required', 'in:increase_fixed,increase_percent'],
-            'surcharges.holiday.amount' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'surcharges.holiday.amount' => ['required', 'numeric', 'min:0', 'max:'.\App\Support\PriceLimits::SURCHARGE_FIXED_MAX],
         ], [
             'surcharges.*.amount.required' => 'Vui lòng nhập mức phụ thu.',
-            'surcharges.*.amount.max' => 'Mức phụ thu quá lớn.',
+            'surcharges.*.amount.max' => 'Mức phụ thu tối đa '.\App\Support\PriceLimits::vnd(\App\Support\PriceLimits::SURCHARGE_FIXED_MAX).' (hoặc 100% nếu tính theo phần trăm).',
         ], [
             'surcharges.weekend.amount' => 'phụ thu cuối tuần',
             'surcharges.holiday.amount' => 'phụ thu ngày lễ',
@@ -202,8 +212,19 @@ class PricingRuleController extends Controller
         ])['types'];
 
         foreach ($types as $type) {
-            if ($data[$type]['adjustment_type'] === 'decrease_percent' && (float) $data[$type]['amount'] > 100) {
-                return back()->withInput()->withErrors(['types' => 'Mức giảm phần trăm phải từ 0 đến 100.']);
+            $amount = (float) $data[$type]['amount'];
+            $label = \App\Services\TicketTypePricing::label($type);
+            $error = match ($data[$type]['adjustment_type']) {
+                'decrease_percent' => $amount > \App\Support\PriceLimits::DECREASE_PERCENT_MAX
+                    ? 'Vé '.$label.': giảm tối đa '.\App\Support\PriceLimits::DECREASE_PERCENT_MAX.'%.' : null,
+                'fixed_price' => $amount < \App\Support\PriceLimits::SEAT_MIN || $amount > \App\Support\PriceLimits::BASE_MAX
+                    ? 'Vé '.$label.': giá phải từ '.\App\Support\PriceLimits::vnd(\App\Support\PriceLimits::SEAT_MIN).' đến '.\App\Support\PriceLimits::vnd(\App\Support\PriceLimits::BASE_MAX).'.' : null,
+                'decrease_fixed' => $amount > \App\Support\PriceLimits::ADJUST_FIXED_MAX
+                    ? 'Vé '.$label.': giảm tối đa '.\App\Support\PriceLimits::vnd(\App\Support\PriceLimits::ADJUST_FIXED_MAX).'.' : null,
+                default => null,
+            };
+            if ($error) {
+                return back()->withInput()->withErrors(['types' => $error]);
             }
         }
 
@@ -230,10 +251,14 @@ class PricingRuleController extends Controller
             'holiday_date' => [
                 'required',
                 'date',
+                'after_or_equal:'.now()->subYear()->toDateString(),
+                'before_or_equal:'.now()->addYears(5)->toDateString(),
                 'unique:pricing_holidays,holiday_date',
             ],
         ], [
             'holiday_date.unique' => 'Ngày này đã được thêm.',
+            'holiday_date.after_or_equal' => 'Ngày lễ chỉ nhận trong khoảng từ 1 năm trước đến 5 năm tới.',
+            'holiday_date.before_or_equal' => 'Ngày lễ chỉ nhận trong khoảng từ 1 năm trước đến 5 năm tới.',
         ]);
 
         PricingHoliday::create($data);
@@ -279,20 +304,33 @@ class PricingRuleController extends Controller
                     'fixed_price',
                 ]),
             ],
-            'amount' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
-            'valid_from' => ['nullable', 'date'],
-            'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'],
+            'amount' => ['required', 'numeric', 'min:0', 'max:'.\App\Support\PriceLimits::BASE_MAX],
+            'valid_from' => ['nullable', 'date', 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYears(5)->toDateString()],
+            'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from', 'after_or_equal:today', 'before_or_equal:'.now()->addYears(5)->toDateString()],
             'priority' => ['required', 'integer', 'min:0', 'max:65535'],
             'is_active' => ['required', 'boolean'],
+        ], [
+            'valid_from.after_or_equal' => 'Ngày bắt đầu hiệu lực không được sớm hơn một năm trước.',
+            'valid_from.before_or_equal' => 'Ngày bắt đầu hiệu lực không được xa hơn 5 năm tới.',
+            'valid_until.after_or_equal' => 'Ngày hết hiệu lực phải từ hôm nay trở đi và không trước ngày bắt đầu.',
+            'valid_until.before_or_equal' => 'Ngày hết hiệu lực không được xa hơn 5 năm tới.',
+            'amount.max' => 'Mức điều chỉnh quá lớn.',
         ]);
 
-        if (
-            str_ends_with($data['adjustment_type'], '_percent')
-            && (float) $data['amount'] > 100
-        ) {
-            throw ValidationException::withMessages([
-                'amount' => 'Tỷ lệ phần trăm phải nằm trong khoảng từ 0 đến 100.',
-            ]);
+        $amount = (float) $data['amount'];
+        $amountError = match ($data['adjustment_type']) {
+            'increase_percent' => $amount > \App\Support\PriceLimits::INCREASE_PERCENT_MAX ? 'Tăng theo phần trăm tối đa '.\App\Support\PriceLimits::INCREASE_PERCENT_MAX.'%.' : null,
+            'decrease_percent' => $amount > \App\Support\PriceLimits::DECREASE_PERCENT_MAX ? 'Giảm theo phần trăm tối đa '.\App\Support\PriceLimits::DECREASE_PERCENT_MAX.'% (không có vé 0 đ).' : null,
+            'increase_fixed', 'decrease_fixed' => $amount > \App\Support\PriceLimits::ADJUST_FIXED_MAX ? 'Mức cộng hoặc trừ tối đa '.\App\Support\PriceLimits::vnd(\App\Support\PriceLimits::ADJUST_FIXED_MAX).'.' : null,
+            'fixed_price' => $amount < \App\Support\PriceLimits::SEAT_MIN || $amount > \App\Support\PriceLimits::BASE_MAX
+                ? 'Giá đồng giá phải từ '.\App\Support\PriceLimits::vnd(\App\Support\PriceLimits::SEAT_MIN).' đến '.\App\Support\PriceLimits::vnd(\App\Support\PriceLimits::BASE_MAX).'.' : null,
+            default => null,
+        };
+        if ($amountError) {
+            throw ValidationException::withMessages(['amount' => $amountError]);
+        }
+        if (($data['time_start'] ?? null) !== null && $data['time_start'] === ($data['time_end'] ?? null)) {
+            throw ValidationException::withMessages(['time_end' => 'Giờ kết thúc phải khác giờ bắt đầu.']);
         }
 
         $data['is_special'] = $request->input('is_special') === null

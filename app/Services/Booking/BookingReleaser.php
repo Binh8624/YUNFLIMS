@@ -40,6 +40,7 @@ class BookingReleaser
     public function releaseExpiredHolds(): int
     {
         $this->expireAbandonedGatewayPayments();
+        $this->expireStaleConcessionOrders();
 
         return DB::transaction(function () {
             $expiredIds = Booking::query()
@@ -71,6 +72,26 @@ class BookingReleaser
     }
 
     /**
+     * Đơn đồ ăn mua riêng tạo quá 24 giờ mà chưa trả (và không có chuyển khoản đang chờ đối soát) thì tự hủy,
+     * để danh sách chờ ở quầy không đầy đơn bỏ dở.
+     */
+    public function expireStaleConcessionOrders(): int
+    {
+        return ConcessionOrder::query()
+            ->whereNull('booking_id')
+            ->where('status', 'pending')
+            ->where('created_at', '<=', now()->subHours(ConcessionOrder::PENDING_EXPIRE_HOURS))
+            ->whereDoesntHave('payments', fn ($query) => $query->where('status', Payment::STATUS_PENDING))
+            ->update([
+                'status' => 'cancelled',
+                'fulfillment_status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancellation_reason' => 'Đơn đồ ăn quá '.ConcessionOrder::PENDING_EXPIRE_HOURS.' giờ chưa thanh toán nên đã tự hủy.',
+                'updated_at' => now(),
+            ]);
+    }
+
+    /**
      * Chuyển một đơn đã khóa sang "cancelled", trả ghế và hủy đơn bắp nước chưa thanh toán.
      */
     public function releaseLocked(Booking $locked, array $attributes, string $concessionReason, ?int $actorId = null): void
@@ -82,10 +103,22 @@ class BookingReleaser
 
         $this->releaseSeats([$locked->id]);
         $this->cancelPendingConcessions([$locked->id], $concessionReason, $actorId);
+        // Đơn đã hủy thì giao dịch đang chờ cũng đóng lại, để quầy không còn thấy nó trong mục
+        // "Đang chờ tiền về". Nếu tiền vẫn về sau đó, PaymentService ghi vào sổ cần trả lại khách.
+        $this->closePendingPayments(Payment::where('booking_id', $locked->id));
         // Đơn chưa thanh toán bị hủy / hết hạn: trả lại lượt dùng voucher.
         if ($locked->payment_status !== 'paid' && $locked->paid_at === null) {
             app(PromotionService::class)->releaseForBookings([$locked->id]);
         }
+    }
+
+    /** Đóng các giao dịch đang chờ của một đơn không còn nhận tiền. */
+    public function closePendingPayments($paymentQuery): void
+    {
+        $paymentQuery->where('status', Payment::STATUS_PENDING)->update([
+            'status' => Payment::STATUS_FAILED,
+            'updated_at' => now(),
+        ]);
     }
 
     /** @param array<int, int> $bookingIds */

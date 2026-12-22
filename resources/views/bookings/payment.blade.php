@@ -247,7 +247,16 @@
                     <div class="alert alert-warning small py-2"><i class="bi bi-person-vcard me-1"></i>Ghế {{ implode(', ', $booking->seatsMissingProof()) }} là vé học sinh, sinh viên nhưng chưa có ảnh giấy tờ. Hãy tải ảnh ở mục "Loại vé" phía trên rồi mới thanh toán.</div>
                 @endif
 
-                @if ($paymentGateways !== [])
+                @if ($grandTotal <= 0)
+                    <div class="alert alert-success small py-2" role="status"><i class="bi bi-gift me-1" aria-hidden="true"></i>Đơn của bạn được giảm hết, số tiền cần trả là 0 đ. Bấm nút dưới đây để nhận vé.</div>
+                    <form method="POST" action="{{ route('bookings.payment.process', $booking) }}">
+                        @csrf
+                        <input type="hidden" name="confirm_free" value="1">
+                        <button type="submit" class="btn btn-success" data-hold-submit>
+                            <i class="bi bi-check-circle me-2" aria-hidden="true"></i>Xác nhận đơn 0 đ
+                        </button>
+                    </form>
+                @elseif ($paymentGateways !== [])
                     <div class="pay-methods">
                         @foreach ($paymentGateways as $gateway)
                             @foreach ($gateway['methods'] as $methodKey => $methodLabel)
@@ -266,7 +275,8 @@
                     </div>
                 @endif
 
-                @if ($mockPaymentEnabled)
+                @if ($grandTotal <= 0)
+                @elseif ($mockPaymentEnabled)
                     <div class="alert alert-secondary mt-3" role="status">
                         <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
                         Đây là cách thanh toán giả để thử hệ thống, không mất tiền thật. Khi mở bán thật, lựa chọn này sẽ tự ẩn.

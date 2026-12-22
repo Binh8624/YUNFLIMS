@@ -20,10 +20,11 @@ class LoyaltyService
     /** Điểm theo số tiền thực trả, nhân hệ số hạng thành viên. */
     public function pointsFor(Booking $booking, ?User $user = null): int
     {
-        $base = max(
-            (int) config('loyalty.min_points_per_order', 10),
-            (int) round($booking->grandTotal() / max(1, (int) config('loyalty.vnd_per_point', 10000)))
-        );
+        // Làm tròn xuống và không có điểm tối thiểu: đơn 0đ không có điểm, chia nhỏ đơn không được thêm điểm.
+        $base = (int) floor($booking->grandTotal() / max(1, (int) config('loyalty.vnd_per_point', 10000)));
+        if ($base <= 0) {
+            return 0;
+        }
         $multiplier = (float) (config('loyalty.tiers.'.($user?->member_tier ?? 'new').'.multiplier') ?? 1.0);
 
         return (int) floor($base * $multiplier);

@@ -96,7 +96,7 @@
                     </div>
                     <div class="ticket-card-side">
                         <span class="ticket-card-code">{{ $booking->booking_code }}</span>
-                        <strong class="ticket-card-total">{{ number_format($booking->total_amount, 0, ',', '.') }} đ</strong>
+                        <strong class="ticket-card-total">{{ number_format($booking->grandTotal(), 0, ',', '.') }} đ</strong>
                         @if ($stateClass === 'is-pending')
                             <a href="{{ route('bookings.payment', $booking) }}" class="btn btn-sm btn-red">Thanh toán tiếp</a>
                         @elseif ($stateClass === 'is-upcoming')

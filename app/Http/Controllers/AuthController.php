@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use App\Rules\VietnamesePhone;
 
 class AuthController extends Controller
 {
@@ -21,10 +23,8 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
-            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+().\s-]+$/'],
-            'password' => 'required|string|min:8|confirmed',
-        ], [
-            'phone.regex' => 'Số điện thoại chỉ gồm chữ số và các ký tự + ( ) . -',
+            'phone' => ['nullable', 'string', 'max:30', new VietnamesePhone],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
         $user = User::create([
@@ -39,6 +39,13 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        if (config('auth.require_email_verification', true)) {
+            [$type, $message] = EmailVerificationController::sendTo($user);
+
+            return redirect()->route('verification.notice')
+                ->with($type, 'Đăng ký tài khoản thành công! '.$message);
+        }
 
         return redirect()->route('home')
             ->with('success', 'Đăng ký tài khoản thành công!');
@@ -103,42 +110,63 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
-            'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+().\s-]+$/'],
-        ], [
-            'phone.regex' => 'Số điện thoại chỉ gồm chữ số và các ký tự + ( ) . -',
+            'phone' => ['nullable', 'string', 'max:30', new VietnamesePhone],
         ]);
 
         // Ngày sinh chỉ khai một lần (dùng để tặng quà sinh nhật); muốn sửa phải nhờ rạp.
         $birthDate = $request->validate([
-            'birth_date' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
+            'birth_date' => ['nullable', 'date', 'before_or_equal:'.now()->subYear()->toDateString(), 'after:1900-01-01'],
         ], [
-            'birth_date.before' => 'Ngày sinh phải trước hôm nay.',
+            'birth_date.before_or_equal' => 'Ngày sinh không hợp lệ (phải trước hôm nay ít nhất 1 năm).',
             'birth_date.after' => 'Ngày sinh không hợp lệ.',
         ])['birth_date'] ?? null;
 
+        // Đổi email đăng nhập phải nhập lại mật khẩu (tránh người dùng chung máy chiếm tài khoản).
+        $emailChanged = strtolower(trim($validated['email'])) !== strtolower((string) $user->email);
+        if ($emailChanged) {
+            $request->validate([
+                'current_password_for_email' => ['required', 'current_password'],
+            ], [
+                'current_password_for_email.required' => 'Muốn đổi email, hãy nhập mật khẩu hiện tại.',
+                'current_password_for_email.current_password' => 'Mật khẩu hiện tại không đúng.',
+            ]);
+            $validated['email'] = strtolower(trim($validated['email']));
+        }
+
         $user->fill($validated);
+        $birthNotice = null;
         if ($birthDate && ! $user->birth_date) {
             $user->forceFill(['birth_date' => $birthDate, 'birth_date_set_at' => now()]);
+        } elseif ($birthDate && $user->birth_date && $user->birth_date->toDateString() !== \Illuminate\Support\Carbon::parse($birthDate)->toDateString()) {
+            $birthNotice = ' Ngày sinh đã khai một lần nên không đổi được. Muốn sửa, hãy nhờ nhân viên rạp.';
+        }
+        if ($emailChanged && $user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail) {
+            $user->forceFill(['email_verified_at' => null]);
         }
         $user->save();
 
-        return back()->with('success', 'Cập nhật thông tin tài khoản thành công.');
+        if ($emailChanged && $user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail()) {
+            [, $mailMessage] = EmailVerificationController::sendTo($user);
+            $birthNotice .= ' Email mới cần được xác minh trước khi đặt vé. '.$mailMessage;
+        }
+
+        return back()->with('success', 'Cập nhật thông tin tài khoản thành công.'.$birthNotice);
     }
 
     public function updatePassword(Request $request)
     {
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', 'different:current_password', Password::defaults()],
         ], [
             'current_password.current_password' => 'Mật khẩu hiện tại không đúng.',
+            'password.different' => 'Mật khẩu mới phải khác mật khẩu hiện tại.',
         ]);
 
-        $request->user()->update([
-            'password' => Hash::make($validated['password']),
-        ]);
+        // Đặt mật khẩu mới và đăng xuất mọi máy khác đang đăng nhập tài khoản này.
+        Auth::logoutOtherDevices($validated['password']);
 
-        return back()->with('success', 'Mật khẩu đã được cập nhật thành công.');
+        return back()->with('success', 'Mật khẩu đã được cập nhật. Các máy khác đang đăng nhập tài khoản này đã bị đăng xuất.');
     }
 
     public function logout(Request $request)

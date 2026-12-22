@@ -56,4 +56,17 @@ abstract class TestCase extends BaseTestCase
             throw new RuntimeException('Tests require APP_ENV=testing and the isolated yunflims_test MySQL database.');
         }
     }
+
+    /** Mở ca cho nhân viên tại một rạp (bán tiền mặt và trả tiền mặt cần ca đang mở). */
+    protected function openShift(\App\Models\User $user, int $cinemaId): \App\Models\StaffShift
+    {
+        return \App\Models\StaffShift::query()
+            ->where('user_id', $user->id)->where('cinema_id', $cinemaId)->whereNull('closed_at')->first()
+            ?? \App\Models\StaffShift::create([
+                'user_id' => $user->id,
+                'cinema_id' => $cinemaId,
+                'opened_at' => now()->subMinute(),
+                'opening_cash' => 0,
+            ]);
+    }
 }
