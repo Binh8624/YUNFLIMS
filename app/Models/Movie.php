@@ -35,6 +35,7 @@ class Movie extends Model
         'duration',
         'label',
         'poster',
+        'banner_image',
         'gallery',
         'description',
         'status',

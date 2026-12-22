@@ -254,6 +254,7 @@ return [
         'daily_fill' => 'số suất mỗi ngày',
         'format' => 'định dạng',
         'fulfillment_status' => 'trạng thái giao món',
+        'banner_image' => 'ảnh ngang trang chủ',
         'gallery_urls' => 'ảnh thư viện',
         'gateway' => 'cổng thanh toán',
         'group' => 'nhóm',

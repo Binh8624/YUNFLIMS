@@ -1,23 +1,5 @@
 /* ===== Trang chủ cho khách (12/2026): ảnh rõ, đặt vé nhanh, thẻ phim dễ hiểu ===== */
-
-/* Ảnh nền: không làm mờ, chỉ tối dần phía chữ để vẫn đọc được. */
-.cinema-hero .carousel-item::after {
-    background:
-        linear-gradient(90deg, #101014 0%, rgb(16 16 20 / 88%) 30%, rgb(16 16 20 / 35%) 62%, rgb(16 16 20 / 10%) 100%),
-        linear-gradient(0deg, #101014 0%, transparent 30%);
-}
-
-.cinema-hero .hero-backdrop {
-    filter: none;
-    transform: none;
-    object-position: center 22%;
-}
-
-/* Khi chỉ có poster dọc, phóng to sẽ vỡ: làm mờ rất nhẹ làm nền và đặt poster rõ nét bên phải. */
-.cinema-hero .hero-backdrop.is-poster {
-    filter: blur(2px) brightness(.75);
-    transform: scale(1.03);
-}
+/* Ảnh ngang và vị trí chữ của ảnh lớn đầu trang: xem 21-home-banner.css. */
 
 .hero-layout {
     display: flex;

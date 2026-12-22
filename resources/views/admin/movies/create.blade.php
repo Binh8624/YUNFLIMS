@@ -72,6 +72,14 @@
         </div>
 
         <div class="mb-3">
+            <label class="form-label" for="movie-banner-image">Đường dẫn ảnh ngang cho trang chủ</label>
+            <input type="url" name="banner_image" id="movie-banner-image" class="form-control"
+                   value="{{ old('banner_image') }}"
+                   placeholder="https://example.com/anh-ngang.jpg" aria-describedby="movie-banner-image-help">
+            <div class="form-text" id="movie-banner-image-help">Phim có ảnh ngang mới được lên ảnh lớn đầu trang chủ. Dùng ảnh nằm ngang rõ nét, rộng khoảng 2048 và cao khoảng 878 điểm ảnh (ảnh 1920 x 1080 cũng được, sẽ bị cắt bớt mép trên và dưới). Không dùng ảnh bìa dọc. Nhân vật chính nên nằm giữa hoặc bên phải vì chữ nằm bên trái.</div>
+        </div>
+
+        <div class="mb-3">
             <label class="form-label">Thư viện ảnh (mỗi đường dẫn ảnh một dòng)</label>
             <textarea name="gallery_urls" class="form-control" rows="4"
                       placeholder="https://example.com/image-1.jpg&#10;https://example.com/image-2.jpg">{{ old('gallery_urls') }}</textarea>
@@ -181,7 +189,7 @@
             <label class="form-check-label" for="movie-featured">
                 Đánh dấu phim nổi bật trên trang chủ
             </label>
-            <div class="form-text">Phim nổi bật (đang chiếu hoặc sắp chiếu) luôn được xếp đầu ảnh lớn ở trang chủ. Ảnh lớn hiện tối đa 5 phim.</div>
+            <div class="form-text">Phim nổi bật (đang chiếu hoặc sắp chiếu) được xếp trước trong ảnh lớn ở trang chủ, với điều kiện đã có ảnh ngang. Ảnh lớn hiện tối đa 4 phim.</div>
         </div>
 
         <div class="mb-4">

@@ -73,7 +73,7 @@ class ButtonAuditFixesTest extends TestCase
         $movie = Movie::create([
             'title' => 'Phim nổi bật thử nghiệm', 'genre' => 'Drama', 'duration' => 100, 'age_rating' => 'P',
             'age_rating_verified' => true, 'status' => 'coming_soon', 'release_date' => now()->addWeek()->toDateString(),
-            'poster' => 'https://example.com/p.jpg', 'is_featured' => true, 'is_dubbed' => true,
+            'poster' => 'https://example.com/p.jpg', 'banner_image' => 'https://example.com/ngang.jpg', 'is_featured' => true, 'is_dubbed' => true,
         ]);
 
         $html = $this->get(route('home'))->assertOk()->getContent();
