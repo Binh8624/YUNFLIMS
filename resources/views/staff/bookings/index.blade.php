@@ -74,7 +74,7 @@
                         <td>{{ $booking->showtime->movie->title }}<div class="small text-secondary">{{ $booking->showtime->starts_at->format('d/m/Y H:i') }}</div></td>
                         <td>{{ $booking->showtime->room->cinema->name }}</td>
                         <td>{{ $booking->created_at->format('d/m/Y H:i') }}</td>
-                        <td>{{ number_format((float) $booking->total_amount, 0, ',', '.') }} đ</td>
+                        <td>{{ number_format($booking->grandTotal(), 0, ',', '.') }} đ</td>
                         <td>
                             <span class="badge {{ $booking->status === 'confirmed' ? 'bg-success' : ($booking->status === 'cancelled' ? 'bg-danger' : 'bg-warning text-dark') }}">
                                 {{ ['pending' => 'Chờ thanh toán', 'confirmed' => 'Đã xác nhận', 'cancelled' => 'Đã hủy'][$booking->status] }}

@@ -20,13 +20,17 @@ class ScanController extends Controller
         $cinemaIds = $request->user()->assignedCinemaIds();
         $showtimes = Showtime::query()
             ->whereIn('status', ['scheduled', 'cancelled'])
-            ->whereBetween('ends_at', [now()->subDays(14), now()->addDays(14)])
+            // Chỉ suất hôm nay còn chưa kết thúc quá 30 phút: cửa soát vé không cần cả lịch nhiều ngày.
+            ->where('ends_at', '>=', now()->subMinutes(30))
+            ->where('starts_at', '<=', now()->endOfDay())
             ->whereHas('room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
             ->with(['movie', 'room.cinema'])
             ->orderBy('starts_at')
             ->get();
+        // Chọn sẵn suất đang chiếu hoặc sắp chiếu gần nhất.
+        $defaultShowtimeId = $showtimes->where('status', 'scheduled')->first(fn ($showtime) => $showtime->ends_at->isFuture())?->id;
 
-        return view('staff.scanner', compact('showtimes'));
+        return view('staff.scanner', compact('showtimes', 'defaultShowtimeId'));
     }
 
     public function scan(Request $request)

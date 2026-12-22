@@ -175,3 +175,42 @@
         padding-top: 2.5rem !important;
     }
 }
+
+/* Máy tính màn 992–1399px (laptop 1366px): menu và nút Đăng nhập/Đăng ký nằm gọn trên một hàng. */
+@media (min-width: 992px) {
+    .navbar .nav-link,
+    .navbar .navbar-tools .btn {
+        white-space: nowrap;
+    }
+
+    .navbar .navbar-collapse > .navbar-tools {
+        flex-wrap: nowrap;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    .navbar .nav-link {
+        margin: 0;
+        padding: .65rem .55rem !important;
+    }
+
+    .navbar .nav-link::after {
+        right: .55rem;
+        left: .55rem;
+    }
+
+    .navbar-search {
+        width: 140px;
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    /* Màn hẹp: ẩn ô tìm phim trên menu (vẫn tìm được ở trang Phim) để menu không tràn ngang. */
+    .navbar .navbar-collapse > .navbar-tools > .navbar-search {
+        display: none;
+    }
+
+    .navbar .brand {
+        font-size: 1.3rem;
+    }
+}

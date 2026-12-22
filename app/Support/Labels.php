@@ -71,6 +71,20 @@ class Labels
         'payments' => 'thanh toán', 'refunds' => 'hoàn tiền',
     ];
 
+    /** Tên đầy đủ cho các thao tác mà cách ghép động từ + đối tượng đọc không rõ nghĩa. */
+    private const ACTIONS = [
+        'admin.rooms.cancel-showtimes.store' => 'Hủy suất chiếu theo phòng',
+        'room.showtimes_cancelled' => 'Kết quả hủy suất chiếu theo phòng',
+        'admin.rooms.seats.toggle' => 'Khóa / mở khóa ghế',
+        'admin.pricing.surcharges' => 'Lưu phụ thu cuối tuần, ngày lễ',
+        'admin.pricing.base-prices' => 'Lưu bảng giá vé cơ bản',
+        'admin.pricing.ticket-types' => 'Lưu giá vé theo đối tượng',
+        'payment.bank_transfer_confirm' => 'Xác nhận đã nhận tiền chuyển khoản',
+        'refund.transferred' => 'Xác nhận đã chuyển trả tiền cho khách',
+        'staff.shift.open' => 'Mở ca làm',
+        'staff.shift.close' => 'Đóng ca làm',
+    ];
+
     private const VERBS = [
         'store' => 'Thêm', 'update' => 'Sửa', 'destroy' => 'Xóa', 'cancel' => 'Hủy', 'login' => 'Đăng nhập', 'logout' => 'Đăng xuất',
         'deactivate' => 'Ngừng hoạt động', 'sale' => 'Bán', 'ticket' => 'Soát', 'concession' => 'Giao', 'reprint' => 'In lại',
@@ -178,6 +192,9 @@ class Labels
     /** "admin.movies.update" → "Sửa phim"; mã lạ vẫn hiện gọn, không lộ tên kỹ thuật. */
     public static function activityAction(?string $action): string
     {
+        if (isset(self::ACTIONS[(string) $action])) {
+            return self::ACTIONS[(string) $action];
+        }
         $parts = array_values(array_filter(explode('.', (string) $action), fn ($part) => ! in_array($part, ['admin', 'staff', 'booking'], true)));
         if ($parts === []) {
             return 'Thao tác khác';

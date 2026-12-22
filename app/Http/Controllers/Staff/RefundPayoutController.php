@@ -36,8 +36,11 @@ class RefundPayoutController extends Controller
     public function paid(Request $request, PaymentRefund $refund, ManualRefunds $refunds)
     {
         abort_unless($this->scoped(PaymentRefund::whereKey($refund->id), $request->user())->exists(), 403);
+        // Tự chuyển khoản trả khách: bắt ghi số tài khoản hoặc mã giao dịch để tra soát sau này.
         $data = $request->validate([
-            'note' => ['nullable', 'string', 'max:500'],
+            'note' => [$refund->method === PaymentRefund::METHOD_CASH ? 'nullable' : 'required', 'string', 'max:500'],
+        ], [
+            'note.required' => 'Ghi lại tài khoản đã chuyển trả hoặc mã giao dịch ngân hàng để tra soát sau này.',
         ]);
 
         $refunds->markPaidOut($refund, $request->user(), $data['note'] ?? null);

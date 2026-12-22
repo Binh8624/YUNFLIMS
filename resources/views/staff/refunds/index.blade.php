@@ -70,6 +70,10 @@
                                 <form method="POST" action="{{ route('staff.refunds.paid', $refund) }}"
                                       onsubmit="return confirm('Bạn đã trả {{ number_format((float) $refund->amount, 0, ',', '.') }} đ cho khách?')">
                                     @csrf
+                                    @if ($refund->method !== \App\Models\PaymentRefund::METHOD_CASH)
+                                        <input name="note" class="form-control form-control-sm mb-1" maxlength="500" required style="min-width: 220px"
+                                               placeholder="Đã chuyển vào STK nào, mã giao dịch" aria-label="Ghi chú chuyển trả">
+                                    @endif
                                     <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Đã trả</button>
                                 </form>
                             </td>

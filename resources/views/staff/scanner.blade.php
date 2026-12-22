@@ -31,8 +31,8 @@
                             <select class="form-select" name="showtime_id" id="scan-showtime">
                                 <option value="">Chọn suất chiếu</option>
                                 @foreach ($showtimes as $showtime)
-                                    <option value="{{ $showtime->id }}">
-                                        {{ $showtime->starts_at->format('d/m H:i') }} · {{ $showtime->movie->title }} · {{ $showtime->room->cinema->name }}{{ $showtime->status === 'cancelled' ? ' · Đã hủy' : '' }}
+                                    <option value="{{ $showtime->id }}" @selected($showtime->id === $defaultShowtimeId)>
+                                        {{ $showtime->starts_at->format('H:i') }} · {{ $showtime->movie->title }} · {{ $showtime->room->name }}{{ $showtime->status === 'cancelled' ? ' · Đã hủy' : '' }}
                                     </option>
                                 @endforeach
                             </select>

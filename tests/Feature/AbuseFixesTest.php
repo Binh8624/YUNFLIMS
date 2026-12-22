@@ -107,7 +107,7 @@ class AbuseFixesTest extends TestCase
         $this->assertSame(PaymentRefund::METHOD_BANK_TRANSFER, $refund->method);
 
         $this->actingAs($staff)->get(route('staff.refunds.index'))->assertOk()->assertSee($booking->booking_code);
-        $this->actingAs($staff)->post(route('staff.refunds.paid', $refund))->assertSessionHas('success');
+        $this->actingAs($staff)->post(route('staff.refunds.paid', $refund), ['note' => 'Đã chuyển STK 0123'])->assertSessionHas('success');
         $this->assertSame(PaymentRefund::STATUS_SUCCEEDED, $refund->fresh()->status);
         $this->assertSame(Payment::STATUS_REFUNDED, $payment->fresh()->status);
     }

@@ -151,6 +151,7 @@ class BookingController extends Controller
                 'showtime.movie',
                 'showtime.room.cinema',
                 'bookingSeats.seat',
+                'concessionOrders',
             ]);
 
         match ($filters['status'] ?? null) {
