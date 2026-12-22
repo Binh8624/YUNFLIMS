@@ -56,9 +56,27 @@ class AuthController extends Controller
             ->with('success', 'Đăng ký tài khoản thành công!');
     }
 
-    public function showLogin()
+    public function showLogin(Request $request)
     {
+        $this->rememberReturnPage($request);
+
         return view('auth.login');
+    }
+
+    /**
+     * Khách bấm "Đăng nhập" từ một trang cụ thể thì đăng nhập xong được đưa về đúng trang đó.
+     * Chỉ nhận đường dẫn của chính trang web này, để không ai lợi dụng dẫn khách sang trang lạ.
+     */
+    private function rememberReturnPage(Request $request): void
+    {
+        $target = $request->query('redirect');
+        $origin = $request->getSchemeAndHttpHost();
+
+        if (! is_string($target) || ! str_starts_with($target, $origin.'/') || str_contains($target, '\\')) {
+            return;
+        }
+
+        $request->session()->put('url.intended', $target);
     }
 
     public function login(Request $request)
