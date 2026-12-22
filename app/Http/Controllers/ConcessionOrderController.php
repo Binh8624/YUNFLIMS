@@ -55,19 +55,33 @@ class ConcessionOrderController extends Controller
             ]);
         }
 
-        // Không cho tạo hàng loạt đơn chưa trả để chiếm hàng hoặc làm rối quầy.
-        $pendingOrders = ConcessionOrder::query()
-            ->where('user_id', $request->user()->id)
-            ->whereNull('booking_id')
-            ->where('status', 'pending')
-            ->count();
-        if ($pendingOrders >= ConcessionOrder::MAX_PENDING_PER_USER) {
-            throw ValidationException::withMessages([
-                'items' => 'Bạn đang có '.$pendingOrders.' đơn đồ ăn chưa thanh toán. Hãy thanh toán hoặc bấm "Hủy đơn" ở mục Đơn đồ ăn của tôi trước khi tạo đơn mới.',
-            ]);
-        }
+        [$order, $reused] = DB::transaction(function () use ($quantities, $request, $cinema, $pricing) {
+            // Khóa theo khách để hai lần bấm cùng lúc (mạng chậm, hai thẻ trình duyệt) không tạo hai đơn
+            // và không vượt giới hạn đơn chưa trả.
+            \App\Models\User::query()->whereKey($request->user()->id)->lockForUpdate()->first();
+            $pending = ConcessionOrder::query()
+                ->with('items')
+                ->where('user_id', $request->user()->id)
+                ->whereNull('booking_id')
+                ->where('status', 'pending')
+                ->get();
 
-        $order = DB::transaction(function () use ($quantities, $request, $cinema, $pricing) {
+            // Vừa tạo đúng đơn này trong 30 giây qua: mở lại đơn đó thay vì tạo đơn trùng.
+            $wanted = $quantities->map(fn ($quantity) => (int) $quantity)->sortKeys()->all();
+            $duplicate = $pending->first(fn (ConcessionOrder $order) => $order->cinema_id === $cinema->id
+                && $order->created_at?->gte(now()->subSeconds(30))
+                && $order->items->mapWithKeys(fn ($item) => [$item->product_id => (int) $item->quantity])->sortKeys()->all() == $wanted);
+            if ($duplicate) {
+                return [$duplicate, true];
+            }
+
+            // Không cho tạo hàng loạt đơn chưa trả để chiếm hàng hoặc làm rối quầy.
+            if ($pending->count() >= ConcessionOrder::MAX_PENDING_PER_USER) {
+                throw ValidationException::withMessages([
+                    'items' => 'Bạn đang có '.$pending->count().' đơn đồ ăn chưa thanh toán. Hãy thanh toán hoặc bấm "Hủy đơn" ở mục Đơn đồ ăn của tôi trước khi tạo đơn mới.',
+                ]);
+            }
+
             $items = $pricing->pricedItems($quantities);
             $order = ConcessionOrder::create([
                 'order_code' => ConcessionOrder::generateOrderCode(),
@@ -80,8 +94,13 @@ class ConcessionOrderController extends Controller
             ]);
             $pricing->persistItems($order, $items);
 
-            return $order;
+            return [$order, false];
         });
+
+        if ($reused) {
+            return redirect()->route('concession-orders.show', $order)
+                ->with('success', 'Đơn này vừa được tạo rồi, đây là đơn của bạn.');
+        }
 
         return redirect()->route('concession-orders.show', $order)
             ->with('success', 'Đã tạo đơn đồ ăn. Bạn có thể thanh toán online ngay hoặc thanh toán tại quầy khi nhận hàng.');

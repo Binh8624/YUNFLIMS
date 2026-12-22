@@ -18,6 +18,22 @@ class PricingRule extends Model
 
     public const PRESET_HOLIDAY = 'holiday';
 
+    /** Phụ thu cho suất có tích "Suất chiếu đặc biệt" (ra mắt, chiếu sớm...). */
+    public const PRESET_SPECIAL = 'special';
+
+    /** Mức phụ thu suất đặc biệt đang bật (null nếu đang tắt), để trang tạo suất nói rõ ô tích làm gì. */
+    public static function activeSpecialSurcharge(): ?self
+    {
+        return self::query()->where('preset', self::PRESET_SPECIAL)->where('is_active', true)->first();
+    }
+
+    public function surchargeText(): string
+    {
+        return $this->adjustment_type === 'increase_percent'
+            ? 'tăng '.rtrim(rtrim(number_format((float) $this->amount, 2, ',', '.'), '0'), ',').'%'
+            : 'cộng thêm '.number_format((float) $this->amount, 0, ',', '.').' đ mỗi vé';
+    }
+
     protected function casts(): array
     {
         return [

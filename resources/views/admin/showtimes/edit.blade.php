@@ -124,6 +124,15 @@
             <label class="form-check-label" for="is_special">
                 Suất chiếu đặc biệt
             </label>
+            @php $specialRule = \App\Models\PricingRule::activeSpecialSurcharge(); @endphp
+            <div class="form-text" data-special-hint>
+                @if ($specialRule)
+                    Tích vào thì giá vé suất này {{ $specialRule->surchargeText() }} so với giá thường (không cộng thêm phụ thu cuối tuần, ngày lễ), và khách thấy nhãn "Suất đặc biệt" khi đặt vé.
+                @else
+                    Khách sẽ thấy nhãn "Suất đặc biệt" khi đặt vé. Phụ thu suất đặc biệt đang tắt nên giá không đổi; bật ở
+                    @can('manage-pricing')<a href="{{ route('admin.pricing.index') }}#surcharges">trang Giá vé</a>@else trang Giá vé (người quản lý giá)@endcan.
+                @endif
+            </div>
         </div>
 
         <div class="mb-4">

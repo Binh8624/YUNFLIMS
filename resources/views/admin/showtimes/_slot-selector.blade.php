@@ -118,6 +118,10 @@
                 surchargeInfo.textContent = `Hôm đó là ${result.day.type_label.toLowerCase()} nhưng phụ thu ${result.day.type_label.toLowerCase()} đang tắt nên giá như ngày thường. Bật ở trang Quy tắc giá vé nếu muốn tăng giá.`;
                 surchargeInfo.hidden = false;
             }
+            if (result.day && result.day.special_off) {
+                surchargeInfo.textContent = (surchargeInfo.hidden ? '' : surchargeInfo.textContent + ' ') + 'Phụ thu suất chiếu đặc biệt đang tắt nên tích "Suất chiếu đặc biệt" không làm đổi giá. Bật ở trang Giá vé nếu muốn tăng giá.';
+                surchargeInfo.hidden = false;
+            }
             time.dispatchEvent(new Event('change'));
         } catch (error) {
             if (currentRequestId !== requestId) {

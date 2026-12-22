@@ -19,6 +19,9 @@
         <ul class="ys-showtime-meta">
             <li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ $showtime->room->cinema->name ?? 'YUNFLIMS' }}</li>
             <li><i class="bi bi-door-open" aria-hidden="true"></i>{{ $showtime->room->name }} · {{ $formatName }}</li>
+            @if ($showtime->is_special)
+                <li><span class="badge bg-warning text-dark" data-special-showtime>Suất đặc biệt</span></li>
+            @endif
             <li class="ys-showtime-time"><i class="bi bi-clock" aria-hidden="true"></i><strong>{{ $startsAt->format('H:i') }}</strong>&nbsp;{{ $startsAt->isoFormat('dddd, DD/MM/YYYY') }}</li>
         </ul>
         {{ $slot }}

@@ -14,7 +14,7 @@
             <div class="col-md-3" id="ends-on-field"><label class="form-label">Ngày kết thúc</label><input type="date" name="ends_on" min="{{ now()->toDateString() }}" value="{{ old('ends_on', now()->toDateString()) }}" class="form-control"></div>
             <div class="col-md-6 d-flex align-items-end">
                 <div class="small text-secondary pb-2">
-                    <i class="bi bi-tag"></i> Giá vé tự tính theo <a href="{{ route('admin.pricing.index') }}" class="link-light">Quy tắc giá vé</a> (ngày thường, cuối tuần, ngày lễ). Giá dự kiến hiện trong phần xem trước.
+                    <i class="bi bi-tag"></i> Giá vé tự tính theo @can('manage-pricing')<a href="{{ route('admin.pricing.index') }}" class="link-light">Quy tắc giá vé</a>@else Quy tắc giá vé (do admin đặt)@endcan (ngày thường, cuối tuần, ngày lễ). Giá dự kiến hiện trong phần xem trước.
                 </div>
             </div>
             <div class="col-12">
