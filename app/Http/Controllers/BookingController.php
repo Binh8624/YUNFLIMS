@@ -340,6 +340,32 @@ class BookingController extends Controller
                     ];
                 }
 
+                // Báo ngay khi cách chọn để trống một ghế lẻ MỚI (bước "Tiếp tục" sẽ từ chối cách chọn này).
+                // Khi đó KHÔNG giữ thêm ghế: nếu vẫn giữ, khách bị cảnh báo lại tạo ra ghế lẻ chặn người khác.
+                $roomSeats = Seat::where('room_id', $lockedShowtime->room_id)
+                    ->orderBy('row_number')
+                    ->orderBy('seat_number')
+                    ->get();
+                $isolatedSeatIds = app(SingleSeatRule::class)->orphanedSeatIds(
+                    $roomSeats,
+                    $this->occupiedSeatIds($lockedShowtime->id, $activeHold?->id),
+                    $selectedIds
+                );
+                if ($isolatedSeatIds !== []) {
+                    $labels = $roomSeats->whereIn('id', $isolatedSeatIds)
+                        ->map(fn (Seat $seat) => $seat->seat_code ?: chr(64 + (int) $seat->row_number).$seat->seat_number)
+                        ->implode(', ');
+
+                    return [
+                        'valid' => true,
+                        'message' => null,
+                        'unavailableSeats' => [],
+                        'isolatedSeatIds' => $isolatedSeatIds,
+                        'singleSeatMessage' => "Cách chọn này bỏ trống một ghế lẻ ({$labels}), sau này khó có ai mua được. Vui lòng chọn thêm ghế đó hoặc chọn các ghế sát nhau.",
+                        'hold' => $this->holdPayload($activeHold),
+                    ];
+                }
+
                 $seatPrices = app(TicketPriceCalculator::class)->pricesForSeats($lockedShowtime, $selectedSeats);
                 if ($activeHold) {
                     $activeHold->update(['total_amount' => $seatPrices->sum()]);
@@ -373,32 +399,13 @@ class BookingController extends Controller
                     $promotionNotice = app(PromotionService::class)->recalculate($activeHold, $request->user(), Promotion::CHANNEL_ONLINE);
                 }
 
-                // Báo ngay khi cách chọn để trống một ghế lẻ (bước "Tiếp tục" sẽ từ chối cách chọn này),
-                // để khách chọn lại từ đầu chứ không phải tới bước sau mới biết.
-                $roomSeats = Seat::where('room_id', $lockedShowtime->room_id)
-                    ->orderBy('row_number')
-                    ->orderBy('seat_number')
-                    ->get();
-                $isolatedSeatIds = app(SingleSeatRule::class)->orphanedSeatIds(
-                    $roomSeats,
-                    $this->occupiedSeatIds($lockedShowtime->id, $activeHold?->id),
-                    $selectedIds
-                );
-                $singleSeatMessage = null;
-                if ($isolatedSeatIds !== []) {
-                    $labels = $roomSeats->whereIn('id', $isolatedSeatIds)
-                        ->map(fn (Seat $seat) => $seat->seat_code ?: chr(64 + (int) $seat->row_number).$seat->seat_number)
-                        ->implode(', ');
-                    $singleSeatMessage = "Cách chọn này bỏ trống một ghế lẻ ({$labels}), sau này khó có ai mua được. Vui lòng chọn thêm ghế đó hoặc chọn các ghế sát nhau.";
-                }
-
                 return [
                     'valid' => true,
                     'message' => null,
                     'promotionNotice' => $promotionNotice ?? null,
                     'unavailableSeats' => [],
-                    'isolatedSeatIds' => $isolatedSeatIds,
-                    'singleSeatMessage' => $singleSeatMessage,
+                    'isolatedSeatIds' => [],
+                    'singleSeatMessage' => null,
                     'hold' => $this->holdPayload($activeHold),
                 ];
             });
@@ -546,9 +553,13 @@ class BookingController extends Controller
                     ->orderBy('row_number')
                     ->orderBy('seat_number')
                     ->get();
-                if ($singleSeatRule->leavesSingleSeat($roomSeats, $occupiedSeatIds, $validated['seats'])) {
+                $orphans = $singleSeatRule->orphanedSeatIds($roomSeats, $occupiedSeatIds, $validated['seats']);
+                if ($orphans !== []) {
+                    $labels = $roomSeats->whereIn('id', $orphans)
+                        ->map(fn (Seat $seat) => $seat->seat_code ?: chr(64 + (int) $seat->row_number).$seat->seat_number)
+                        ->implode(', ');
                     throw ValidationException::withMessages([
-                        'seats' => 'Không thể đặt các vị trí đã chọn vì sẽ để lại một ghế trống duy nhất. Vui lòng chọn vị trí khác.',
+                        'seats' => "Cách chọn này bỏ trống ghế lẻ {$labels}. Vui lòng chọn thêm ghế đó hoặc chọn các ghế sát nhau.",
                     ]);
                 }
 

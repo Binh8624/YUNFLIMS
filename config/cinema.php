@@ -11,4 +11,8 @@ return [
     'reminder_hours' => (float) env('CINEMA_REMINDER_HOURS', 2),
     // Soát vé mở trước giờ chiếu bao nhiêu phút (0 = không giới hạn).
     'checkin_open_minutes' => (int) env('CINEMA_CHECKIN_OPEN_MINUTES', 60),
+
+    // Khung giờ được xếp suất chiếu trong ngày (giờ:phút). Suất nửa đêm: đặt giờ sớm nhất 00:00.
+    'first_showtime_start' => env('SHOWTIME_FIRST_START', '08:00'),
+    'last_showtime_start' => env('SHOWTIME_LAST_START', '23:45'),
 ];

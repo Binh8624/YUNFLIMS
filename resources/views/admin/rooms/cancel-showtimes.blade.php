@@ -10,7 +10,7 @@
 <div class="container-fluid py-4 px-lg-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h1 class="h2 fw-bold mb-1">{{ $single ? 'Hủy một suất chiếu' : 'Hủy suất chiếu' }}: {{ $room->name }}</h1>
+            <h1 class="h2 fw-bold mb-1">{{ $incident ? 'Hủy suất đang chiếu vì sự cố' : ($single ? 'Hủy một suất chiếu' : 'Hủy suất chiếu') }}: {{ $room->name }}</h1>
             <p class="text-secondary mb-0">{{ $room->cinema->name }} · Dùng khi phòng gặp sự cố (hỏng máy chiếu, mất điện, sửa chữa...).</p>
         </div>
         <a href="{{ route('admin.rooms.index') }}" class="btn btn-outline-light">Quay lại phòng chiếu</a>
@@ -44,15 +44,24 @@
         <div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
     @endif
 
-    @if ($single)
+    @if ($incident)
+        <div class="alert alert-warning" data-incident-showtime>
+            <div class="fw-bold">Suất <strong>{{ $single->movie->title }}</strong> lúc {{ $single->starts_at->format('H:i d/m/Y') }} đã bắt đầu chiếu.</div>
+            <div>Chỉ dùng khi suất gặp sự cố (hỏng máy chiếu, mất điện...). Mọi đơn đã thanh toán đều được hoàn tiền, kể cả khách đã soát vé vào phòng và đồ ăn đã nhận.</div>
+        </div>
+    @elseif ($single)
         <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2" data-single-showtime>
             <div>Chỉ hủy một suất: <strong>{{ $single->movie->title }}</strong> lúc {{ $single->starts_at->format('H:i d/m/Y') }}.</div>
             <a href="{{ route('admin.rooms.cancel-showtimes', $room) }}" class="btn btn-sm btn-outline-dark">Hủy nhiều suất của phòng</a>
         </div>
-    @elseif (request()->filled('showtime'))
-        <div class="alert alert-warning">Suất chiếu đã chọn không còn mở bán hoặc đã bắt đầu. Dưới đây là các suất sắp tới khác của phòng.</div>
+    @elseif ($invalidSingle)
+        <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2" data-invalid-showtime>
+            <div>Suất chiếu đã chọn đã bị hủy, không thuộc phòng này hoặc đã chiếu xong quá {{ \App\Models\Showtime::INCIDENT_REFUND_DAYS }} ngày nên không hủy được nữa.</div>
+            <a href="{{ route('admin.rooms.cancel-showtimes', $room) }}" class="btn btn-sm btn-outline-dark">Xem các suất sắp tới của phòng</a>
+        </div>
     @endif
 
+    @unless ($invalidSingle)
     @unless ($single)
     <div class="card bg-dark border-secondary mb-4">
         <div class="card-body">
@@ -84,7 +93,7 @@
     </div>
 
     @if ($preview['showtime_count'] === 0)
-        <div class="alert alert-secondary">Phòng này không có suất chiếu sắp tới nào trong khoảng ngày đã chọn.</div>
+        <div class="alert alert-secondary">{{ $single ? 'Suất chiếu này không còn hủy được.' : 'Phòng này không có suất chiếu sắp tới nào trong khoảng ngày đã chọn.' }}</div>
     @else
         <div class="card bg-dark border-secondary mb-4">
             <div class="table-responsive">
@@ -109,6 +118,10 @@
             <div class="card-body">
                 <h2 class="h5 fw-bold mb-3">{{ $single ? 'Xác nhận hủy suất' : '2. Xác nhận hủy' }}</h2>
                 <ul class="text-secondary small">
+                    @if ($incident)
+                        <li>Suất này được đánh dấu đã hủy; máy soát vé ngừng cho vào phòng.</li>
+                        <li>Mọi đơn đã thanh toán được hoàn tiền, kể cả vé đã soát.</li>
+                    @endif
                     <li>Các suất trên ngừng bán vé ngay.</li>
                     <li>Đơn đã thanh toán được hoàn tiền tự động và khách nhận email báo hủy.</li>
                     <li>Đơn không hoàn được (ví dụ cổng thanh toán lỗi) sẽ được liệt kê để quầy xử lý tay.</li>
@@ -131,10 +144,11 @@
                         <label class="form-label" for="confirm_text">Gõ chữ <strong>HỦY</strong> để xác nhận *</label>
                         <input id="confirm_text" name="confirm_text" class="form-control" style="max-width: 200px" autocomplete="off" required>
                     </div>
-                    <button class="btn btn-danger">Hủy {{ $preview['showtime_count'] }} suất chiếu</button>
+                    <button class="btn btn-danger">{{ $single ? 'Hủy suất này và hoàn tiền' : 'Hủy '.$preview['showtime_count'].' suất chiếu' }}</button>
                 </form>
             </div>
         </div>
     @endif
+    @endunless
 </div>
 @endsection

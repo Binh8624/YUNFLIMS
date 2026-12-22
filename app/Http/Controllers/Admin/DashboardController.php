@@ -176,9 +176,16 @@ class DashboardController extends Controller
                 ->pluck('c', 'd')),
         ];
 
-        $recentBookings = Booking::whereHas('showtime.room', fn ($room) => $room
-                ->whereIn('cinema_id', $assignedCinemaIds)
-                ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId)))
+        // Chỉ xét đơn 30 ngày gần nhất (đi theo chỉ mục ngày tạo): với hàng trăm nghìn đơn cũ,
+        // lọc theo rạp rồi sắp xếp trên cả bảng làm trang tổng quan mất vài giây.
+        $recentBookings = Booking::query()
+            ->where('created_at', '>=', now()->subDays(30))
+            ->whereIn('showtime_id', \App\Models\Showtime::query()
+                ->select('showtimes.id')
+                ->whereIn('room_id', Room::query()
+                    ->select('rooms.id')
+                    ->whereIn('cinema_id', $assignedCinemaIds)
+                    ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId))))
             ->with(['user', 'seller', 'showtime.movie', 'showtime.room.cinema'])
             ->latest()
             ->limit(8)

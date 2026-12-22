@@ -206,9 +206,13 @@ class PosController extends Controller
                     ->orderBy('row_number')
                     ->orderBy('seat_number')
                     ->get();
-                if ($singleSeatRule->leavesSingleSeat($roomSeats, $occupiedSeatIds, $validated['seat_ids'])) {
+                $orphans = $singleSeatRule->orphanedSeatIds($roomSeats, $occupiedSeatIds, $validated['seat_ids']);
+                if ($orphans !== []) {
+                    $labels = $roomSeats->whereIn('id', $orphans)
+                        ->map(fn (Seat $seat) => $seat->seat_code ?: chr(64 + (int) $seat->row_number).$seat->seat_number)
+                        ->implode(', ');
                     throw ValidationException::withMessages([
-                        'seat_ids' => 'Lựa chọn này sẽ để lại một ghế trống duy nhất. Vui lòng chọn ghế khác.',
+                        'seat_ids' => 'Lựa chọn này bỏ trống ghế lẻ '.$labels.'. Hãy bán kèm ghế đó hoặc chọn các ghế sát nhau.',
                     ]);
                 }
 

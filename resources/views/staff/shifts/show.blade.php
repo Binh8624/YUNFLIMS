@@ -41,6 +41,35 @@
         @endunless
     </table>
 
+    @if ($canForceClose)
+        <section class="cinema-panel p-4 mt-4 no-print">
+            <h2 class="h5">Đóng ca hộ {{ $shift->user->name }}</h2>
+            <p class="text-secondary">Dùng khi người mở ca đã về mà quên đóng ca. Hãy đếm tiền trong két rồi nhập số đếm được. Lý do đóng hộ được ghi vào phiếu.</p>
+            @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
+            <form method="POST" action="{{ route('staff.shifts.close', $shift) }}" class="row g-2 align-items-end" onsubmit="return confirm('Đóng ca hộ và chốt số liệu?')">
+                @csrf
+                <div class="col-md-3">
+                    <label class="form-label" for="counted_cash">Tiền mặt đếm thực tế (đ)</label>
+                    <input id="counted_cash" name="counted_cash" type="number" min="0" step="1000" class="form-control" required value="{{ old('counted_cash') }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="handed_to">Bàn giao cho</label>
+                    <select id="handed_to" name="handed_to" class="form-select">
+                        <option value="">Nộp quản lý / không bàn giao</option>
+                        @foreach ($colleagues as $colleague)
+                            <option value="{{ $colleague->id }}" @selected(old('handed_to') == $colleague->id)>{{ $colleague->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="note">Lý do đóng hộ (bắt buộc)</label>
+                    <input id="note" name="note" class="form-control" maxlength="900" required value="{{ old('note') }}" placeholder="Ví dụ: thu ngân đã về, quản lý đếm két lúc 02:30">
+                </div>
+                <div class="col-md-2"><button class="btn btn-danger w-100" type="submit">Đóng ca hộ</button></div>
+            </form>
+        </section>
+    @endif
+
     <div class="row mt-5 text-center print-signatures">
         <div class="col">Người giao ca<br><br><br>{{ $shift->user->name }}</div>
         <div class="col">Người nhận ca<br><br><br>{{ $shift->receiver?->name }}</div>

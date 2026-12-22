@@ -146,7 +146,7 @@ class RetestFixesTest extends TestCase
         $this->actingAs($admin)->get(route('admin.rooms.cancel-showtimes', ['room' => $showtime->room_id, 'showtime' => $showtime->id]))
             ->assertOk()
             ->assertSee('Chỉ hủy một suất')
-            ->assertSee('Hủy 1 suất chiếu');
+            ->assertSee('Hủy suất này và hoàn tiền');
 
         $this->actingAs($admin)->post(route('admin.rooms.cancel-showtimes.store', $showtime->room_id), [
             'from' => $showtime->starts_at->toDateString(),

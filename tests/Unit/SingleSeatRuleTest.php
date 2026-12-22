@@ -28,7 +28,20 @@ class SingleSeatRuleTest extends TestCase
     {
         $seats = $this->seats(range(1, 5));
 
-        $this->assertSame([1002], $this->rule->orphanedSeatIds($seats, [1001, 1003], []));
+        $this->assertSame([1002], $this->rule->orphanedSeatIds($seats, [1001], [1003]));
+        $this->assertSame([1002], $this->rule->allOrphanedSeatIds($seats, [1001, 1003], []));
+    }
+
+    public function test_a_lone_seat_left_earlier_elsewhere_does_not_block_other_selections(): void
+    {
+        $seats = [...$this->seats(range(1, 6), 1), ...$this->seats(range(1, 6), 2)];
+
+        // Ghế 1002 đã lẻ từ trước (khách khác để lại). Chọn ghế ở hàng 2 vẫn hợp lệ.
+        $this->assertSame([], $this->rule->orphanedSeatIds($seats, [1001, 1003], [2001, 2002]));
+        // Nhưng tạo thêm một ghế lẻ mới thì vẫn bị chặn, và chỉ ghế mới được nêu tên.
+        $this->assertSame([2002], $this->rule->orphanedSeatIds($seats, [1001, 1003], [2001, 2003]));
+        // Bán chính ghế lẻ cũ thì luôn được.
+        $this->assertSame([], $this->rule->orphanedSeatIds($seats, [1001, 1003], [1002]));
     }
 
     public function test_it_rejects_single_empty_seats_at_either_end_of_a_row(): void
@@ -52,8 +65,8 @@ class SingleSeatRuleTest extends TestCase
             [1001, 2001, 3001],
             [1002, 1003, 2002, 2003, 3003]
         ));
-        $this->assertTrue($this->rule->leavesSingleSeat($seats, [1001, 1003], []));
-        $this->assertSame([1002], $this->rule->orphanedSeatIds($seats, [1001, 1003], []));
+        $this->assertTrue($this->rule->leavesSingleSeat($seats, [1001], [1003]));
+        $this->assertSame([1002], $this->rule->allOrphanedSeatIds($seats, [1001, 1003], []));
     }
 
     public function test_an_inactive_seat_and_an_expired_hold_do_not_create_an_occupied_neighbor(): void

@@ -46,7 +46,7 @@ class SeatSelectionRuleTest extends TestCase
         $this->actingAs($customer)
             ->post(route('bookings.store', $showtime), ['seats' => [$seats[3]->id]])
             ->assertSessionHasErrors([
-                'seats' => 'Không thể đặt các vị trí đã chọn vì sẽ để lại một ghế trống duy nhất. Vui lòng chọn vị trí khác.',
+                'seats' => 'Cách chọn này bỏ trống ghế lẻ A2. Vui lòng chọn thêm ghế đó hoặc chọn các ghế sát nhau.',
             ]);
 
         $this->assertDatabaseMissing('bookings', [
@@ -99,7 +99,7 @@ class SeatSelectionRuleTest extends TestCase
 
     public function test_selecting_a_seat_starts_one_owned_hold_that_reload_does_not_extend(): void
     {
-        [$customer, $showtime, $seats] = $this->fixture([1, 2]);
+        [$customer, $showtime, $seats] = $this->fixture([1, 2, 3]);
         $otherCustomer = $this->activeUser();
         $startedAt = Carbon::now()->startOfSecond();
         Carbon::setTestNow($startedAt);
@@ -137,7 +137,7 @@ class SeatSelectionRuleTest extends TestCase
 
     public function test_changing_selection_releases_old_seats_without_extending_the_hold(): void
     {
-        [$customer, $showtime, $seats] = $this->fixture([1, 2]);
+        [$customer, $showtime, $seats] = $this->fixture([1, 2, 3]);
         $otherCustomer = $this->activeUser();
 
         $this->actingAs($customer)
@@ -147,7 +147,7 @@ class SeatSelectionRuleTest extends TestCase
         $originalExpiry = $booking->hold_expires_at->toDateTimeString();
 
         $this->actingAs($customer)
-            ->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[2]->id]])
+            ->postJson(route('bookings.seats.check', $showtime), ['seats' => [$seats[3]->id]])
             ->assertJsonPath('valid', true);
 
         $this->assertSame($originalExpiry, $booking->fresh()->hold_expires_at->toDateTimeString());
@@ -157,7 +157,7 @@ class SeatSelectionRuleTest extends TestCase
         ]);
         $this->assertDatabaseHas('booking_seats', [
             'booking_id' => $booking->id,
-            'seat_id' => $seats[2]->id,
+            'seat_id' => $seats[3]->id,
         ]);
 
         $this->actingAs($otherCustomer)

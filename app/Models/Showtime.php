@@ -8,6 +8,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Showtime extends Model
 {
+    /** Suất đã bắt đầu vẫn được hủy vì sự cố (hoàn tiền cả vé đã soát) trong ngần này ngày sau giờ kết thúc. */
+    public const INCIDENT_REFUND_DAYS = 3;
+
+    /** Suất đang chiếu hoặc vừa chiếu xong gặp sự cố (hỏng máy chiếu, mất điện...): được hủy và hoàn tiền. */
+    public function canBeCancelledForIncident(): bool
+    {
+        return $this->status === 'scheduled' && $this->isWithinIncidentWindow();
+    }
+
+    /** Đã bắt đầu và chưa quá INCIDENT_REFUND_DAYS ngày sau giờ kết thúc (kể cả suất vừa bị hủy vì sự cố). */
+    public function isWithinIncidentWindow(): bool
+    {
+        return $this->starts_at !== null && ! $this->starts_at->isFuture()
+            && $this->ends_at !== null && $this->ends_at->gte(now()->subDays(self::INCIDENT_REFUND_DAYS));
+    }
+
     protected $fillable = [
         'movie_id',
         'room_id',

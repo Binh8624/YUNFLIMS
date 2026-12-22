@@ -18,7 +18,9 @@ class DashboardController extends Controller
         $cinemaIds = $user->assignedCinemaIds();
         $todayShowtimes = Showtime::query()
             ->where('status', 'scheduled')
-            ->whereDate('starts_at', today())
+            // Gồm cả suất chiếu từ tối qua còn đang chiếu sau nửa đêm (suất công chiếu 23:00 - 02:00).
+            ->where(fn ($query) => $query->whereDate('starts_at', today())
+                ->orWhere(fn ($running) => $running->where('starts_at', '<', today())->where('ends_at', '>', now())))
             ->whereHas('room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
             ->count();
         $todaySales = Booking::query()
@@ -38,10 +40,12 @@ class DashboardController extends Controller
                 ->count()
             : 0;
 
-        // Các suất sắp chiếu trong ngày, kèm số ghế đã có người để nhân viên biết suất nào đông.
+        // Các suất đang chiếu (kể cả suất bắt đầu từ tối qua) và sắp chiếu trong ngày,
+        // kèm số ghế đã có người để nhân viên biết suất nào đông.
         $upcomingShowtimes = Showtime::query()
             ->where('status', 'scheduled')
-            ->whereBetween('starts_at', [now()->subMinutes(15), today()->endOfDay()])
+            ->where('ends_at', '>', now())
+            ->where('starts_at', '<=', today()->endOfDay())
             ->whereHas('room', fn ($room) => $room->whereIn('cinema_id', $cinemaIds))
             ->with(['movie', 'format', 'room.cinema', 'room.format'])
             ->with(['room' => fn ($room) => $room->withCount([
