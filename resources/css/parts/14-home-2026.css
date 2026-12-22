@@ -63,6 +63,28 @@
     padding-bottom: 5.5rem;
 }
 
+/* Xếp chồng các phim trong banner vào cùng một ô để banner luôn cao bằng phim có tên dài nhất,
+   không giật phần bên dưới khi chuyển phim. */
+.home-page .cinema-hero .carousel-inner {
+    display: grid;
+}
+
+.home-page .cinema-hero .carousel-item {
+    display: flex;
+    grid-area: 1 / 1;
+    float: none;
+    min-width: 0;
+    height: auto;
+    margin-right: 0;
+    visibility: hidden;
+}
+
+.home-page .cinema-hero .carousel-item.active,
+.home-page .cinema-hero .carousel-item-next,
+.home-page .cinema-hero .carousel-item-prev {
+    visibility: visible;
+}
+
 /* Thanh đặt vé nhanh, nằm đè mép dưới ảnh lớn. */
 .quick-booking-wrap {
     position: relative;
