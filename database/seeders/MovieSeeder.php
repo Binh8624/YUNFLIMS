@@ -25,6 +25,8 @@ class MovieSeeder extends Seeder
                 'poster' => 'https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg',
                 'description' => 'Cuộc chiến quyết định số phận của vũ trụ.',
                 'status' => 'now_showing',
+                'age_rating' => 'T13',
+                'age_rating_verified' => true,
             ],
             [
                 'title' => 'Spider-Man: No Way Home',
@@ -34,6 +36,8 @@ class MovieSeeder extends Seeder
                 'poster' => 'https://image.tmdb.org/t/p/w500/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg',
                 'description' => 'Một cuộc phiêu lưu đặc biệt của Spider-Man.',
                 'status' => 'now_showing',
+                'age_rating' => 'T13',
+                'age_rating_verified' => true,
             ],
             [
                 'title' => 'Interstellar',
@@ -43,6 +47,8 @@ class MovieSeeder extends Seeder
                 'poster' => 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
                 'description' => 'Hành trình khám phá không gian và tương lai nhân loại.',
                 'status' => 'now_showing',
+                'age_rating' => 'T13',
+                'age_rating_verified' => true,
             ],
             [
                 'title' => 'Inception',
@@ -52,6 +58,8 @@ class MovieSeeder extends Seeder
                 'poster' => 'https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg',
                 'description' => 'Một nhiệm vụ xâm nhập vào thế giới giấc mơ.',
                 'status' => 'now_showing',
+                'age_rating' => 'T13',
+                'age_rating_verified' => true,
             ],
         ];
 

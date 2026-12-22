@@ -19,19 +19,24 @@ class RoomShowtimeCancellationController extends Controller
         $filters = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'showtime' => ['nullable', 'integer'],
         ], [
             'to.after_or_equal' => 'Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.',
         ]);
-        [$from, $to] = $this->range($filters);
+        $single = $this->singleShowtime($room, $filters['showtime'] ?? null);
+        [$from, $to] = $single
+            ? $this->range(['from' => $single->starts_at->toDateString(), 'to' => $single->starts_at->toDateString()])
+            : $this->range($filters);
 
         $room->load('cinema');
-        $preview = $cancellation->preview($room, $from, $to);
+        $preview = $cancellation->preview($room, $from, $to, $single?->id);
 
         return view('admin.rooms.cancel-showtimes', [
             'room' => $room,
             'from' => $from,
             'to' => $to,
             'preview' => $preview,
+            'single' => $single,
             'result' => session('cancellation_result'),
         ]);
     }
@@ -46,6 +51,7 @@ class RoomShowtimeCancellationController extends Controller
             'reason' => ['required', 'string', 'min:5', 'max:500'],
             'confirm_text' => ['required', 'string', 'max:20'],
             'expected_count' => ['required', 'integer', 'min:1'],
+            'showtime' => ['nullable', 'integer'],
         ], [
             'reason.required' => 'Vui lòng ghi lý do hủy suất chiếu.',
             'reason.min' => 'Lý do hủy cần ít nhất 5 ký tự.',
@@ -61,19 +67,41 @@ class RoomShowtimeCancellationController extends Controller
             ]);
         }
 
+        $single = $this->singleShowtime($room, $data['showtime'] ?? null);
+        if (! empty($data['showtime']) && ! $single) {
+            throw ValidationException::withMessages([
+                'expected_count' => 'Suất chiếu này không còn mở bán hoặc đã bắt đầu, không hủy được nữa.',
+            ]);
+        }
         [$from, $to] = $this->range($data);
-        $current = $cancellation->query($room, $from, $to)->count();
+        $current = $cancellation->query($room, $from, $to, $single?->id)->count();
         if ($current !== (int) $data['expected_count']) {
             throw ValidationException::withMessages([
                 'expected_count' => 'Lịch chiếu của phòng vừa thay đổi (bây giờ có '.$current.' suất). Vui lòng xem lại danh sách rồi xác nhận lại.',
             ]);
         }
 
-        $result = $cancellation->cancel($room, $from, $to, $request->user(), trim($data['reason']));
+        $result = $cancellation->cancel($room, $from, $to, $request->user(), trim($data['reason']), $single?->id);
 
         return redirect()
-            ->route('admin.rooms.cancel-showtimes', $room)
+            ->route('admin.rooms.cancel-showtimes', $single ? ['room' => $room, 'showtime' => $single->id] : $room)
             ->with('cancellation_result', $result);
+    }
+
+    /** Suất được chọn để hủy lẻ: phải thuộc phòng này, còn mở bán và chưa bắt đầu. */
+    private function singleShowtime(Room $room, mixed $showtimeId): ?\App\Models\Showtime
+    {
+        if (empty($showtimeId)) {
+            return null;
+        }
+
+        return \App\Models\Showtime::query()
+            ->whereKey((int) $showtimeId)
+            ->where('room_id', $room->id)
+            ->where('status', 'scheduled')
+            ->where('starts_at', '>', now())
+            ->with('movie:id,title')
+            ->first();
     }
 
     /** @return array{0: Carbon, 1: Carbon|null} */

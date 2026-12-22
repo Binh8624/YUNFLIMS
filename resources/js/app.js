@@ -459,3 +459,25 @@ document.querySelectorAll('table.table-cards').forEach((table) => {
         });
     });
 });
+
+// Ô chọn ngày hiển thị theo ngôn ngữ của trình duyệt (máy cài tiếng Anh sẽ hiện tháng/ngày/năm).
+// Ghi thêm ngày theo kiểu Việt Nam ngay dưới ô để không ai đọc nhầm, ví dụ "Thứ ba, 22/12/2026".
+const vietnameseWeekdays = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+document.querySelectorAll('input[type="date"]:not([data-no-date-hint])').forEach((input) => {
+    const hint = document.createElement('div');
+    hint.className = 'form-text ys-date-hint';
+    hint.setAttribute('aria-hidden', 'true');
+    const render = () => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.value || '');
+        if (!match) {
+            hint.textContent = '';
+            return;
+        }
+        const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        hint.textContent = `${vietnameseWeekdays[date.getDay()]}, ${match[3]}/${match[2]}/${match[1]}`;
+    };
+    input.insertAdjacentElement('afterend', hint);
+    input.addEventListener('input', render);
+    input.addEventListener('change', render);
+    render();
+});

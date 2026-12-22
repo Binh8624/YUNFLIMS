@@ -129,7 +129,7 @@ class UpgradesRound2Test extends TestCase
         $this->assertSame('1999-05-20', $user->fresh()->birth_date->toDateString());
 
         $this->actingAs($this->customer())->put(route('profile.update'), [
-            'name' => 'A', 'email' => 'future-'.uniqid().'@example.com', 'birth_date' => now()->addDay()->toDateString(),
+            'name' => 'An', 'email' => 'future-'.uniqid().'@example.com', 'birth_date' => now()->addDay()->toDateString(),
         ])->assertSessionHasErrors('birth_date');
     }
 

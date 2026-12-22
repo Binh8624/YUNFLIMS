@@ -88,7 +88,7 @@
                                     <input id="profile-birth-date" type="text" value="{{ $user->birth_date->format('d/m/Y') }}" class="form-control" disabled>
                                     <div class="form-text">Ngày sinh đã lưu. Muốn sửa, vui lòng liên hệ rạp.</div>
                                 @else
-                                    <input id="profile-birth-date" type="date" name="birth_date" value="{{ old('birth_date') }}" class="form-control" max="{{ now()->subYear()->toDateString() }}" autocomplete="bday">
+                                    <input id="profile-birth-date" type="date" name="birth_date" value="{{ old('birth_date') }}" class="form-control" max="{{ now()->subYears(10)->toDateString() }}" autocomplete="bday">
                                     <div class="form-text">Nhập để nhận quà sinh nhật mỗi năm. Chỉ nhập được một lần.</div>
                                 @endif
                             </div>

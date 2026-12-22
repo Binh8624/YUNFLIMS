@@ -139,6 +139,8 @@
     let checkingSelection = false;
     let refreshingSeatMap = false;
     let refreshErrorShown = false;
+    // Cách chọn đang để trống một ghế lẻ: khóa nút "Tiếp tục" tới khi khách chọn lại.
+    let isolatedSeatWarning = false;
 
     function updateTotal() {
         let total = 0;
@@ -154,7 +156,7 @@
         totalElement.textContent =
             total.toLocaleString('vi-VN') + ' đ';
         selectedCountElement.textContent = selected.length + ' ghế';
-        submitButton.disabled = selected.length === 0 || checkingSelection
+        submitButton.disabled = selected.length === 0 || checkingSelection || isolatedSeatWarning
             || document.querySelector('[data-hold-timer]')?.classList.contains('is-expired');
         selectedList.replaceChildren();
 
@@ -373,7 +375,10 @@
             });
             acceptedSelection = normalizedSeatIds;
             setSelection(acceptedSelection);
-            if (result.promotionNotice) {
+            isolatedSeatWarning = Boolean(result.singleSeatMessage);
+            if (result.singleSeatMessage) {
+                showFeedback(result.singleSeatMessage);
+            } else if (result.promotionNotice) {
                 showFeedback(result.promotionNotice);
             } else {
                 clearFeedback();
@@ -407,7 +412,7 @@
     });
 
     bookingForm.addEventListener('submit', (event) => {
-        if (checkingSelection || acceptedSelection.length === 0) {
+        if (checkingSelection || acceptedSelection.length === 0 || isolatedSeatWarning) {
             event.preventDefault();
             return;
         }

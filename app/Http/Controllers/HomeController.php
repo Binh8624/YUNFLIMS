@@ -103,7 +103,7 @@ class HomeController extends Controller
             ->orderBy('age_rating')
             ->pluck('age_rating');
 
-        $filters = $request->validate([
+        $filters = $this->lenientFilters($request, [
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:now_showing,coming_soon'],
             'genre' => ['nullable', 'string', Rule::in($genres)],
@@ -181,8 +181,8 @@ class HomeController extends Controller
             404
         );
 
-        $validated = $request->validate([
-            'date' => ['nullable', 'date', 'after_or_equal:today'],
+        $validated = $this->lenientFilters($request, [
+            'date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
         ]);
 
         $date = $validated['date'] ?? null;

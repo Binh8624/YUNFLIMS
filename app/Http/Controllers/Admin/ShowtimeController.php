@@ -340,6 +340,18 @@ class ShowtimeController extends Controller
     public function destroy(Showtime $showtime)
     {
         abort_unless(request()->user()->canManageCinema((int) $showtime->room->cinema_id), 403);
+
+        // Suất đã bán vé: chuyển sang trang hủy suất (hoàn tiền + email khách) cho đúng suất này.
+        if (
+            $showtime->status === 'scheduled'
+            && $showtime->starts_at->isFuture()
+            && $showtime->bookings()->where('status', 'confirmed')->exists()
+        ) {
+            return redirect()
+                ->route('admin.rooms.cancel-showtimes', ['room' => $showtime->room_id, 'showtime' => $showtime->id])
+                ->with('warning', 'Suất này đã có khách mua vé. Xem số tiền phải hoàn bên dưới, ghi lý do rồi xác nhận để hủy suất và báo cho khách.');
+        }
+
         $action = DB::transaction(function () use ($showtime) {
             $lockedShowtime = Showtime::whereKey($showtime->id)
                 ->lockForUpdate()
@@ -353,7 +365,7 @@ class ShowtimeController extends Controller
 
             if ($lockedShowtime->bookings()->where('status', 'confirmed')->exists()) {
                 throw ValidationException::withMessages([
-                    'showtime' => 'Suất chiếu có vé đã xác nhận. Hãy xử lý hoàn tiền/thông báo khách trước khi hủy.',
+                    'showtime' => 'Suất chiếu đã có khách mua vé và đã bắt đầu, không hủy được nữa.',
                 ]);
             }
 

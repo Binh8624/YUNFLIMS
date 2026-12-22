@@ -19,7 +19,7 @@ class ConcessionOrderController extends Controller
 {
     public function index(Request $request)
     {
-        $filters = $request->validate([
+        $filters = $this->lenientFilters($request, [
             'category' => ['nullable', 'in:food,drink,combo'],
         ]);
         $products = ConcessionProduct::query()
@@ -63,7 +63,7 @@ class ConcessionOrderController extends Controller
             ->count();
         if ($pendingOrders >= ConcessionOrder::MAX_PENDING_PER_USER) {
             throw ValidationException::withMessages([
-                'items' => 'Bạn đang có '.$pendingOrders.' đơn đồ ăn chưa thanh toán. Hãy thanh toán hoặc hủy bớt trước khi tạo đơn mới.',
+                'items' => 'Bạn đang có '.$pendingOrders.' đơn đồ ăn chưa thanh toán. Hãy thanh toán hoặc bấm "Hủy đơn" ở mục Đơn đồ ăn của tôi trước khi tạo đơn mới.',
             ]);
         }
 
@@ -167,7 +167,7 @@ class ConcessionOrderController extends Controller
 
         return redirect()->route('bookings.payment', $booking)
             ->with('success', $order
-                ? 'Đã cập nhật đồ ăn trong đơn. Doanh thu đồ ăn được ghi nhận riêng với tiền vé.'
+                ? 'Đã cập nhật đồ ăn trong đơn.'
                 : 'Đã bỏ đồ ăn khỏi đơn vé.')
             ->with('warning', $promotionNotice);
     }
@@ -228,6 +228,45 @@ class ConcessionOrderController extends Controller
         }
     }
 
+    /**
+     * Khách tự hủy đơn đồ ăn mua riêng khi chưa trả tiền (đặt nhầm, đổi ý).
+     * Nếu khách đã mở trang chuyển khoản thì giao dịch đó bị đóng; tiền chuyển tới muộn
+     * sẽ được ghi vào mục "Trả tiền cho khách" như mọi khoản chuyển tới muộn khác.
+     */
+    public function cancel(Request $request, ConcessionOrder $concessionOrder)
+    {
+        abort_unless($concessionOrder->user_id === $request->user()->id, 403);
+
+        DB::transaction(function () use ($concessionOrder) {
+            $order = ConcessionOrder::query()->whereKey($concessionOrder->id)->lockForUpdate()->firstOrFail();
+            if ($order->booking_id !== null) {
+                throw ValidationException::withMessages([
+                    'order' => 'Đồ ăn mua kèm vé được thay đổi ở trang thanh toán của đơn vé.',
+                ]);
+            }
+            if ($order->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'order' => $order->status === 'cancelled'
+                        ? 'Đơn này đã được hủy trước đó.'
+                        : 'Đơn đã thanh toán nên không tự hủy được. Vui lòng liên hệ quầy bắp nước để được hỗ trợ.',
+                ]);
+            }
+
+            $order->update([
+                'status' => 'cancelled',
+                'fulfillment_status' => 'cancelled',
+                'cancelled_by' => $order->user_id,
+                'cancelled_at' => now(),
+                'cancellation_reason' => 'Khách tự hủy đơn khi chưa thanh toán.',
+            ]);
+            app(\App\Services\Booking\BookingReleaser::class)
+                ->closePendingPayments(Payment::where('concession_order_id', $order->id));
+        });
+
+        return redirect()->route('concession-orders.show', $concessionOrder)
+            ->with('success', 'Đã hủy đơn đồ ăn.');
+    }
+
     public function verify(string $orderCode)
     {
         $order = ConcessionOrder::query()
@@ -241,13 +280,15 @@ class ConcessionOrderController extends Controller
     private function validatedQuantities(Request $request): Collection
     {
         $data = $request->validate([
-            'items' => ['present', 'array', 'max:30'],
+            'items' => ['nullable', 'array', 'max:30'],
             'items.*' => ['required', 'integer', 'min:0', 'max:20'],
         ], [
             'items.*.integer' => 'Số lượng sản phẩm không hợp lệ.',
             'items.*.max' => 'Mỗi sản phẩm chỉ được đặt tối đa 20 phần.',
+            'items.array' => 'Danh sách món chọn không hợp lệ.',
+            'items.max' => 'Mỗi đơn chỉ chọn tối đa 30 loại món.',
         ]);
-        $quantities = collect($data['items'])
+        $quantities = collect($data['items'] ?? [])
             ->mapWithKeys(function ($quantity, $productId) {
                 if (! ctype_digit((string) $productId) || (int) $productId < 1) {
                     throw ValidationException::withMessages([

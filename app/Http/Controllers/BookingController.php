@@ -65,10 +65,10 @@ class BookingController extends Controller
                 ->pluck('genre')
         ));
 
-        $filters = $request->validate([
+        $filters = $this->lenientFilters($request, [
             'city' => ['nullable', 'string', Rule::in($cities->all())],
             'cinema_id' => ['nullable', 'integer', Rule::exists('cinemas', 'id')->where('is_active', true)],
-            'date' => ['nullable', 'date', 'after_or_equal:today'],
+            'date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
             'search' => ['nullable', 'string', 'max:100'],
             'genre' => ['nullable', 'string', Rule::in($genres)],
             'format' => ['nullable', 'string', Rule::in($formats->pluck('slug')->all())],
@@ -76,9 +76,8 @@ class BookingController extends Controller
         ]);
         if (! empty($filters['city']) && ! empty($filters['cinema_id'])
             && ! Cinema::query()->whereKey($filters['cinema_id'])->where('city', $filters['city'])->exists()) {
-            throw ValidationException::withMessages([
-                'cinema_id' => 'Rạp đã chọn không thuộc thành phố được lọc.',
-            ]);
+            // Rạp không thuộc thành phố đang lọc: bỏ lọc rạp, giữ lọc thành phố.
+            unset($filters['cinema_id']);
         }
 
         $baseQuery = CustomerSchedule::query($filters);
@@ -374,12 +373,32 @@ class BookingController extends Controller
                     $promotionNotice = app(PromotionService::class)->recalculate($activeHold, $request->user(), Promotion::CHANNEL_ONLINE);
                 }
 
+                // Báo ngay khi cách chọn để trống một ghế lẻ (bước "Tiếp tục" sẽ từ chối cách chọn này),
+                // để khách chọn lại từ đầu chứ không phải tới bước sau mới biết.
+                $roomSeats = Seat::where('room_id', $lockedShowtime->room_id)
+                    ->orderBy('row_number')
+                    ->orderBy('seat_number')
+                    ->get();
+                $isolatedSeatIds = app(SingleSeatRule::class)->orphanedSeatIds(
+                    $roomSeats,
+                    $this->occupiedSeatIds($lockedShowtime->id, $activeHold?->id),
+                    $selectedIds
+                );
+                $singleSeatMessage = null;
+                if ($isolatedSeatIds !== []) {
+                    $labels = $roomSeats->whereIn('id', $isolatedSeatIds)
+                        ->map(fn (Seat $seat) => $seat->seat_code ?: chr(64 + (int) $seat->row_number).$seat->seat_number)
+                        ->implode(', ');
+                    $singleSeatMessage = "Cách chọn này bỏ trống một ghế lẻ ({$labels}), sau này khó có ai mua được. Vui lòng chọn thêm ghế đó hoặc chọn các ghế sát nhau.";
+                }
+
                 return [
                     'valid' => true,
                     'message' => null,
                     'promotionNotice' => $promotionNotice ?? null,
                     'unavailableSeats' => [],
-                    'isolatedSeatIds' => [],
+                    'isolatedSeatIds' => $isolatedSeatIds,
+                    'singleSeatMessage' => $singleSeatMessage,
                     'hold' => $this->holdPayload($activeHold),
                 ];
             });

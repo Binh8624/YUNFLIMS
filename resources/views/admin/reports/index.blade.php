@@ -13,7 +13,7 @@
             <p>Số liệu thật từ đơn đã thanh toán trong các rạp bạn được phân công. Thực thu = tiền vé + đồ ăn − giảm giá.</p>
         </div>
         <a href="{{ route('admin.reports.export', $query) }}" class="btn btn-outline-light">
-            <i class="bi bi-download me-1" aria-hidden="true"></i> Xuất CSV (Excel)
+            <i class="bi bi-download me-1" aria-hidden="true"></i> Tải file Excel
         </a>
     </div>
 

@@ -45,7 +45,13 @@ class TicketVerificationController extends Controller
             abort(410, 'Vé đã được quét và sử dụng.');
         }
 
-        return view('tickets.verify', compact('booking', 'ticket'));
+        // Ai có mã cũng mở được trang này (quét bằng điện thoại), nên chỉ chủ đơn và nhân viên
+        // mới thấy số ghế, giá vé.
+        $viewer = auth()->user();
+        $canSeeDetails = $viewer !== null
+            && ($viewer->id === $booking->user_id || $viewer->hasPermission('check_tickets'));
+
+        return view('tickets.verify', compact('booking', 'ticket', 'canSeeDetails'));
     }
 
     /**

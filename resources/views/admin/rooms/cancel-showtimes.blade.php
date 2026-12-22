@@ -10,7 +10,7 @@
 <div class="container-fluid py-4 px-lg-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h1 class="h2 fw-bold mb-1">Hủy suất chiếu: {{ $room->name }}</h1>
+            <h1 class="h2 fw-bold mb-1">{{ $single ? 'Hủy một suất chiếu' : 'Hủy suất chiếu' }}: {{ $room->name }}</h1>
             <p class="text-secondary mb-0">{{ $room->cinema->name }} · Dùng khi phòng gặp sự cố (hỏng máy chiếu, mất điện, sửa chữa...).</p>
         </div>
         <a href="{{ route('admin.rooms.index') }}" class="btn btn-outline-light">Quay lại phòng chiếu</a>
@@ -44,6 +44,16 @@
         <div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
     @endif
 
+    @if ($single)
+        <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2" data-single-showtime>
+            <div>Chỉ hủy một suất: <strong>{{ $single->movie->title }}</strong> lúc {{ $single->starts_at->format('H:i d/m/Y') }}.</div>
+            <a href="{{ route('admin.rooms.cancel-showtimes', $room) }}" class="btn btn-sm btn-outline-dark">Hủy nhiều suất của phòng</a>
+        </div>
+    @elseif (request()->filled('showtime'))
+        <div class="alert alert-warning">Suất chiếu đã chọn không còn mở bán hoặc đã bắt đầu. Dưới đây là các suất sắp tới khác của phòng.</div>
+    @endif
+
+    @unless ($single)
     <div class="card bg-dark border-secondary mb-4">
         <div class="card-body">
             <h2 class="h5 fw-bold mb-3">1. Chọn khoảng ngày</h2>
@@ -64,6 +74,7 @@
             </form>
         </div>
     </div>
+    @endunless
 
     <div class="row g-3 mb-4">
         <div class="col-6 col-lg-3"><div class="card bg-dark border-secondary h-100"><div class="card-body"><div class="text-secondary small">Suất chiếu sẽ hủy</div><div class="h3 fw-bold mb-0" data-stat="showtimes">{{ $preview['showtime_count'] }}</div><div class="small text-secondary">{{ $preview['empty_showtime_count'] }} suất chưa có ai đặt</div></div></div></div>
@@ -96,7 +107,7 @@
 
         <div class="card bg-dark border-danger">
             <div class="card-body">
-                <h2 class="h5 fw-bold mb-3">2. Xác nhận hủy</h2>
+                <h2 class="h5 fw-bold mb-3">{{ $single ? 'Xác nhận hủy suất' : '2. Xác nhận hủy' }}</h2>
                 <ul class="text-secondary small">
                     <li>Các suất trên ngừng bán vé ngay.</li>
                     <li>Đơn đã thanh toán được hoàn tiền tự động và khách nhận email báo hủy.</li>
@@ -108,6 +119,9 @@
                     <input type="hidden" name="from" value="{{ $from->toDateString() }}">
                     <input type="hidden" name="to" value="{{ $to?->toDateString() }}">
                     <input type="hidden" name="expected_count" value="{{ $preview['showtime_count'] }}">
+                    @if ($single)
+                        <input type="hidden" name="showtime" value="{{ $single->id }}">
+                    @endif
                     <div class="mb-3">
                         <label class="form-label" for="reason">Lý do hủy *</label>
                         <textarea id="reason" name="reason" class="form-control" rows="2" minlength="5" maxlength="500" required placeholder="Ví dụ: Máy chiếu phòng hỏng, đang chờ sửa">{{ old('reason') }}</textarea>

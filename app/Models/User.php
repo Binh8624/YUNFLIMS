@@ -212,8 +212,6 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
                 'access_admin',
                 // Chỉ trong các rạp được phân công (cinema_user): controller luôn kiểm tra canManageCinema().
                 'manage_cinema',
-                // Giá vé và mã giảm giá (Binh chọn 22/12/2026: chỉ admin và quản lý chi nhánh).
-                'manage_pricing',
                 'manage_bookings',
                 'manage_payments',
                 'manage_reports',
@@ -242,6 +240,13 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
                 'manage_content',
             ],
         ];
+
+        // Giá vé và mã giảm giá dùng chung cho mọi rạp, nên mặc định chỉ super admin được sửa
+        // (22/12/2026). Muốn trả lại quyền này cho quản lý chi nhánh: đặt
+        // BRANCH_MANAGER_CAN_EDIT_PRICES=true trong .env.
+        if ($role === self::ROLE_BRANCH_MANAGER && $permission === 'manage_pricing') {
+            return (bool) config('cinema.branch_manager_can_edit_prices');
+        }
 
         return in_array($permission, $permissions[$role] ?? [], true);
     }

@@ -35,7 +35,7 @@ class RoomShowtimeCancellation
     ) {}
 
     /** Các suất sẽ bị hủy: suất đang mở bán, chưa bắt đầu, trong khoảng ngày. */
-    public function query(Room $room, Carbon $from, ?Carbon $to): Builder
+    public function query(Room $room, Carbon $from, ?Carbon $to, ?int $showtimeId = null): Builder
     {
         $timezone = config('app.timezone');
 
@@ -45,6 +45,8 @@ class RoomShowtimeCancellation
             ->where('starts_at', '>', now())
             ->where('starts_at', '>=', $from->copy()->timezone($timezone)->startOfDay())
             ->when($to, fn ($query) => $query->where('starts_at', '<=', $to->copy()->timezone($timezone)->endOfDay()))
+            // Hủy lẻ một suất: chỉ lấy đúng suất đó (vẫn phải còn mở bán, chưa bắt đầu).
+            ->when($showtimeId, fn ($query) => $query->whereKey($showtimeId))
             ->orderBy('starts_at');
     }
 
@@ -53,9 +55,9 @@ class RoomShowtimeCancellation
      *
      * @return array{showtimes: Collection, showtime_count: int, empty_showtime_count: int, paid_booking_count: int, ticket_count: int, refund_total: float, pending_booking_count: int}
      */
-    public function preview(Room $room, Carbon $from, ?Carbon $to): array
+    public function preview(Room $room, Carbon $from, ?Carbon $to, ?int $showtimeId = null): array
     {
-        $showtimes = $this->query($room, $from, $to)
+        $showtimes = $this->query($room, $from, $to, $showtimeId)
             ->with([
                 'movie:id,title',
                 'bookings' => fn ($query) => $query->whereIn('status', ['pending', 'confirmed'])
@@ -92,10 +94,10 @@ class RoomShowtimeCancellation
      *
      * @return array{showtime_count: int, released_count: int, refunded_count: int, refunded_total: float, emails_queued: int, failures: array<int, array{booking_code: string, showtime: string, message: string}>}
      */
-    public function cancel(Room $room, Carbon $from, ?Carbon $to, User $actor, string $reason): array
+    public function cancel(Room $room, Carbon $from, ?Carbon $to, User $actor, string $reason, ?int $showtimeId = null): array
     {
         $reasonText = 'Suất chiếu bị hủy: '.$reason;
-        $showtimeIds = $this->query($room, $from, $to)->pluck('id');
+        $showtimeIds = $this->query($room, $from, $to, $showtimeId)->pluck('id');
 
         $result = [
             'showtime_count' => 0,

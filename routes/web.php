@@ -249,6 +249,9 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/concessions/orders/{concessionOrder}/payment', [ConcessionOrderController::class, 'pay'])
             ->middleware('throttle:10,1,concession-orders.pay')
             ->name('concession-orders.pay');
+        Route::post('/concessions/orders/{concessionOrder}/cancel', [ConcessionOrderController::class, 'cancel'])
+            ->middleware('throttle:10,1,concession-orders.cancel')
+            ->name('concession-orders.cancel');
     });
 
     // Lịch sử giao dịch online của khách

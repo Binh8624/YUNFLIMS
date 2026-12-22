@@ -56,6 +56,13 @@ class BookingTicketTypeController extends Controller
                 throw ValidationException::withMessages(['ticket_types' => 'Bạn đã bắt đầu thanh toán online cho đơn này. Hãy hoàn tất hoặc chờ giao dịch hết hạn rồi mới đổi loại vé.']);
             }
 
+            // Loại vé gửi lên phải đúng các ghế trong đơn (tránh báo "đã cập nhật" khi thực ra không đổi gì).
+            $bookingSeatIds = $locked->bookingSeats()->whereNull('released_at')->pluck('seat_id')->map(fn ($id) => (int) $id)->all();
+            $sentSeatIds = array_map('intval', array_keys($data['ticket_types']));
+            if (array_diff($sentSeatIds, $bookingSeatIds) !== []) {
+                throw ValidationException::withMessages(['ticket_types' => 'Có ghế không thuộc đơn này. Vui lòng tải lại trang rồi chọn loại vé lại.']);
+            }
+
             $pricing->applyToBooking($locked, $data['ticket_types']);
             TicketTypePricing::assertChildAccompanied(
                 $locked->bookingSeats()->whereNull('released_at')->pluck('ticket_type')
