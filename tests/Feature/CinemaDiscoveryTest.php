@@ -92,8 +92,11 @@ class CinemaDiscoveryTest extends TestCase
 
     public function test_home_and_movie_buy_actions_use_the_same_central_schedule(): void
     {
-        $movie = $this->movie(Format::where('slug', '2d')->firstOrFail(), 'Tâm lý');
+        $format = Format::where('slug', '2d')->firstOrFail();
+        $movie = $this->movie($format, 'Tâm lý');
         $movie->update(['is_featured' => true]);
+        // Nút đặt vé chỉ hiện khi phim đang có suất mở bán.
+        $this->showtime($movie, 'Hà Nội', $format, Carbon::tomorrow()->setTime(18, 30));
 
         $this->get(route('home'))
             ->assertOk()

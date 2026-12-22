@@ -9,6 +9,7 @@ use App\Models\Movie;
 use App\Models\Room;
 use App\Models\Showtime;
 use App\Models\User;
+use App\Services\Booking\MovieSaleStatus;
 use App\Services\Reports\BusinessReport;
 use App\Support\SystemHealth;
 use Carbon\CarbonPeriod;
@@ -199,6 +200,14 @@ class DashboardController extends Controller
             ->when($cinemaId, fn ($query) => $query->where('cinema_id', $cinemaId))
             ->whereDoesntHave('seats')
             ->count();
+        // Phim để "Đang chiếu" nhưng khách không đặt được vì chưa xếp suất nào.
+        $moviesWithoutShowtimes = $user->can('manage-cinema')
+            ? Movie::query()
+                ->where('status', 'now_showing')
+                ->whereNotIn('id', MovieSaleStatus::nextShowtimes()->keys())
+                ->orderBy('title')
+                ->pluck('title')
+            : collect();
         $cinemas = $user->assignedCinemas()->orderBy('name')->get();
 
         // Biểu đồ phân tích trong kỳ đang chọn.
@@ -211,6 +220,7 @@ class DashboardController extends Controller
             'recentBookings',
             'upcomingShowtimes',
             'roomsWithoutSeats',
+            'moviesWithoutShowtimes',
             'cinemas',
             'revenueTrend',
             'maxDailyRevenue',

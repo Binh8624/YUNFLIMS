@@ -17,6 +17,7 @@ use App\Services\Booking\BookingCancellationService;
 use App\Services\Booking\BookingConfirmationService;
 use App\Services\Booking\BookingReleaser;
 use App\Services\Booking\CustomerSchedule;
+use App\Services\Booking\MovieSaleStatus;
 use App\Services\Booking\SeatOccupancy;
 use App\Services\Payment\PaymentService;
 use App\Services\Promotion\PromotionService;
@@ -123,7 +124,20 @@ class BookingController extends Controller
             ? CustomerSchedule::query(['movie_id' => $selectedMovie->getKey()])->exists()
             : false;
 
+        // Không có suất để hiện thì gợi ý ngay các phim đang bán vé, sắp theo suất gần nhất.
+        $moviesOnSale = $showtimes->isEmpty() && MovieSaleStatus::nextShowtimes()->isNotEmpty()
+            ? Movie::query()
+                ->whereIn('id', MovieSaleStatus::nextShowtimes()->keys())
+                ->with(['formats', 'format'])
+                ->withAvg('reviews', 'rating')
+                ->withCount('reviews')
+                ->get()
+                ->sortBy(fn (Movie $movie) => MovieSaleStatus::nextShowtimes()->get($movie->getKey()))
+                ->take(5)
+            : collect();
+
         return view('bookings.index', compact(
+            'moviesOnSale',
             'showtimes',
             'cities',
             'cinemas',

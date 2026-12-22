@@ -3,8 +3,9 @@
 @section('title', $movie->title . ' - YUNFLIMS')
 
 @section('content')
+@php($nextShowtime = $movie->nextShowtimeAt())
 <div class="container py-5 movie-detail">
-    <div class="row g-4 align-items-start">
+    <div class="row g-4 align-items-start movie-detail-layout">
         <div class="col-lg-4">
             <img
                 src="{{ $movie->poster ?? 'https://placehold.co/600x900/1b1b22/e50914?text=YUNFLIMS' }}"
@@ -14,6 +15,7 @@
         </div>
 
         <div class="col-lg-8 movie-detail-copy">
+            <div class="movie-detail-head">
             <span class="badge badge-red mb-3 px-3 py-2">{{ $movie->statusLabel() }}</span>
             @if ($movie->highlightLabel())
                 <span class="badge bg-warning text-dark mb-3 px-3 py-2">{{ $movie->highlightLabel() }}</span>
@@ -29,16 +31,11 @@
                 <span><i class="bi bi-clock"></i> {{ $movie->duration }} phút</span>
 
                 <span
-                    class="badge {{ $movie->age_rating_verified ? 'bg-success' : 'bg-warning text-dark' }}"
+                    class="badge {{ $movie->age_rating_verified ? 'movie-age-badge age-'.$movie->age_rating : 'bg-warning text-dark' }}"
                     title="{{ $movie->age_rating_verified ? 'Phân loại đã xác minh' : 'Phân loại đang chờ xác minh' }}"
                 >
                     <i class="bi bi-person-badge me-1"></i>
                     {{ $movie->ageRatingFullLabel() }}
-                </span>
-
-                <span>
-                    <i class="bi bi-tag"></i>
-                    {{ \App\Support\Labels::movieStatus($movie->status) }}
                 </span>
 
                 <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -51,6 +48,7 @@
                 </div>
             </div>
 
+            @if ($movie->reviews_count > 0)
             <div class="mb-3">
                 <span class="text-warning">
                     @for ($star = 1; $star <= 5; $star++)
@@ -64,10 +62,53 @@
                     ({{ $movie->reviews_count }} đánh giá)
                 </span>
             </div>
+            @else
+                <p class="text-secondary mb-3"><i class="bi bi-star me-1" aria-hidden="true"></i>Chưa có đánh giá</p>
+            @endif
+            </div>
 
             <p class="lead text-light">
                 {{ $movie->description ?: 'Thông tin phim đang được cập nhật.' }}
             </p>
+
+            <div class="d-flex flex-wrap gap-3 mb-4 movie-detail-actions">
+                @if ($nextShowtime)
+                    <a href="#schedule" class="btn btn-red btn-lg">
+                        <i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>{{ $movie->status === 'coming_soon' ? 'Đặt vé sớm' : 'Mua vé' }}
+                    </a>
+                @endif
+
+                @if ($movie->trailer_url)
+                    @include('partials.trailer-button', ['movie' => $movie, 'class' => 'btn btn-outline-light btn-lg'])
+                @endif
+
+                @auth
+                    <form method="POST" action="{{ route('movies.favorite', $movie) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-light btn-lg">
+                            <i class="bi {{ auth()->user()->isFavoriteMovie($movie) ? 'bi-heart-fill text-danger' : 'bi-heart' }} me-2"></i>
+                            {{ auth()->user()->isFavoriteMovie($movie) ? 'Đã yêu thích' : 'Yêu thích' }}
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('login', ['redirect' => request()->fullUrl()]) }}" class="btn btn-outline-light btn-lg">
+                        <i class="bi bi-heart me-2" aria-hidden="true"></i>Yêu thích
+                    </a>
+                @endauth
+
+                <button
+                    type="button"
+                    class="btn btn-outline-light btn-lg"
+                    id="share-movie"
+                    data-share-title="{{ $movie->title }}"
+                    data-share-url="{{ request()->url() }}"
+                >
+                    <i class="bi bi-share me-2"></i>
+                    Chia sẻ phim
+                </button>
+            </div>
+
+            @include('movies.partials.schedule')
 
             {{-- THÔNG TIN CHI TIẾT PHIM --}}
             <div class="card bg-dark border-secondary mb-4 cinema-panel">
@@ -146,45 +187,6 @@
                     </div>
                 </div>
             @endif
-
-            <div class="d-flex flex-wrap gap-3 mb-4">
-                @if ($movie->status === 'now_showing')
-                    <a href="#schedule" class="btn btn-red btn-lg">
-                        <i class="bi bi-ticket-perforated me-2" aria-hidden="true"></i>Mua vé
-                    </a>
-                @else
-                    <span class="btn btn-outline-secondary btn-lg disabled">
-                        Sắp chiếu
-                    </span>
-                @endif
-
-                @if ($movie->trailer_url)
-                    @include('partials.trailer-button', ['movie' => $movie, 'class' => 'btn btn-outline-light btn-lg'])
-                @endif
-
-                @auth
-                    <form method="POST" action="{{ route('movies.favorite', $movie) }}">
-                        @csrf
-                        <button type="submit" class="btn btn-outline-light btn-lg">
-                            <i class="bi {{ auth()->user()->isFavoriteMovie($movie) ? 'bi-heart-fill text-danger' : 'bi-heart' }} me-2"></i>
-                            {{ auth()->user()->isFavoriteMovie($movie) ? 'Đã yêu thích' : 'Yêu thích' }}
-                        </button>
-                    </form>
-                @endauth
-
-                <button
-                    type="button"
-                    class="btn btn-outline-light btn-lg"
-                    id="share-movie"
-                    data-share-title="{{ $movie->title }}"
-                    data-share-url="{{ request()->url() }}"
-                >
-                    <i class="bi bi-share me-2"></i>
-                    Chia sẻ phim
-                </button>
-            </div>
-
-            @include('movies.partials.schedule')
 
             {{-- ĐÁNH GIÁ PHIM --}}
             <div class="card bg-dark border-secondary cinema-panel" id="movie-reviews">

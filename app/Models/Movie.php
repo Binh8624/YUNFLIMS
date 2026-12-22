@@ -163,6 +163,12 @@ class Movie extends Model
             : 'Ngày khởi chiếu đang cập nhật';
     }
 
+    /** Suất gần nhất khách đặt được; null nếu phim chưa mở bán vé. */
+    public function nextShowtimeAt(): ?\Illuminate\Support\Carbon
+    {
+        return \App\Services\Booking\MovieSaleStatus::nextFor($this);
+    }
+
     public function showtimes(): HasMany
     {
         return $this->hasMany(Showtime::class);

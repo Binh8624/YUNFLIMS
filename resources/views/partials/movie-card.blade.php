@@ -1,4 +1,5 @@
 
+@php($nextShowtime = $movie->nextShowtimeAt())
 <article class="movie-card h-100">
     <div class="position-relative">
         <a href="{{ route('movies.show', $movie) }}" class="movie-poster-link text-decoration-none" aria-label="Xem thông tin phim {{ $movie->title }}">
@@ -80,29 +81,33 @@
                 <span>{{ $movie->ageRatingFullLabel() }}</span>
             </div>
 
-            @if ($movie->status === 'coming_soon')
+            {{-- Phim nào cũng có dòng này để các thẻ cùng hàng cao bằng nhau. --}}
+            @if ($nextShowtime)
+                <div class="movie-meta-row is-on-sale">
+                    <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+                    <span>Chiếu {{ \App\Services\Booking\MovieSaleStatus::label($nextShowtime) }}</span>
+                </div>
+            @elseif ($movie->status === 'coming_soon')
                 <div class="movie-meta-row">
                     <i class="bi bi-calendar3" aria-hidden="true"></i>
                     <span>{{ $movie->releaseDateLabel() }}</span>
+                </div>
+            @else
+                <div class="movie-meta-row">
+                    <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                    <span>Chưa mở bán vé</span>
                 </div>
             @endif
         </div>
 
         <div class="movie-card-actions">
-
-            @if ($movie->status === 'coming_soon')
-                @if ($movie->trailer_url)
-                    @include('partials.trailer-button', ['movie' => $movie, 'class' => 'btn btn-red btn-sm'])
-                @else
-                    <span class="badge text-bg-secondary align-self-center">
-                        Sắp chiếu
-                    </span>
-                @endif
+            @if ($nextShowtime)
+                <a href="{{ route('showtimes.index', ['movie_id' => $movie->id]) }}" class="btn btn-red btn-sm movie-book-cta">{{ $movie->status === 'coming_soon' ? 'Đặt vé sớm' : 'Đặt vé' }}</a>
             @else
-                <a href="{{ route('showtimes.index', ['movie_id' => $movie->id]) }}" class="btn btn-red btn-sm movie-book-cta">Đặt vé</a>
-                @if ($movie->trailer_url)
-                    @include('partials.trailer-button', ['movie' => $movie, 'class' => 'btn btn-outline-light btn-sm movie-trailer-icon', 'iconOnly' => true])
-                @endif
+                <a href="{{ route('movies.show', $movie) }}" class="btn btn-outline-light btn-sm movie-book-cta">Xem thông tin</a>
+            @endif
+            @if ($movie->trailer_url)
+                @include('partials.trailer-button', ['movie' => $movie, 'class' => 'btn btn-outline-light btn-sm movie-trailer-icon', 'iconOnly' => true])
             @endif
         </div>
     </div>

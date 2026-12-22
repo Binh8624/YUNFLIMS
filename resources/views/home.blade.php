@@ -64,7 +64,7 @@
                                         @endif
                                     </div>
                                     <div class="hero-actions">
-                                        @if ($movie->status === 'coming_soon')
+                                        @if (! $movie->nextShowtimeAt())
                                             <a href="{{ route('movies.show', $movie) }}" class="btn btn-red">
                                                 <i class="bi bi-info-circle me-2" aria-hidden="true"></i>Xem chi tiết
                                             </a>
@@ -82,7 +82,7 @@
                                     </div>
                                 </div>
                                 <a href="{{ route('movies.show', $movie) }}" class="hero-poster" tabindex="-1" aria-hidden="true">
-                                    <img src="{{ $movie->poster }}" alt="" loading="lazy">
+                                    <img src="{{ $movie->poster }}" alt="" @unless ($loop->first) loading="lazy" @endunless>
                                 </a>
                             </div>
                         </div>
