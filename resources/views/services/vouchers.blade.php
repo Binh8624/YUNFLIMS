@@ -4,14 +4,6 @@
 
 @section('content')
 <div class="container py-5">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ route('home') }}" class="text-decoration-none text-secondary">Trang chủ</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('services.index') }}" class="text-decoration-none text-secondary">Dịch vụ</a></li>
-            <li class="breadcrumb-item active text-light" aria-current="page">Khuyến mãi</li>
-        </ol>
-    </nav>
-
     <span class="hero-kicker">ƯU ĐÃI YUNFLIMS</span>
     <h1 class="display-6 fw-bold mt-2">Khuyến mãi &amp; voucher</h1>
     @if ($promotions->isEmpty())
