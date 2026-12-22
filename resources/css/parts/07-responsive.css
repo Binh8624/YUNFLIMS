@@ -136,6 +136,7 @@
     .movie-title {
         min-height: 2.7em;
         font-size: .9rem;
+        -webkit-line-clamp: 3;
     }
 
     .movie-meta {

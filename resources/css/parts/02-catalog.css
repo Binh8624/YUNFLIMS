@@ -196,6 +196,8 @@
 
 .movie-card {
     position: relative;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     background: linear-gradient(180deg, #1d1d25, #17171c);
     border: 1px solid rgb(255 255 255 / 7%);
@@ -268,7 +270,11 @@
     backdrop-filter: blur(8px);
 }
 
+/* Phần chữ giãn hết chiều cao thẻ để hàng nút luôn nằm sát đáy, thẳng hàng giữa các thẻ */
 .movie-info {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     padding: 1rem;
 }
 
@@ -277,7 +283,11 @@
 }
 
 .movie-title {
+    display: -webkit-box;
     min-height: 2.8em;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     margin-bottom: .5rem;
     font-size: 1rem;
     font-weight: 750;
@@ -290,9 +300,26 @@
 
 .movie-meta {
     min-height: 2.8em;
+    margin-bottom: 1rem;
     color: var(--ys-muted);
     font-size: .8rem;
     line-height: 1.7;
+}
+
+.movie-meta-row {
+    display: flex;
+    gap: .35rem;
+}
+
+.movie-meta-row > span {
+    min-width: 0;
+}
+
+.movie-meta-formats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-top: .25rem;
 }
 
 .movie-rating {
@@ -301,12 +328,17 @@
 
 .movie-card-actions {
     display: flex;
+    margin-top: auto;
     flex-wrap: wrap;
     gap: .5rem;
 }
 
 .movie-card-actions .btn {
+    display: inline-flex;
     flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.1rem;
 }
 
 .movie-card .btn {
