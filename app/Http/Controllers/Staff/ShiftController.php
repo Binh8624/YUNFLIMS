@@ -47,7 +47,19 @@ class ShiftController extends Controller
                 ->values()
             : collect();
 
-        return view('staff.shifts.index', compact('cinemas', 'current', 'live', 'history', 'colleagues'));
+        // Ca mở quá lâu (thu ngân quên đóng ca, bỏ về): quản lý thấy ngay để đóng hộ.
+        $staleShifts = $user->hasPermission('manage_reports')
+            ? StaffShift::query()
+                ->with(['user', 'cinema'])
+                ->whereNull('closed_at')
+                ->when($current, fn ($query) => $query->whereKeyNot($current->id))
+                ->whereIn('cinema_id', $user->assignedCinemaIds())
+                ->where('opened_at', '<', now()->subHours(StaffShift::STALE_AFTER_HOURS))
+                ->orderBy('opened_at')
+                ->get()
+            : collect();
+
+        return view('staff.shifts.index', compact('cinemas', 'current', 'live', 'history', 'colleagues', 'staleShifts'));
     }
 
     public function store(Request $request)
@@ -84,7 +96,18 @@ class ShiftController extends Controller
     public function close(StaffShift $shift, Request $request, ShiftSummary $summary)
     {
         $user = $request->user();
-        abort_unless($shift->user_id === $user->id, 403, 'Chỉ người mở ca mới được đóng ca.');
+        $closingForSomeoneElse = $shift->user_id !== $user->id;
+        // Thu ngân bỏ về mà quên đóng ca: quản lý rạp (hoặc admin) đóng hộ, bắt buộc ghi lý do.
+        abort_unless(
+            ! $closingForSomeoneElse || $this->canSuperviseShift($user, $shift),
+            403,
+            'Chỉ người mở ca hoặc quản lý của rạp mới được đóng ca.'
+        );
+        if ($closingForSomeoneElse && trim((string) $request->input('note')) === '') {
+            throw ValidationException::withMessages([
+                'note' => 'Đóng ca hộ người khác thì phải ghi lý do (ví dụ: thu ngân đã về, quản lý đếm két lúc 02:30).',
+            ]);
+        }
         $data = $request->validate([
             'counted_cash' => ['required', 'integer', 'min:0', 'max:1000000000'],
             'handed_to' => ['nullable', 'integer', Rule::exists('cinema_user', 'user_id')->where('cinema_id', $shift->cinema_id)],
@@ -98,8 +121,12 @@ class ShiftController extends Controller
         if (isset($data['handed_to']) && ! User::query()->find($data['handed_to'])?->hasPermission('sell_tickets')) {
             throw ValidationException::withMessages(['handed_to' => 'Chỉ bàn giao tiền cho nhân viên bán vé hoặc quản lý rạp.']);
         }
-        if (isset($data['handed_to']) && (int) $data['handed_to'] === $user->id) {
+        if (isset($data['handed_to']) && (int) $data['handed_to'] === (int) $shift->user_id) {
             throw ValidationException::withMessages(['handed_to' => 'Không thể bàn giao cho chính mình.']);
+        }
+
+        if ($closingForSomeoneElse) {
+            $data['note'] = 'Đóng hộ bởi '.$user->name.': '.trim((string) $data['note']);
         }
 
         DB::transaction(function () use ($shift, $data, $summary) {
@@ -140,13 +167,28 @@ class ShiftController extends Controller
     public function show(StaffShift $shift, Request $request, ShiftSummary $summary)
     {
         $user = $request->user();
-        $allowed = $shift->user_id === $user->id
-            || ($user->hasPermission('manage_reports') && $user->canAccessCinema((int) $shift->cinema_id));
+        $allowed = $shift->user_id === $user->id || $this->canSuperviseShift($user, $shift);
         abort_unless($allowed, 403);
         $shift->load(['user', 'cinema', 'receiver']);
         $live = $shift->isOpen() ? $summary->forShift($shift) : null;
+        $canForceClose = $shift->isOpen() && $shift->user_id !== $user->id && $this->canSuperviseShift($user, $shift);
+        $colleagues = $canForceClose
+            ? User::query()
+                ->whereKeyNot($shift->user_id)
+                ->where('is_active', true)
+                ->whereHas('cinemas', fn ($cinema) => $cinema->whereKey($shift->cinema_id))
+                ->orderBy('name')
+                ->get(['id', 'name', 'role'])
+                ->filter(fn (User $colleague) => $colleague->hasPermission('sell_tickets'))
+                ->values()
+            : collect();
 
-        return view('staff.shifts.show', compact('shift', 'live'));
+        return view('staff.shifts.show', compact('shift', 'live', 'canForceClose', 'colleagues'));
+    }
+
+    private function canSuperviseShift(User $user, StaffShift $shift): bool
+    {
+        return $user->hasPermission('manage_reports') && $user->canAccessCinema((int) $shift->cinema_id);
     }
 
     private function openShiftOf(User $user): ?StaffShift

@@ -8,6 +8,17 @@
     <span class="hero-kicker">CA LÀM VIỆC</span>
     <h1 class="h2 mt-2 mb-4">Mở ca, đóng ca và bàn giao tiền</h1>
 
+    @if ($staleShifts->isNotEmpty())
+        <div class="alert alert-warning">
+            <strong>Có {{ $staleShifts->count() }} ca mở quá {{ \App\Models\StaffShift::STALE_AFTER_HOURS }} giờ chưa đóng.</strong>
+            Có thể thu ngân đã về mà quên đóng ca. Hãy đếm két và đóng ca hộ:
+            <ul class="mb-0 mt-1">
+                @foreach ($staleShifts as $stale)
+                    <li><a href="{{ route('staff.shifts.show', $stale) }}">{{ $stale->user->name }} · {{ $stale->cinema->name }} · mở từ {{ $stale->opened_at->format('H:i d/m') }}</a></li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 
     @if ($current)

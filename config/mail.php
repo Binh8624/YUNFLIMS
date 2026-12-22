@@ -20,6 +20,10 @@ return [
     // false: email xếp vào hàng đợi, cần chương trình chạy nền (queue:work).
     'send_now' => (bool) env('MAIL_SEND_NOW', true),
 
+    // Gửi lỗi một lần thì tạm ngừng gửi ngay trong ngần này phút (email vẫn được giữ lại để gửi sau),
+    // để một hộp thư hỏng không làm mọi trang chậm theo.
+    'pause_minutes_after_failure' => (int) env('MAIL_PAUSE_MINUTES', 5),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations
@@ -49,7 +53,8 @@ return [
             'port' => env('MAIL_PORT', 2525),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            // Hộp thư không trả lời thì bỏ cuộc sau vài giây (mặc định PHP chờ 60 giây, làm trang treo).
+            'timeout' => (int) env('MAIL_TIMEOUT', 8),
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 

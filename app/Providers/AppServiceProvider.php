@@ -128,7 +128,9 @@ class AppServiceProvider extends ServiceProvider
 
             return [
                 Limit::perMinute(5)->by('login-email:'.$email.'|'.$request->ip()),
-                Limit::perMinute(30)->by('login-ip:'.$request->ip()),
+                // Cả rạp dùng chung một wifi (một địa chỉ IP) lúc đông khách: giới hạn theo IP phải đủ rộng.
+                // Chặn dò mật khẩu từng tài khoản đã có giới hạn 5 lần/phút theo email ở trên.
+                Limit::perMinute((int) config('auth.login_attempts_per_ip_per_minute', 120))->by('login-ip:'.$request->ip()),
             ];
         });
 

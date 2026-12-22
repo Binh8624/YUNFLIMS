@@ -96,6 +96,7 @@
                         <div class="staff-upcoming-row">
                             <div class="staff-upcoming-time{{ $started ? ' is-started' : '' }}">
                                 <strong>{{ $showtime->starts_at->format('H:i') }}</strong>
+                                @unless ($showtime->starts_at->isToday())<small>từ ngày {{ $showtime->starts_at->format('d/m') }}</small>@endunless
                                 <span>{{ $started ? 'Đang chiếu' : ($minutes < 60 ? 'còn '.$minutes.' phút' : 'còn '.intdiv($minutes, 60).' giờ') }}</span>
                             </div>
                             <div class="staff-upcoming-info">

@@ -32,7 +32,7 @@
                                 <option value="">Chọn suất chiếu</option>
                                 @foreach ($showtimes as $showtime)
                                     <option value="{{ $showtime->id }}" @selected($showtime->id === $defaultShowtimeId)>
-                                        {{ $showtime->starts_at->format('H:i') }} · {{ $showtime->movie->title }} · {{ $showtime->room->name }}{{ $showtime->status === 'cancelled' ? ' · Đã hủy' : '' }}
+                                        {{ $showtime->starts_at->format('H:i') }} {{ $showtime->starts_at->isToday() ? 'hôm nay' : 'ngày '.$showtime->starts_at->format('d/m') }} · {{ $showtime->movie->title }} · {{ $showtime->room->name }}{{ $showtime->status === 'cancelled' ? ' · Đã hủy' : '' }}
                                     </option>
                                 @endforeach
                             </select>

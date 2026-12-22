@@ -14,7 +14,7 @@ class RetryUnsentEmails extends Command
 
     public function handle(ConfirmationMailer $mailer): int
     {
-        $count = $mailer->retryUnsent(50);
+        $count = $mailer->retryUnsent(50, true);
         $this->info($count === 0 ? 'Không có email nào cần gửi lại.' : "Đã thử gửi lại {$count} email.");
 
         return self::SUCCESS;

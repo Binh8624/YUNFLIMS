@@ -11,7 +11,22 @@ class SingleSeatRule
         return $this->orphanedSeatIds($seats, $occupiedSeatIds, $selectedSeatIds) !== [];
     }
 
+    /**
+     * Ghế lẻ MỚI do chính lần chọn này tạo ra. Ghế lẻ đã có sẵn trước đó (do khách khác chọn,
+     * do bán tại quầy...) không được tính, nếu không chỉ một ghế lẻ ở góc phòng cũng chặn mọi đơn khác.
+     */
     public function orphanedSeatIds(iterable $seats, iterable $occupiedSeatIds, iterable $selectedSeatIds): array
+    {
+        $seats = collect($seats);
+        $occupiedSeatIds = is_array($occupiedSeatIds) ? $occupiedSeatIds : iterator_to_array($occupiedSeatIds);
+        $before = $this->allOrphanedSeatIds($seats, $occupiedSeatIds, []);
+        $after = $this->allOrphanedSeatIds($seats, $occupiedSeatIds, $selectedSeatIds);
+
+        return array_values(array_diff($after, $before));
+    }
+
+    /** Mọi ghế lẻ trong phòng (kể cả ghế lẻ có sẵn từ trước). */
+    public function allOrphanedSeatIds(iterable $seats, iterable $occupiedSeatIds, iterable $selectedSeatIds): array
     {
         $occupied = array_fill_keys(array_map('intval', is_array($occupiedSeatIds) ? $occupiedSeatIds : iterator_to_array($occupiedSeatIds)), true);
         $selected = array_fill_keys(array_map('intval', is_array($selectedSeatIds) ? $selectedSeatIds : iterator_to_array($selectedSeatIds)), true);

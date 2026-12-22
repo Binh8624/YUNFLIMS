@@ -141,14 +141,20 @@
 
                         <td>
                             @if ($showtime->ends_at->isPast())
-                                <span class="text-secondary small">—</span>
+                                @if ($showtime->canBeCancelledForIncident())
+                                    <a href="{{ route('admin.rooms.cancel-showtimes', ['room' => $showtime->room_id, 'showtime' => $showtime->id]) }}" class="btn btn-sm btn-outline-warning" title="Suất gặp sự cố: hoàn tiền cho khách">Báo sự cố, hoàn tiền</a>
+                                @else
+                                    <span class="text-secondary small">—</span>
+                                @endif
                             @else
                             <div class="d-flex flex-wrap gap-2">
                                 @if ($showtime->starts_at->isFuture())
                                 <a href="{{ route('admin.showtimes.edit', $showtime) }}" class="btn btn-sm btn-primary">Sửa</a>
                                 @endif
 
-                                @if ($showtime->status === 'scheduled')
+                                @if ($showtime->status === 'scheduled' && ! $showtime->starts_at->isFuture())
+                                    <a href="{{ route('admin.rooms.cancel-showtimes', ['room' => $showtime->room_id, 'showtime' => $showtime->id]) }}" class="btn btn-sm btn-danger" title="Suất đang chiếu gặp sự cố">Hủy vì sự cố</a>
+                                @elseif ($showtime->status === 'scheduled')
                                     <form method="POST" action="{{ route('admin.showtimes.destroy', $showtime) }}" onsubmit="return confirm('Bạn có chắc muốn hủy suất chiếu này?')">
                                         @csrf
                                         @method('DELETE')

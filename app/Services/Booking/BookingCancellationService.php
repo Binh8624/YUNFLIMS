@@ -35,7 +35,7 @@ class BookingCancellationService
      *
      * @throws ValidationException với khóa "booking"
      */
-    public function cancel(Booking $booking, User $actor, ?string $reason = null, bool $allowRefund = true): string
+    public function cancel(Booking $booking, User $actor, ?string $reason = null, bool $allowRefund = true, bool $incident = false): string
     {
         $needsRefund = DB::transaction(function () use ($booking, $actor, $reason, $allowRefund) {
             Showtime::whereKey($booking->showtime_id)->lockForUpdate()->first();
@@ -81,7 +81,7 @@ class BookingCancellationService
             return self::OUTCOME_RELEASED;
         }
 
-        $refund = $this->refunds->request($booking, $actor, $reason);
+        $refund = $this->refunds->request($booking, $actor, $reason, $incident);
         if ($refund->isWaitingManualPayout()) {
             return self::OUTCOME_REFUND_PENDING;
         }

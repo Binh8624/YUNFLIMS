@@ -246,6 +246,10 @@ class DiscountProofAndTicketIssueTest extends TestCase
         Mail::clearResolvedInstance('mail.manager');
         Mail::fake();
         EmailLog::whereKey($resend->id)->update(['created_at' => now()->subMinutes(5), 'updated_at' => now()->subMinutes(5)]);
+        // Vừa gửi lỗi thì tạm ngừng gửi (không bắt các trang khác chờ hộp thư hỏng)...
+        $this->assertSame(0, app(ConfirmationMailer::class)->retryUnsent());
+        // ...hết thời gian tạm ngừng thì gửi lại được.
+        \Illuminate\Support\Facades\Cache::forget(ConfirmationMailer::PAUSE_CACHE_KEY);
         $this->assertSame(1, app(ConfirmationMailer::class)->retryUnsent());
         $this->assertSame(EmailLog::STATUS_SENT, $resend->fresh()->status);
         $this->assertSame(0, \Illuminate\Support\Facades\DB::table('jobs')->count());

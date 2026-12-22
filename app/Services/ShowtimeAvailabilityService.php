@@ -10,10 +10,6 @@ use Illuminate\Support\Collection;
 
 class ShowtimeAvailabilityService
 {
-    private const FIRST_START_TIME = '08:00';
-
-    private const LAST_START_TIME = '23:00';
-
     private const SLOT_INTERVAL_MINUTES = 15;
 
     private const CLEANUP_MINUTES = 15;
@@ -25,8 +21,10 @@ class ShowtimeAvailabilityService
         ?int $ignoreShowtimeId = null
     ): Collection {
         $timezone = config('app.timezone', 'Asia/Ho_Chi_Minh');
-        $firstStart = Carbon::parse($date.' '.self::FIRST_START_TIME, $timezone);
-        $lastStart = Carbon::parse($date.' '.self::LAST_START_TIME, $timezone);
+        // Giờ bắt đầu sớm nhất / muộn nhất trong ngày (đổi trong config/cinema.php hoặc .env).
+        // Suất công chiếu nửa đêm: đặt SHOWTIME_FIRST_START=00:00 rồi chọn ngày hôm sau.
+        $firstStart = Carbon::parse($date.' '.self::time(config('cinema.first_showtime_start'), '08:00'), $timezone);
+        $lastStart = Carbon::parse($date.' '.self::time(config('cinema.last_showtime_start'), '23:45'), $timezone);
         $duration = (int) $movie->duration;
 
         $existingShowtimes = Showtime::query()
@@ -73,5 +71,10 @@ class ShowtimeAvailabilityService
         }
 
         return $slots;
+    }
+
+    private static function time(mixed $value, string $fallback): string
+    {
+        return is_string($value) && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value) ? $value : $fallback;
     }
 }

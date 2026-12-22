@@ -127,9 +127,14 @@ class ConfirmationMailer
         }
 
         $send = static function () use ($logId) {
+            // Hộp thư vừa lỗi: không thử nữa, email vẫn ở trạng thái chờ và được gửi lại sau.
+            if (self::mailIsPaused()) {
+                return;
+            }
             try {
                 SendConfirmationEmail::dispatchSync($logId);
             } catch (Throwable $exception) {
+                self::pauseMail();
                 report($exception);
             }
         };
@@ -141,9 +146,9 @@ class ConfirmationMailer
      * Thử gửi lại các email còn đang chờ (lần trước gửi lỗi, hoặc máy tắt giữa chừng).
      * Chỉ dùng khi gửi ngay (MAIL_SEND_NOW=true); có chương trình chạy nền thì hàng đợi tự thử lại.
      */
-    public function retryUnsent(int $limit = 10): int
+    public function retryUnsent(int $limit = 3, bool $evenIfPaused = false): int
     {
-        if (! config('mail.send_now', true)) {
+        if (! config('mail.send_now', true) || (! $evenIfPaused && self::mailIsPaused())) {
             return 0;
         }
 
@@ -156,15 +161,44 @@ class ConfirmationMailer
             ->limit($limit)
             ->pluck('id');
 
+        $tried = 0;
         foreach ($ids as $id) {
+            $tried++;
             try {
                 SendConfirmationEmail::dispatchSync($id);
             } catch (Throwable $exception) {
+                // Lỗi một cái là dừng cả lượt: các email còn lại để lượt sau, không bắt trang chờ thêm.
+                self::pauseMail();
                 report($exception);
+                break;
             }
         }
 
-        return $ids->count();
+        return $tried;
+    }
+
+    public const PAUSE_CACHE_KEY = 'mail:paused-after-failure';
+
+    public static function mailIsPaused(): bool
+    {
+        try {
+            return \Illuminate\Support\Facades\Cache::has(self::PAUSE_CACHE_KEY);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    public static function pauseMail(): void
+    {
+        $minutes = (int) config('mail.pause_minutes_after_failure', 5);
+        if ($minutes <= 0) {
+            return;
+        }
+        try {
+            \Illuminate\Support\Facades\Cache::put(self::PAUSE_CACHE_KEY, true, now()->addMinutes($minutes));
+        } catch (Throwable) {
+            // Không ghi được bộ nhớ đệm thì thôi, lần sau vẫn thử như cũ.
+        }
     }
 
     private function assertCanResend($history): void

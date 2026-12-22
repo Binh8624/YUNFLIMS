@@ -344,12 +344,14 @@ class ShowtimeController extends Controller
         // Suất đã bán vé: chuyển sang trang hủy suất (hoàn tiền + email khách) cho đúng suất này.
         if (
             $showtime->status === 'scheduled'
-            && $showtime->starts_at->isFuture()
+            && ($showtime->starts_at->isFuture() || $showtime->canBeCancelledForIncident())
             && $showtime->bookings()->where('status', 'confirmed')->exists()
         ) {
             return redirect()
                 ->route('admin.rooms.cancel-showtimes', ['room' => $showtime->room_id, 'showtime' => $showtime->id])
-                ->with('warning', 'Suất này đã có khách mua vé. Xem số tiền phải hoàn bên dưới, ghi lý do rồi xác nhận để hủy suất và báo cho khách.');
+                ->with('warning', $showtime->starts_at->isFuture()
+                    ? 'Suất này đã có khách mua vé. Xem số tiền phải hoàn bên dưới, ghi lý do rồi xác nhận để hủy suất và báo cho khách.'
+                    : 'Suất này đã bắt đầu chiếu. Chỉ hủy khi suất gặp sự cố (hỏng máy chiếu, mất điện...): mọi khách, kể cả người đã vào phòng, được hoàn tiền.');
         }
 
         $action = DB::transaction(function () use ($showtime) {

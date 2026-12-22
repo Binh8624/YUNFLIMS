@@ -134,9 +134,9 @@ class ReportController extends Controller
                 'from' => '"Từ ngày" phải trước hoặc bằng "Đến ngày".',
             ]);
         }
-        if ($from->diffInDays($to) > 366) {
+        if ($from->copy()->addYear()->lt($to->copy()->startOfDay())) {
             throw ValidationException::withMessages([
-                'to' => 'Khoảng thời gian báo cáo không được vượt quá 367 ngày.',
+                'to' => 'Khoảng thời gian báo cáo tối đa 1 năm. Hãy chọn "Đến ngày" sớm hơn.',
             ]);
         }
 

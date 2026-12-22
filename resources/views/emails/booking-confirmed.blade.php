@@ -21,9 +21,9 @@
                         <td style="padding:28px;">
                             <p style="margin:0 0 12px;font-size:16px;">Xin chào {{ $booking->user->name }},</p>
                             @if ($isReminder ?? false)
-                                <p style="margin:0 0 22px;color:#4b5563;line-height:1.6;">Suất chiếu của bạn bắt đầu lúc <strong>{{ $booking->showtime->starts_at->format('H:i \n\g\à\y d/m/Y') }}</strong>. Vui lòng đến rạp sớm 15 phút và xuất trình mã QR bên dưới tại cửa soát vé.</p>
+                                <p style="margin:0 0 22px;color:#4b5563;line-height:1.6;">Suất chiếu của bạn bắt đầu lúc <strong>{{ $booking->showtime->starts_at->format('H:i \n\g\à\y d/m/Y') }}</strong>. Vui lòng đến rạp sớm 15 phút, đưa mã QR bên dưới tại quầy vé để nhân viên in vé giấy, rồi dùng vé giấy để vào phòng chiếu.</p>
                             @else
-                                <p style="margin:0 0 22px;color:#4b5563;line-height:1.6;">Thanh toán của bạn đã được xác nhận. Vui lòng lưu email này và xuất trình mã QR khi đến rạp.</p>
+                                <p style="margin:0 0 22px;color:#4b5563;line-height:1.6;">Thanh toán của bạn đã được xác nhận. Vui lòng lưu email này. Khi đến rạp, đưa mã QR tại quầy vé để nhận vé giấy; cửa vào phòng chỉ soát vé giấy.</p>
                             @endif
 
                             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:14px;">

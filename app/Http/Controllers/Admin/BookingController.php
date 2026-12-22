@@ -80,11 +80,17 @@ class BookingController extends Controller
 
         $data = $request->validate([
             'reason' => [$booking->isPaid() ? 'required' : 'nullable', 'string', 'max:500'],
+            'incident' => ['nullable', 'boolean'],
         ], [
             'reason.required' => 'Vui lòng nhập lý do hủy để hoàn tiền cho đơn đã thanh toán.',
         ]);
 
-        $outcome = $cancellation->cancel($booking, $request->user(), $data['reason'] ?? 'Hủy bởi quản trị viên.');
+        $outcome = $cancellation->cancel(
+            $booking,
+            $request->user(),
+            $data['reason'] ?? 'Hủy bởi quản trị viên.',
+            incident: (bool) ($data['incident'] ?? false),
+        );
 
         return redirect()->route('admin.bookings.show', $booking)->with(
             'success',

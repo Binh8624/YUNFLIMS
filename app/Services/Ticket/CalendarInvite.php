@@ -31,7 +31,7 @@ class CalendarInvite
 
         return 'Mã đơn: '.$booking->booking_code."\n"
             .'Ghế: '.$seats."\n"
-            .'Xuất trình mã QR trong email hoặc trên trang đơn vé tại cửa soát vé.'."\n"
+            .'Đến quầy vé trước giờ chiếu, đưa mã QR trong email hoặc trên trang đơn vé để nhân viên in vé giấy. Cửa vào phòng chỉ soát vé giấy.'."\n"
             .route('bookings.show', $booking);
     }
 

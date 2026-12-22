@@ -60,15 +60,30 @@
             @if ($foodItems->isNotEmpty())
                 <x-ui.info label="Bắp nước" icon="bi-cup-straw">{{ $foodItems->map(fn ($item) => $item->quantity.' × '.$item->product_name)->join(', ') }}</x-ui.info>
             @endif
+            @php
+                // Tiền của khách đang được trả lại / đã trả lại (hủy vé, hoặc tiền chuyển khoản đến sau khi đơn đã hủy).
+                $moneyBack = $booking->refunds()
+                    ->whereIn('status', [\App\Models\PaymentRefund::STATUS_REQUESTED, \App\Models\PaymentRefund::STATUS_PROCESSING, \App\Models\PaymentRefund::STATUS_SUCCEEDED])
+                    ->latest('id')->first();
+                [$payStateText, $payStateClass] = match (true) {
+                    $booking->payment_status === 'paid' => ['Đã thanh toán', 'text-success'],
+                    $moneyBack && $moneyBack->status === \App\Models\PaymentRefund::STATUS_SUCCEEDED => ['Đã trả lại tiền cho bạn', 'text-info'],
+                    $moneyBack !== null => [$booking->paid_at ? 'Đã hủy, rạp đang trả lại tiền' : 'Tiền đến sau khi đơn đã hủy, rạp đang trả lại', 'text-warning'],
+                    $booking->status === 'cancelled' => ['Đã hủy, chưa thanh toán', 'text-secondary'],
+                    default => ['Chưa thanh toán', 'text-warning'],
+                };
+            @endphp
             <x-ui.info label="Phương thức thanh toán" icon="bi-wallet2">
                 @if ($booking->payment_method)
                     {{ \App\Support\Labels::paymentMethod($booking->payment_method) }}
+                @elseif ($moneyBack?->payment?->gateway)
+                    {{ \App\Support\Labels::paymentMethod($moneyBack->payment->gateway) }}
                 @else
                     Chưa thanh toán
                 @endif
             </x-ui.info>
             <x-ui.info label="Trạng thái thanh toán" icon="bi-receipt">
-                <span class="{{ $booking->payment_status === 'paid' ? 'text-success' : 'text-warning' }}">{{ $booking->payment_status === 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán' }}</span>
+                <span class="{{ $payStateClass }}">{{ $payStateText }}</span>
             </x-ui.info>
         </div>
 

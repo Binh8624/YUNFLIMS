@@ -32,9 +32,12 @@ class RefundService
      * - Trả tiền mặt tại quầy hoặc chuyển khoản ngân hàng: hủy vé ngay và ghi khoản "cần trả lại khách"
      *   (trạng thái requested) để quầy trả tay rồi bấm "Đã trả cho khách".
      */
-    public function request(Booking $booking, User $requester, ?string $reason = null): PaymentRefund
+    /**
+     * @param  bool  $incident  Suất chiếu gặp sự cố (do quầy/quản trị xác nhận): hoàn cả vé đã soát và đồ ăn đã nhận.
+     */
+    public function request(Booking $booking, User $requester, ?string $reason = null, bool $incident = false): PaymentRefund
     {
-        return DB::transaction(function () use ($booking, $requester, $reason) {
+        return DB::transaction(function () use ($booking, $requester, $reason, $incident) {
             $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
             $lockedBooking->load('showtime');
 
@@ -47,6 +50,11 @@ class RefundService
             // Khách tự hủy: theo hạn PAYMENT_REFUND_CUTOFF_HOURS. Quầy/quản trị xử lý ngoại lệ
             // (ví dụ suất chiếu gặp sự cố) nên không bị giới hạn thời gian, chỉ cần vé chưa soát.
             $selfService = (int) $lockedBooking->user_id === (int) $requester->id;
+            if ($incident && ($selfService || ! $lockedBooking->showtime?->isWithinIncidentWindow())) {
+                throw ValidationException::withMessages([
+                    'booking' => 'Chỉ hoàn tiền sự cố cho suất đang chiếu hoặc vừa chiếu xong, do quầy hoặc quản lý thực hiện.',
+                ]);
+            }
             if ($selfService && now()->greaterThanOrEqualTo($lockedBooking->customerRefundDeadline())) {
                 $cutoffHours = (float) config('payment.refund_cutoff_hours', 2);
                 throw ValidationException::withMessages([
@@ -57,16 +65,16 @@ class RefundService
             $hasUsedTicket = $lockedBooking->ticket_used_at !== null
                 || (int) $lockedBooking->checkin_count > 0
                 || $lockedBooking->bookingSeats()->where('ticket_status', 'used')->exists();
-            if ($hasUsedTicket) {
+            if ($hasUsedTicket && ! $incident) {
                 throw ValidationException::withMessages([
-                    'booking' => 'Vé đã check-in, không thể hủy hoặc hoàn tiền.',
+                    'booking' => 'Khách đã soát vé vào phòng nên không hủy được theo cách thông thường. Nếu suất chiếu gặp sự cố, hãy dùng "Hủy suất vì sự cố" để hoàn tiền.',
                 ]);
             }
 
             $concessionCollected = ConcessionOrder::where('booking_id', $lockedBooking->id)
                 ->where('fulfillment_status', 'completed')
                 ->exists();
-            if ($concessionCollected) {
+            if ($concessionCollected && ! $incident) {
                 throw ValidationException::withMessages([
                     'booking' => 'Đơn bắp nước đi kèm đã được nhận, không thể hoàn tiền tự động.',
                 ]);

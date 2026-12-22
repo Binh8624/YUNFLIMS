@@ -218,10 +218,11 @@ class UserController extends Controller
     /** Không đổi vai trò, khóa hay bỏ phân công khi nhân viên còn ca đang mở: tiền trong ca sẽ không ai chốt được. */
     private function assertNoOpenShift(User $user, string $key, string $action): void
     {
-        $open = StaffShift::query()->where('user_id', $user->id)->whereNull('closed_at')->exists();
+        $open = StaffShift::query()->where('user_id', $user->id)->whereNull('closed_at')->latest('opened_at')->first();
         if ($open) {
             throw ValidationException::withMessages([
-                $key => 'Nhân viên đang mở ca. Nhân viên cần đóng ca (đếm và giao lại tiền) trước khi '.$action.'.',
+                $key => 'Nhân viên đang mở ca (từ '.$open->opened_at->format('H:i d/m').'). Hãy đóng ca trước khi '.$action
+                    .': nhân viên tự đóng, hoặc quản lý rạp đếm két rồi bấm "Đóng ca hộ" tại '.route('staff.shifts.show', $open).'.',
             ]);
         }
     }

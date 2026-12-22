@@ -35,9 +35,19 @@ class RoomShowtimeCancellation
     ) {}
 
     /** Các suất sẽ bị hủy: suất đang mở bán, chưa bắt đầu, trong khoảng ngày. */
-    public function query(Room $room, Carbon $from, ?Carbon $to, ?int $showtimeId = null): Builder
+    public function query(Room $room, Carbon $from, ?Carbon $to, ?int $showtimeId = null, bool $incident = false): Builder
     {
         $timezone = config('app.timezone');
+
+        // Sự cố giữa suất (hỏng máy chiếu lúc đang chiếu): chỉ đúng suất đó, đã bắt đầu, chưa quá hạn hoàn.
+        if ($incident) {
+            return Showtime::query()
+                ->where('room_id', $room->id)
+                ->where('status', 'scheduled')
+                ->where('starts_at', '<=', now())
+                ->where('ends_at', '>=', now()->subDays(Showtime::INCIDENT_REFUND_DAYS))
+                ->whereKey((int) $showtimeId);
+        }
 
         return Showtime::query()
             ->where('room_id', $room->id)
@@ -55,9 +65,9 @@ class RoomShowtimeCancellation
      *
      * @return array{showtimes: Collection, showtime_count: int, empty_showtime_count: int, paid_booking_count: int, ticket_count: int, refund_total: float, pending_booking_count: int}
      */
-    public function preview(Room $room, Carbon $from, ?Carbon $to, ?int $showtimeId = null): array
+    public function preview(Room $room, Carbon $from, ?Carbon $to, ?int $showtimeId = null, bool $incident = false): array
     {
-        $showtimes = $this->query($room, $from, $to, $showtimeId)
+        $showtimes = $this->query($room, $from, $to, $showtimeId, $incident)
             ->with([
                 'movie:id,title',
                 'bookings' => fn ($query) => $query->whereIn('status', ['pending', 'confirmed'])
@@ -94,10 +104,10 @@ class RoomShowtimeCancellation
      *
      * @return array{showtime_count: int, released_count: int, refunded_count: int, refunded_total: float, emails_queued: int, failures: array<int, array{booking_code: string, showtime: string, message: string}>}
      */
-    public function cancel(Room $room, Carbon $from, ?Carbon $to, User $actor, string $reason, ?int $showtimeId = null): array
+    public function cancel(Room $room, Carbon $from, ?Carbon $to, User $actor, string $reason, ?int $showtimeId = null, bool $incident = false): array
     {
-        $reasonText = 'Suất chiếu bị hủy: '.$reason;
-        $showtimeIds = $this->query($room, $from, $to, $showtimeId)->pluck('id');
+        $reasonText = ($incident ? 'Suất chiếu gặp sự cố, rạp hoàn tiền: ' : 'Suất chiếu bị hủy: ').$reason;
+        $showtimeIds = $this->query($room, $from, $to, $showtimeId, $incident)->pluck('id');
 
         $result = [
             'showtime_count' => 0,
@@ -112,9 +122,12 @@ class RoomShowtimeCancellation
 
         // Bước 1: ngừng bán từng suất ngay (khóa suất, hủy đơn chờ thanh toán).
         foreach ($showtimeIds as $showtimeId) {
-            DB::transaction(function () use ($showtimeId, $actor, $reasonText, &$result, &$paidBookingIds) {
+            DB::transaction(function () use ($showtimeId, $actor, $reasonText, $incident, &$result, &$paidBookingIds) {
                 $showtime = Showtime::whereKey($showtimeId)->lockForUpdate()->first();
-                if (! $showtime || $showtime->status !== 'scheduled' || ! $showtime->starts_at->isFuture()) {
+                $allowed = $incident
+                    ? $showtime?->canBeCancelledForIncident()
+                    : ($showtime && $showtime->status === 'scheduled' && $showtime->starts_at->isFuture());
+                if (! $allowed) {
                     return;
                 }
 
@@ -148,7 +161,7 @@ class RoomShowtimeCancellation
         foreach (Booking::with(['showtime.movie', 'concessionOrders'])->whereKey($paidBookingIds)->get() as $booking) {
             $amount = $booking->grandTotal();
             try {
-                $refund = $this->refunds->request($booking, $actor, $reasonText);
+                $refund = $this->refunds->request($booking, $actor, $reasonText, $incident);
                 if ($refund->isWaitingManualPayout()) {
                     $result['manual_count']++;
                 } elseif ($refund->status !== PaymentRefund::STATUS_SUCCEEDED) {
@@ -183,7 +196,7 @@ class RoomShowtimeCancellation
 
         AdminActivityLog::create([
             'actor_id' => $actor->id,
-            'action' => 'room.showtimes_cancelled',
+            'action' => $incident ? 'showtime.cancelled_for_incident' : 'room.showtimes_cancelled',
             'subject_type' => 'Room',
             'subject_id' => (string) $room->id,
             'http_method' => 'POST',

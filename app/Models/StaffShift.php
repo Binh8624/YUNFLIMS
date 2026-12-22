@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StaffShift extends Model
 {
+    /** Ca mở quá ngần này giờ được báo cho quản lý (thu ngân có thể đã quên đóng ca). */
+    public const STALE_AFTER_HOURS = 12;
+
     protected $fillable = [
         'user_id',
         'cinema_id',

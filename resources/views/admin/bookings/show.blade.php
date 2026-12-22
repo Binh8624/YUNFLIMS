@@ -67,6 +67,12 @@
                     <label for="cancel-reason" class="form-label small text-secondary mb-0">Lý do hủy và hoàn tiền</label>
                     <textarea id="cancel-reason" name="reason" rows="2" maxlength="500" class="form-control" required>{{ old('reason') }}</textarea>
                     @error('reason')<div class="text-danger small">{{ $message }}</div>@enderror
+                    @if ($booking->showtime?->canBeCancelledForIncident())
+                        <div class="form-check small">
+                            <input class="form-check-input" type="checkbox" name="incident" value="1" id="cancel-incident" @checked(old('incident'))>
+                            <label class="form-check-label" for="cancel-incident">Suất chiếu gặp sự cố: hoàn tiền dù khách đã soát vé vào phòng hoặc đã nhận đồ ăn</label>
+                        </div>
+                    @endif
                     @error('booking')<div class="text-danger small">{{ $message }}</div>@enderror
                     <button class="btn btn-outline-danger">Hủy vé và hoàn tiền</button>
                 </form>

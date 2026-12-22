@@ -110,6 +110,9 @@ return [
     |
     */
 
+    // Số lần đăng nhập tối đa mỗi phút từ một địa chỉ IP (wifi chung của rạp, quán cà phê...).
+    'login_attempts_per_ip_per_minute' => (int) env('LOGIN_ATTEMPTS_PER_IP_PER_MINUTE', 120),
+
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
     /*
