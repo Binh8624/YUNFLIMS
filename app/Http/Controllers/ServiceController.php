@@ -38,6 +38,13 @@ class ServiceController extends Controller
         return view('services.vouchers', compact('promotions', 'tiers'));
     }
 
+    public function contact()
+    {
+        return view('pages.contact', [
+            'cinemas' => Cinema::where('is_active', true)->orderBy('name')->get(),
+        ]);
+    }
+
     public function giftCards()
     {
         return view('services.gift-cards');

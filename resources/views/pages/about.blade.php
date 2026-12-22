@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Giới thiệu - YUNFLIMS')
@@ -6,60 +5,46 @@
 @section('content')
 <div class="container py-5">
     <div class="mx-auto ys-page-xwide">
-        <div class="text-center py-5">
-            <span class="badge bg-primary mb-3">CHÀO MỪNG ĐẾN VỚI YUNFLIMS</span>
-            <h1 class="display-4 fw-bold text-white">Thế giới điện ảnh<br><span class="ys-text-violet">trong tầm tay bạn</span></h1>
-            <p class="text-secondary mx-auto mt-3 ys-page-medium">
-                YUNFLIMS mang đến trải nghiệm tra cứu phim, lựa chọn lịch chiếu
-                và đặt vé trực tuyến thuận tiện trên cùng một nền tảng.
-            </p>
+        <div class="text-center mb-5">
+            <span class="hero-kicker">VỀ YUNFLIMS</span>
+            <h1 class="fw-bold mt-2">Rạp chiếu phim YUNFLIMS</h1>
+            <p class="text-secondary mx-auto mb-0 ys-page-medium">Chọn phim, chọn đúng ghế mình thích, thanh toán rồi đến rạp nhận vé.</p>
         </div>
-
-        <div class="row g-4 mb-5">
+        <div class="row g-3 mb-5">
             <div class="col-md-4">
-                <div class="card h-100 border-0 text-center ys-info-card">
-                    <div class="card-body p-4">
-                        <div class="fs-1 mb-3">🎬</div>
-                        <h5 class="fw-bold">Khám phá phim</h5>
-                        <p class="text-secondary mb-0">Cập nhật thông tin phim, thể loại, nội dung và phân loại độ tuổi để lựa chọn tác phẩm phù hợp.</p>
-                    </div>
+                <div class="feature-box h-100">
+                    <i class="bi bi-film feature-icon" aria-hidden="true"></i>
+                    <h2 class="h5 mt-3">Xem phim gì</h2>
+                    <p class="text-secondary mb-0">Mỗi phim có nội dung, đoạn giới thiệu, độ tuổi được xem và đánh giá của khán giả đã xem tại rạp.</p>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 border-0 text-center ys-info-card">
-                    <div class="card-body p-4">
-                        <div class="fs-1 mb-3">🎟️</div>
-                        <h5 class="fw-bold">Đặt vé tiện lợi</h5>
-                        <p class="text-secondary mb-0">Chọn rạp, suất chiếu, phòng chiếu và vị trí ghế trực tiếp trên website.</p>
-                    </div>
+                <div class="feature-box h-100">
+                    <i class="bi bi-grid-3x3-gap feature-icon" aria-hidden="true"></i>
+                    <h2 class="h5 mt-3">Ngồi ở đâu</h2>
+                    <p class="text-secondary mb-0">Sơ đồ ghế cho biết ghế nào còn trống. Ghế bạn chọn được giữ riêng trong lúc thanh toán.</p>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 border-0 text-center ys-info-card">
-                    <div class="card-body p-4">
-                        <div class="fs-1 mb-3">🍿</div>
-                        <h5 class="fw-bold">Dịch vụ đi kèm</h5>
-                        <p class="text-secondary mb-0">Lựa chọn bắp nước cùng vé xem phim để chuẩn bị cho buổi thưởng thức điện ảnh.</p>
-                    </div>
+                <div class="feature-box h-100">
+                    <i class="bi bi-cup-straw feature-icon" aria-hidden="true"></i>
+                    <h2 class="h5 mt-3">Ăn uống gì</h2>
+                    <p class="text-secondary mb-0">Đặt bắp nước cùng vé, đến quầy nhận một lần, không phải xếp hàng hai nơi.</p>
                 </div>
             </div>
         </div>
-
-        <div class="card border-0 mb-4 ys-info-card">
-            <div class="card-body p-4 p-md-5">
-                <h3 class="fw-bold mb-3">Về YUNFLIMS</h3>
-                <p>YUNFLIMS được xây dựng với mục tiêu tạo ra một nền tảng đặt vé xem phim trực tuyến thân thiện, dễ sử dụng và có đầy đủ các chức năng cần thiết cho người yêu điện ảnh.</p>
-                <p>Thông qua website, người dùng có thể tìm hiểu các bộ phim, theo dõi lịch chiếu, lựa chọn ghế ngồi, đặt vé, thanh toán và quản lý lịch sử giao dịch.</p>
-                <p class="mb-0">Bên cạnh trải nghiệm dành cho khách hàng, hệ thống còn hỗ trợ quản trị viên quản lý phim, rạp chiếu, phòng chiếu, suất chiếu, đơn đặt vé và các dịch vụ liên quan.</p>
-            </div>
+        <div class="cinema-panel p-4 p-md-5 mb-5">
+            <h2 class="h4 mb-3">Đặt vé gồm 4 bước</h2>
+            <ol class="mb-0 ps-3 ys-steps-list">
+                <li>Chọn phim và bấm vào giờ chiếu phù hợp.</li>
+                <li>Chọn ghế trên sơ đồ phòng.</li>
+                <li>Thêm bắp nước nếu muốn, rồi thanh toán.</li>
+                <li>Đưa mã vé cho nhân viên ở quầy để nhận vé giấy và vào phòng chiếu.</li>
+            </ol>
         </div>
-
-        <div class="text-center py-4">
-            <h3 class="text-white fw-bold">Sẵn sàng cho bộ phim tiếp theo?</h3>
-            <p class="text-secondary">Khám phá những bộ phim đang được trình chiếu tại YUNFLIMS.</p>
-            <a href="{{ route('movies.index') }}" class="btn btn-primary px-4 py-2 mt-2">
-                Khám phá phim ngay
-            </a>
+        <div class="text-center">
+            <a href="{{ route('showtimes.index') }}" class="btn btn-red btn-lg">Xem lịch chiếu</a>
+            <a href="{{ route('pages.contact') }}" class="btn btn-outline-light btn-lg ms-2">Địa chỉ rạp</a>
         </div>
     </div>
 </div>

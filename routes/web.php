@@ -85,7 +85,7 @@ Route::view('/privacy', 'pages.privacy')->name('pages.privacy');
 Route::view('/refund-policy', 'pages.refund')->name('pages.refund');
 Route::view('/age-rating', 'pages.age-rating')->name('pages.age-rating');
 Route::view('/about', 'pages.about')->name('pages.about');
-Route::view('/contact', 'pages.contact')->name('pages.contact');
+Route::get('/contact', [ServiceController::class, 'contact'])->name('pages.contact');
 Route::view('/support', 'pages.support')->name('pages.support');
 Route::view('/careers', 'pages.careers')->name('pages.careers');
 

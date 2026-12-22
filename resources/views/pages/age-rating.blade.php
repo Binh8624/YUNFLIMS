@@ -6,7 +6,7 @@
 @section('content')
 <div class="container py-5">
     <div class="mx-auto ys-page-xwide">
-        <span class="badge bg-primary mb-3">YUNFLIMS</span>
+        <span class="hero-kicker">THÔNG TIN CHO KHÁCH</span>
         <h1 class="text-white fw-bold mb-3">Phân loại độ tuổi phim</h1>
         <p class="text-secondary mb-4">Tìm hiểu các mức phân loại độ tuổi trước khi lựa chọn bộ phim phù hợp.</p>
 
@@ -31,7 +31,7 @@
             <div class="col-md-6">
                 <div class="card h-100 border-0 ys-info-card">
                     <div class="card-body p-4">
-                        <span class="badge bg-info mb-3">K</span>
+                        <span class="hero-kicker">K</span>
                         <h5 class="fw-bold">Phim dành cho trẻ em</h5>
                         <p class="text-secondary mb-0">Trẻ em dưới 13 tuổi khi xem phải có người giám hộ đi cùng.</p>
                     </div>
@@ -71,7 +71,7 @@
             <div class="col-md-6">
                 <div class="card h-100 border-0 ys-info-card">
                     <div class="card-body p-4">
-                        <span class="badge bg-secondary mb-3">C</span>
+                        <span class="hero-kicker">C</span>
                         <h5 class="fw-bold">Phim không được phép phổ biến</h5>
                         <p class="text-secondary mb-0">Phim không được phép phát hành, phổ biến theo quyết định phân loại.</p>
                     </div>

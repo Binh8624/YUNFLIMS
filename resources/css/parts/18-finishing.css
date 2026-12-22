@@ -260,22 +260,22 @@
 /* ---------- Thẻ nội dung các trang thông tin ---------- */
 
 .ys-info-card {
-    background: #171525;
-    color: #e5e3ee;
+    background: var(--ys-surface);
+    color: var(--ys-text);
 }
 
 .ys-info-card.is-accent {
-    background: #211d35;
+    background: var(--ys-card);
     color: #fff;
 }
 
 .ys-info-card.is-soft {
-    background: #1d1a2d;
+    background: var(--ys-card);
 }
 
 .accordion-button.ys-info-card,
 .accordion-button.ys-info-card:not(.collapsed) {
-    background: #171525;
+    background: var(--ys-surface);
     color: #fff;
     box-shadow: none;
 }

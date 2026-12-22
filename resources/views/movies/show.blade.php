@@ -2,6 +2,9 @@
 
 @section('title', $movie->title . ' - YUNFLIMS')
 
+@section('share_description', \Illuminate\Support\Str::limit($movie->description ?: 'Thông tin phim, lịch chiếu và đặt vé tại rạp YUNFLIMS.', 160))
+@section('share_image', $movie->bannerUrl(1024) ?? $movie->posterUrl(1000))
+
 @section('content')
 @php($nextShowtime = $movie->nextShowtimeAt())
 <div class="container py-5 movie-detail">

@@ -4,6 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'YUNFLIMS - Rạp chiếu phim')</title>
+    @include('partials.site-icons')
+
+    {{-- Phần giới thiệu khi khách gửi đường dẫn qua Zalo, Facebook, Messenger hoặc tìm trên Google. --}}
+    @php
+        $shareTitle = trim($__env->yieldContent('title', 'YUNFLIMS - Rạp chiếu phim'));
+        $shareText = trim($__env->yieldContent('share_description')) ?: 'Xem lịch chiếu, chọn ghế và đặt vé xem phim tại rạp YUNFLIMS.';
+        $shareImage = trim($__env->yieldContent('share_image')) ?: asset('images/chia-se.jpg');
+    @endphp
+    <meta name="description" content="{!! $shareText !!}">
+    <meta property="og:site_name" content="YUNFLIMS">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:title" content="{!! $shareTitle !!}">
+    <meta property="og:description" content="{!! $shareText !!}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{!! $shareImage !!}">
+    <meta name="twitter:card" content="summary_large_image">
 
     {{-- Bootstrap và Bootstrap Icons được đóng gói qua Vite (không phụ thuộc CDN). Phải nạp trước CSS riêng. --}}
     @vite('resources/css/vendor.css')
@@ -14,6 +31,8 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="{{ View::hasSection('hide_bottom_nav') ? '' : 'has-bottom-nav' }}">
+
+<a class="skip-link" href="#noi-dung">Tới nội dung chính</a>
 
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
     <div class="container">
@@ -100,7 +119,7 @@
     </div>
 </nav>
 
-<main>
+<main id="noi-dung" tabindex="-1">
         @if (session('success') || session('warning') || session('error'))
             <div class="container mt-3">
                 @include('partials.flash')
@@ -112,7 +131,7 @@
 <footer class="py-4">
     <div class="container">
         <div class="row g-4">
-            <div class="col-md-5">
+            <div class="col-12 col-lg-4">
                 <a class="brand text-decoration-none" href="{{ route('home') }}">YUNFLIMS<span class="text-white">.</span></a>
                 <p class="small">
                     Trải nghiệm điện ảnh theo cách của bạn.
@@ -120,18 +139,40 @@
                 </p>
             </div>
 
-            <div class="col-md-3">
-                <h6 class="text-white">Khám phá</h6>
-                <p><a href="{{ route('home') }}#movies"><i class="bi bi-film me-2"></i>Phim đang chiếu</a></p>
-                <p><a href="{{ route('showtimes.index') }}"><i class="bi bi-calendar2-week me-2"></i>Lịch chiếu</a></p>
-                <p><a href="{{ route('services.vouchers') }}"><i class="bi bi-stars me-2"></i>Khuyến mãi</a></p>
-                <p><a href="{{ route('services.gift-cards') }}"><i class="bi bi-gift me-2"></i>Thẻ quà tặng</a></p>
+            <div class="col-6 col-md">
+                <h2 class="footer-title">Xem phim</h2>
+                <ul class="footer-links">
+                    <li><a href="{{ route('home') }}#movies">Phim đang chiếu</a></li>
+                    <li><a href="{{ route('home') }}#coming-soon">Phim sắp chiếu</a></li>
+                    <li><a href="{{ route('showtimes.index') }}">Lịch chiếu</a></li>
+                    <li><a href="{{ route('concessions.index') }}">Bắp nước</a></li>
+                </ul>
             </div>
-
-            <div class="col-md-4">
-                <h6 class="text-white">Liên hệ</h6>
-                <p class="small"><a href="{{ route('services.index') }}#cinema-formats"><i class="bi bi-building me-2"></i>Địa chỉ và số điện thoại các cụm rạp</a></p>
-                <p class="small"><a href="{{ route('services.index') }}#support"><i class="bi bi-question-circle me-2"></i>Hỗ trợ &amp; câu hỏi thường gặp</a></p>
+            <div class="col-6 col-md">
+                <h2 class="footer-title">Ưu đãi</h2>
+                <ul class="footer-links">
+                    <li><a href="{{ route('services.vouchers') }}">Khuyến mãi</a></li>
+                    <li><a href="{{ route('membership.index') }}">Thành viên &amp; điểm</a></li>
+                    <li><a href="{{ route('services.gift-cards') }}">Thẻ quà tặng</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md">
+                <h2 class="footer-title">Hỗ trợ</h2>
+                <ul class="footer-links">
+                    <li><a href="{{ route('pages.support') }}">Câu hỏi thường gặp</a></li>
+                    <li><a href="{{ route('pages.contact') }}">Liên hệ &amp; địa chỉ rạp</a></li>
+                    <li><a href="{{ route('pages.refund') }}">Chính sách hoàn tiền</a></li>
+                    <li><a href="{{ route('pages.age-rating') }}">Phân loại độ tuổi</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md">
+                <h2 class="footer-title">YUNFLIMS</h2>
+                <ul class="footer-links">
+                    <li><a href="{{ route('pages.about') }}">Giới thiệu</a></li>
+                    <li><a href="{{ route('pages.careers') }}">Tuyển dụng</a></li>
+                    <li><a href="{{ route('pages.terms') }}">Điều khoản sử dụng</a></li>
+                    <li><a href="{{ route('pages.privacy') }}">Chính sách bảo mật</a></li>
+                </ul>
             </div>
         </div>
 

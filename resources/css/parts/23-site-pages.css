@@ -1,0 +1,58 @@
+/* ===== Chân trang, các trang thông tin và lối tắt cho bàn phím ===== */
+
+.skip-link {
+    position: absolute;
+    top: -4rem;
+    left: 1rem;
+    z-index: 2000;
+    padding: .6rem 1rem;
+    color: #fff;
+    background: var(--ys-red);
+    border-radius: 0 0 .5rem .5rem;
+}
+
+.skip-link:focus {
+    top: 0;
+    color: #fff;
+}
+
+#noi-dung:focus {
+    outline: none;
+}
+
+.footer-title {
+    margin-bottom: .8rem;
+    color: #fff;
+    font-size: .95rem;
+    font-weight: 700;
+}
+
+.footer-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: .9rem;
+}
+
+.footer-links li + li {
+    margin-top: .55rem;
+}
+
+.ys-steps-list li + li {
+    margin-top: .6rem;
+}
+
+.ys-info-card,
+.accordion-button.ys-info-card,
+.accordion-button.ys-info-card:not(.collapsed) {
+    border: 1px solid var(--ys-border) !important;
+}
+
+.accordion-button.ys-info-card::after {
+    filter: invert(1) grayscale(1) brightness(1.6);
+}
+
+.feature-box a,
+.cinema-panel p a {
+    color: #ff8a91;
+}

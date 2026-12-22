@@ -8,7 +8,7 @@
         <span class="hero-kicker">ĐỒNG HÀNH CÙNG YUNFLIMS</span>
         <h1 class="display-6 fw-bold mt-2 mb-3">Dịch vụ điện ảnh</h1>
         <p class="text-secondary mb-0 ys-page-medium">
-            Khám phá định dạng phòng chiếu và thông tin đặt vé. Các sản phẩm hay chương trình chưa có dữ liệu sẽ được thông báo rõ ràng thay vì hiển thị giá hoặc ưu đãi mẫu.
+            Địa chỉ các rạp, loại phòng chiếu, bắp nước, quyền lợi thành viên và giải đáp khi đặt vé.
         </p>
     </section>
 
@@ -43,11 +43,12 @@
             <article class="service-card p-4 h-100">
                 <span class="service-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
                 <h2 class="h4 mt-3">Thành viên</h2>
-                <div class="service-empty-state mt-3">
-                    <i class="bi bi-info-circle me-2" aria-hidden="true"></i>
-                    Tài khoản hiện hỗ trợ hồ sơ và lịch sử vé. Điểm thưởng, cấp bậc và lịch sử tích điểm chưa được triển khai.
-                </div>
-                <a href="{{ route('register') }}" class="btn btn-outline-light mt-3">Tạo tài khoản</a>
+                <p class="text-secondary mt-3">Mỗi {{ number_format(config('loyalty.vnd_per_point'), 0, ',', '.') }} đ mua vé và bắp nước được 1 điểm. Điểm dùng để lên hạng và đổi mã giảm giá.</p>
+                @auth
+                    <a href="{{ route('membership.index') }}" class="btn btn-outline-light mt-2">Xem điểm của tôi</a>
+                @else
+                    <a href="{{ route('register') }}" class="btn btn-outline-light mt-2">Tạo tài khoản</a>
+                @endauth
             </article>
         </section>
 
@@ -110,21 +111,22 @@
                 <div class="accordion accordion-flush service-faq" id="serviceFaq">
                     <div class="accordion-item">
                         <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqSeats" aria-expanded="false" aria-controls="faqSeats">Làm thế nào để chọn ghế?</button></h3>
-                        <div id="faqSeats" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Chọn phim và suất chiếu, sau đó chọn tối đa 10 ghế còn trống. Giá được máy chủ tính theo hạng ghế và quy tắc giá đang áp dụng.</div></div>
+                        <div id="faqSeats" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Chọn phim và suất chiếu, sau đó chọn tối đa 10 ghế còn trống. Giá từng loại ghế ghi ngay phía trên sơ đồ.</div></div>
                     </div>
                     <div class="accordion-item">
                         <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqHold" aria-expanded="false" aria-controls="faqHold">Ghế được giữ trong bao lâu?</button></h3>
-                        <div id="faqHold" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Ghế được giữ tối đa 5 phút sau khi tạo đơn chờ thanh toán. Bạn có thể hủy đơn để giải phóng ghế sớm hơn.</div></div>
+                        <div id="faqHold" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Ghế được giữ {{ config('cinema.hold_minutes') }} phút để bạn thanh toán. Bạn có thể hủy đơn để giải phóng ghế sớm hơn.</div></div>
                     </div>
                     <div class="accordion-item">
                         <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqPayment" aria-expanded="false" aria-controls="faqPayment">Tôi có thể thanh toán trực tuyến không?</button></h3>
-                        <div id="faqPayment" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Có. Bạn có thể thanh toán bằng ví MoMo hoặc VNPay (thẻ ATM, thẻ quốc tế, quét mã QR ngân hàng). Vé chỉ được xác nhận khi cổng thanh toán báo đã nhận tiền; nếu chưa thấy vé, hãy bấm "Kiểm tra lại thanh toán" trong trang đơn vé.</div></div>
+                        <div id="faqPayment" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Có. Các cách thanh toán đang dùng được hiện ở bước cuối khi đặt vé. Vé được xác nhận khi rạp nhận được tiền; nếu chưa thấy vé, hãy bấm "Kiểm tra lại thanh toán" trong trang đơn vé.</div></div>
                     </div>
                     <div class="accordion-item">
                         <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqTicket" aria-expanded="false" aria-controls="faqTicket">Tôi xem vé đã xác nhận ở đâu?</button></h3>
                         <div id="faqTicket" class="accordion-collapse collapse" data-bs-parent="#serviceFaq"><div class="accordion-body">Vé đã thanh toán được lưu trong mục Vé của tôi và hiển thị mã QR để xác minh.</div></div>
                     </div>
                 </div>
+                <p class="mt-4 mb-0"><a href="{{ route('pages.support') }}">Xem tất cả câu hỏi thường gặp</a></p>
             </div>
         </section>
     </div>
