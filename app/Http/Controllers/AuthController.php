@@ -163,7 +163,9 @@ class AuthController extends Controller
             'password.different' => 'Mật khẩu mới phải khác mật khẩu hiện tại.',
         ]);
 
-        // Đặt mật khẩu mới và đăng xuất mọi máy khác đang đăng nhập tài khoản này.
+        // Lưu mật khẩu mới rồi đăng xuất mọi máy khác đang đăng nhập tài khoản này
+        // (logoutOtherDevices cần mật khẩu đang dùng, nên phải gọi sau khi đã lưu mật khẩu mới).
+        $request->user()->forceFill(['password' => Hash::make($validated['password'])])->save();
         Auth::logoutOtherDevices($validated['password']);
 
         return back()->with('success', 'Mật khẩu đã được cập nhật. Các máy khác đang đăng nhập tài khoản này đã bị đăng xuất.');
