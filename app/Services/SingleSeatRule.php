@@ -40,7 +40,8 @@ class SingleSeatRule
             $previousPosition = null;
 
             foreach ($orderedSeats as $seat) {
-                if (! $seat->is_active) {
+                // Ghế đôi bán cho 2 người nên không có chuyện "bỏ trống một ghế lẻ" trong hàng ghế đôi.
+                if (! $seat->is_active || $seat->seat_type === 'couple') {
                     $orphanedSeatIds = [...$orphanedSeatIds, ...$this->segmentOrphanedSeatIds($segment, $occupied, $selected)];
 
                     $segment = [];

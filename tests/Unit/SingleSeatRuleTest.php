@@ -55,7 +55,7 @@ class SingleSeatRuleTest extends TestCase
     public function test_rows_seat_types_and_physical_position_gaps_are_independent(): void
     {
         $seats = [
-            ...$this->seats([1, 2, 3], 1, ['standard', 'vip', 'couple']),
+            ...$this->seats([1, 2, 3], 1, ['standard', 'vip', 'vip']),
             ...$this->seats([1, 2, 3], 2),
             ...$this->seats([1, 3], 3),
         ];

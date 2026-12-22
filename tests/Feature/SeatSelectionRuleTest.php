@@ -291,7 +291,7 @@ class SeatSelectionRuleTest extends TestCase
                 'seat_code' => 'A'.$position,
                 'row_number' => 1,
                 'seat_number' => $position,
-                'seat_type' => $position % 3 === 0 ? 'couple' : ($position % 2 === 0 ? 'vip' : 'standard'),
+                'seat_type' => $position % 2 === 0 ? 'vip' : 'standard',
                 'is_active' => true,
             ]);
         }
