@@ -73,7 +73,7 @@
                         $seatGap = $previousSeatNumber === null ? 0 : max(0, $seat->seat_number - $previousSeatNumber - 1);
                     @endphp
 
-                    <label class="seat-label" style="--seat-gap: {{ $seatGap }}" title="Hàng {{ chr(64 + (int) $seat->row_number) }}, ghế {{ $seat->seat_number }} · {{ \App\Support\Labels::seatType($seat->seat_type) }} · {{ number_format($priceMap[$seat->id], 0, ',', '.') }} đ">
+                    <label class="seat-label{{ $seat->seat_type === 'couple' ? ' is-couple' : '' }}" style="--seat-gap: {{ $seatGap }}" title="Hàng {{ chr(64 + (int) $seat->row_number) }}, ghế {{ $seat->seat_number }} · {{ \App\Support\Labels::seatType($seat->seat_type) }} · {{ number_format($priceMap[$seat->id], 0, ',', '.') }} đ">
                         <input
                             type="checkbox"
                             name="seats[]"

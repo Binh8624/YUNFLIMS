@@ -42,6 +42,7 @@ class SeatController extends Controller
                 ]);
             }
 
+            $this->assertSeatTypeFitsRow($lockedRoom, (int) $data['row_number'], $data['seat_type']);
             $seatCode = $this->seatCode((int) $data['row_number'], (int) $data['seat_number']);
             if ($lockedRoom->seats()->where('seat_code', $seatCode)->exists()) {
                 throw ValidationException::withMessages([
@@ -73,6 +74,10 @@ class SeatController extends Controller
             $this->ensureNoShowtimeToday($lockedRoom);
             $row = (int) $data['row_number'];
             $seatCount = (int) $data['seat_count'];
+            if ($data['seat_type'] === 'couple') {
+                // Ghế đôi chiếm 2 chỗ: hàng 10 chỗ thành 5 ghế đôi.
+                $seatCount = max(1, intdiv($seatCount, 2));
+            }
 
             if ($lockedRoom->seats()->where('row_number', $row)->exists()) {
                 throw ValidationException::withMessages([
@@ -95,6 +100,10 @@ class SeatController extends Controller
                 ]);
             }
         });
+
+        if ($data['seat_type'] === 'couple') {
+            return redirect()->route('admin.rooms.seats.index', $room)->with('success', 'Đã tạo hàng '.chr(64 + (int) $data['row_number']).' với '.max(1, intdiv((int) $data['seat_count'], 2)).' ghế đôi ('.(max(1, intdiv((int) $data['seat_count'], 2)) * 2).' chỗ ngồi).');
+        }
 
         return redirect()->route('admin.rooms.seats.index', $room)->with('success', 'Đã tạo hàng ghế và tự động đánh số.');
     }
@@ -133,8 +142,16 @@ class SeatController extends Controller
         DB::transaction(function () use ($room, $data) {
             $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
             $this->ensureNoShowtimeToday($lockedRoom);
-            $rows = $lockedRoom->seats()->select('row_number')->distinct()->orderBy('row_number')->pluck('row_number');
+            // Hàng ghế đôi giữ nguyên (ghế đôi làm theo cả hàng); cột mới chỉ thêm vào các hàng thường / VIP.
+            $coupleRows = $this->coupleRowNumbers($lockedRoom);
+            $rows = $lockedRoom->seats()->select('row_number')->distinct()->orderBy('row_number')->pluck('row_number')
+                ->reject(fn ($row) => in_array((int) $row, $coupleRows, true))->values();
             $seatNumber = (int) $data['seat_number'];
+            if ($data['seat_type'] === 'couple') {
+                throw ValidationException::withMessages([
+                    'seat_type' => 'Ghế đôi là ghế cố định theo cả hàng: hãy tạo một hàng ghế đôi mới thay vì thêm cột ghế đôi.',
+                ]);
+            }
 
             if ($rows->isEmpty()) {
                 throw ValidationException::withMessages([
@@ -146,7 +163,7 @@ class SeatController extends Controller
                     'seat_number' => 'Cột mới vượt quá sức chứa còn lại của phòng.',
                 ]);
             }
-            if ($lockedRoom->seats()->where('seat_number', $seatNumber)->exists()) {
+            if ($lockedRoom->seats()->where('seat_number', $seatNumber)->whereIn('row_number', $rows)->exists()) {
                 throw ValidationException::withMessages([
                     'seat_number' => 'Số ghế này đã tồn tại ở ít nhất một hàng.',
                 ]);
@@ -204,7 +221,7 @@ class SeatController extends Controller
                 && (
                     (int) $data['row_number'] !== $lockedSeat->row_number
                     || (int) $data['seat_number'] !== $lockedSeat->seat_number
-                    || $data['seat_type'] !== $lockedSeat->seat_type
+                    || ($data['seat_type'] !== $lockedSeat->seat_type && ! $this->isLoneCoupleFix($lockedRoom, $lockedSeat, $data['seat_type']))
                 )
             ) {
                 throw ValidationException::withMessages([
@@ -212,6 +229,7 @@ class SeatController extends Controller
                 ]);
             }
 
+            $this->assertSeatTypeFitsRow($lockedRoom, (int) $data['row_number'], $data['seat_type'], $lockedSeat->id);
             $seatCode = $this->seatCode((int) $data['row_number'], (int) $data['seat_number']);
             if ($lockedRoom->seats()->where('seat_code', $seatCode)->where('id', '!=', $lockedSeat->id)->exists()) {
                 throw ValidationException::withMessages([
@@ -280,6 +298,41 @@ class SeatController extends Controller
         });
 
         return redirect()->route('admin.rooms.seats.index', $room)->with('success', 'Đã xóa ghế.');
+    }
+
+    /** Ghế đôi chỉ đi theo cả hàng: hàng ghế đôi chỉ có ghế đôi, hàng thường không có ghế đôi lẻ. */
+    private function assertSeatTypeFitsRow(Room $room, int $rowNumber, string $seatType, ?int $ignoreSeatId = null): void
+    {
+        $others = $room->seats()->where('row_number', $rowNumber)
+            ->when($ignoreSeatId, fn ($query) => $query->where('id', '!=', $ignoreSeatId))
+            ->pluck('seat_type');
+        $rowLabel = chr(64 + $rowNumber);
+
+        if ($seatType === 'couple' && $others->contains(fn ($type) => $type !== 'couple')) {
+            throw ValidationException::withMessages([
+                'seat_type' => 'Không đặt ghế đôi lẻ trong hàng '.$rowLabel.'. Ghế đôi là ghế cố định theo cả hàng: muốn có ghế đôi thì tạo một hàng ghế đôi mới ở mục "Chỉnh sơ đồ theo hàng / cột".',
+            ]);
+        }
+        if ($seatType !== 'couple' && $others->isNotEmpty() && $others->every(fn ($type) => $type === 'couple')) {
+            throw ValidationException::withMessages([
+                'seat_type' => 'Hàng '.$rowLabel.' là hàng ghế đôi nên chỉ có ghế đôi. Muốn có ghế thường thì tạo hàng mới (hoặc xóa hàng ghế đôi nếu chưa từng bán vé).',
+            ]);
+        }
+    }
+
+    /** Ghế đôi lẻ trong hàng thường được đổi về Thường/VIP kể cả khi đã từng bán vé (vé cũ giữ nguyên giá đã bán). */
+    private function isLoneCoupleFix(Room $room, Seat $seat, string $newType): bool
+    {
+        return $seat->seat_type === 'couple' && $newType !== 'couple'
+            && $room->seats()->where('row_number', $seat->row_number)->where('seat_type', '!=', 'couple')->exists();
+    }
+
+    /** @return int[] */
+    private function coupleRowNumbers(Room $room): array
+    {
+        return $room->seats()->get(['row_number', 'seat_type'])->groupBy('row_number')
+            ->filter(fn ($seats) => $seats->every(fn ($seat) => $seat->seat_type === 'couple'))
+            ->keys()->map(fn ($row) => (int) $row)->all();
     }
 
     private function validateSeat(Request $request, bool $withStatus = true): array

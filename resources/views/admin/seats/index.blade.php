@@ -57,7 +57,7 @@
                 @csrf
                 <div class="col-sm-3 col-md-2"><label class="form-label">Hàng (1–26)</label><input name="row_number" type="number" min="1" max="26" value="{{ old('row_number', 1) }}" class="form-control" required></div>
                 <div class="col-sm-3 col-md-2"><label class="form-label">Số ghế</label><input name="seat_number" type="number" min="1" max="999" value="{{ old('seat_number', 1) }}" class="form-control" required></div>
-                <div class="col-sm-3 col-md-3"><label class="form-label">Loại ghế</label><select name="seat_type" class="form-select"><option value="standard">Thường</option><option value="vip">VIP</option><option value="couple">Đôi</option></select></div>
+                <div class="col-sm-3 col-md-3"><label class="form-label">Loại ghế</label><select name="seat_type" class="form-select"><option value="standard">Thường</option><option value="vip">VIP</option><option value="couple">Đôi (chỉ thêm vào hàng ghế đôi có sẵn)</option></select></div>
                 <div class="col-sm-3 col-md-2"><label class="form-label">Trạng thái</label><select name="is_active" class="form-select"><option value="1">Hoạt động</option><option value="0">Tạm ngưng</option></select></div>
                 <div class="col-md-3"><button class="btn btn-red w-100">Thêm ghế</button></div>
             </form>
@@ -71,15 +71,17 @@
                 <form method="POST" action="{{ route('admin.rooms.seats.rows.store', $room) }}" class="col-lg-6 row g-2 align-items-end">
                     @csrf
                     <div class="col-4"><label class="form-label">Hàng</label><input name="row_number" type="number" min="1" max="26" class="form-control" required></div>
-                    <div class="col-4"><label class="form-label">Số ghế</label><input name="seat_count" type="number" min="1" max="999" value="10" class="form-control" required></div>
-                    <div class="col-4"><label class="form-label">Loại</label><select name="seat_type" class="form-select"><option value="standard">Thường</option><option value="vip">VIP</option><option value="couple">Đôi</option></select></div>
+                    <div class="col-4"><label class="form-label">Số chỗ ngồi</label><input name="seat_count" type="number" min="1" max="999" value="10" class="form-control" required></div>
+                    <div class="col-4"><label class="form-label">Loại</label><select name="seat_type" class="form-select"><option value="standard">Thường</option><option value="vip">VIP</option><option value="couple">Đôi (cả hàng)</option></select></div>
+                    <div class="col-12 form-text mt-0">Ghế đôi chỉ thêm bằng cách tạo hàng mới: mỗi ghế đôi chiếm 2 chỗ, ví dụ 10 chỗ thành 5 ghế đôi.</div>
                     <div class="col-12"><button class="btn btn-outline-light w-100">Tạo hàng và đánh số tự động</button></div>
                 </form>
                 <form method="POST" action="{{ route('admin.rooms.seats.columns.store', $room) }}" class="col-lg-6 row g-2 align-items-end">
                     @csrf
                     <div class="col-4"><label class="form-label">Số cột</label><input name="seat_number" type="number" min="1" max="999" class="form-control" required></div>
-                    <div class="col-4"><label class="form-label">Loại ghế</label><select name="seat_type" class="form-select"><option value="standard">Thường</option><option value="vip">VIP</option><option value="couple">Đôi</option></select></div>
+                    <div class="col-4"><label class="form-label">Loại ghế</label><select name="seat_type" class="form-select"><option value="standard">Thường</option><option value="vip">VIP</option></select></div>
                     <div class="col-4"><button class="btn btn-outline-light w-100">Thêm cột</button></div>
+                    <div class="col-12 form-text mt-0">Cột mới không thêm vào hàng ghế đôi.</div>
                 </form>
                 <div class="col-12">
                     <span class="form-label d-block">Xóa cột có sẵn:</span>
@@ -102,12 +104,29 @@
     <div class="card bg-dark border-secondary mb-3">
         <div class="card-body text-center">
             <div class="mx-auto border border-light rounded-pill py-2 mb-4 ys-page-narrow">MÀN HÌNH</div>
+            @php
+                $mixedRows = $rows->filter(fn ($seats) => $seats->contains('seat_type', 'couple') && $seats->contains(fn ($seat) => $seat->seat_type !== 'couple'));
+            @endphp
+            @if ($mixedRows->isNotEmpty())
+                <div class="alert alert-warning text-start" data-mixed-rows>
+                    <strong>Hàng đang lẫn ghế đôi và ghế thường:</strong>
+                    @foreach ($mixedRows as $mixedRow => $mixedSeats)
+                        hàng {{ chr(64 + (int) $mixedRow) }} (ghế đôi: {{ $mixedSeats->where('seat_type', 'couple')->pluck('seat_code')->join(', ') }}){{ $loop->last ? '.' : ';' }}
+                    @endforeach
+                    Ghế đôi là ghế cố định theo cả hàng nên không để ghế đôi lẻ trong hàng thường. Bấm vào ghế đôi lẻ, chọn loại "Thường" rồi lưu. Muốn có ghế đôi thì tạo một hàng ghế đôi mới.
+                </div>
+            @endif
             @forelse ($rows as $rowNumber => $seats)
-                <div class="d-flex align-items-center justify-content-center flex-wrap gap-2 mb-3">
-                    <span class="text-secondary me-2">{{ chr(64 + (int) $rowNumber) }}</span>
+                @php
+                    $rowLetter = chr(64 + (int) $rowNumber);
+                    $isCoupleRow = $seats->every(fn ($seat) => $seat->seat_type === 'couple');
+                    $places = $seats->sum(fn ($seat) => $seat->seat_type === 'couple' ? 2 : 1);
+                @endphp
+                <div class="d-flex align-items-center justify-content-center flex-wrap gap-2 mb-3" data-seat-row="{{ $rowLetter }}">
+                    <span class="text-secondary me-2">{{ $rowLetter }}</span>
                     @foreach ($seats as $seat)
                         <div class="dropdown">
-                            <button class="btn btn-sm {{ !$seat->is_active ? 'btn-secondary' : ($seat->seat_type === 'vip' ? 'btn-warning' : ($seat->seat_type === 'couple' ? 'btn-info' : 'btn-outline-light')) }}"
+                            <button class="btn btn-sm {{ !$seat->is_active ? 'btn-secondary' : ($seat->seat_type === 'vip' ? 'btn-warning' : ($seat->seat_type === 'couple' ? 'btn-info admin-couple-seat' : 'btn-outline-light')) }}"
                                     type="button" data-bs-toggle="dropdown" aria-expanded="false"
                                     title="{{ $seat->seat_code }} · {{ \App\Support\Labels::seatType($seat->seat_type) }}{{ $seat->is_active ? '' : ' · Tạm ngưng' }}">
                                 {{ $seat->seat_code }}
@@ -127,7 +146,13 @@
                                     <fieldset @disabled($lockedToday)>
                                     <label class="form-label small">Hàng</label><input type="number" name="row_number" min="1" max="26" value="{{ $seat->row_number }}" class="form-control form-control-sm mb-2" required>
                                     <label class="form-label small">Số ghế</label><input type="number" name="seat_number" min="1" max="999" value="{{ $seat->seat_number }}" class="form-control form-control-sm mb-2" required>
-                                    <label class="form-label small">Loại ghế</label><select name="seat_type" class="form-select form-select-sm mb-2"><option value="standard" @selected($seat->seat_type === 'standard')>Thường</option><option value="vip" @selected($seat->seat_type === 'vip')>VIP</option><option value="couple" @selected($seat->seat_type === 'couple')>Đôi</option></select>
+                                    <label class="form-label small">Loại ghế</label>
+                                    @if ($isCoupleRow)
+                                        <input type="hidden" name="seat_type" value="couple">
+                                        <p class="small text-secondary mb-2">Ghế đôi (cố định theo cả hàng {{ $rowLetter }}).</p>
+                                    @else
+                                        <select name="seat_type" class="form-select form-select-sm mb-2"><option value="standard" @selected($seat->seat_type === 'standard')>Thường</option><option value="vip" @selected($seat->seat_type === 'vip')>VIP</option>@if ($seat->seat_type === 'couple')<option value="couple" selected>Đôi (ghế lẻ, nên đổi về Thường)</option>@endif</select>
+                                    @endif
                                     <button class="btn btn-primary btn-sm w-100 mt-1">Lưu vị trí, loại ghế {{ $seat->seat_code }}</button>
                                     </fieldset>
                                 </form>
