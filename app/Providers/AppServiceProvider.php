@@ -21,12 +21,20 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Máy không chạy scheduler (Laragon): sau khi trả trang, tối đa 5 phút một lần tự gửi email nhắc giờ chiếu.
+        // Máy không chạy scheduler (Laragon): sau khi trả trang, tối đa 5 phút một lần tự gửi email nhắc giờ chiếu và gửi lại email lỗi.
         if (! $this->app->runningInConsole()) {
             $this->app->terminating(function () {
                 try {
                     if (\Illuminate\Support\Facades\Cache::add('periodic:showtime-reminders', true, now()->addMinutes(5))) {
                         \App\Console\Commands\SendShowtimeReminders::queueDue(app(\App\Services\Mail\ConfirmationMailer::class));
+                    }
+                    // Email gửi lỗi lần trước (mất mạng, hộp thư chưa cài) được thử lại tối đa 5 phút một lần.
+                    if (\Illuminate\Support\Facades\Cache::add('periodic:email-retry', true, now()->addMinutes(5))) {
+                        app(\App\Services\Mail\ConfirmationMailer::class)->retryUnsent();
+                    }
+                    // Ảnh giấy tờ vé ưu đãi: xóa 7 ngày sau suất chiếu, mỗi ngày một lần.
+                    if (\Illuminate\Support\Facades\Cache::add('periodic:discount-proofs-prune', true, now()->addDay())) {
+                        app(\App\Services\Ticket\DiscountProofs::class)->prune();
                     }
                 } catch (\Throwable $exception) {
                     report($exception);

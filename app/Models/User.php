@@ -54,6 +54,8 @@ class User extends Authenticatable
         'member_tier',
         'loyalty_points',
         'lifetime_points',
+        'discount_proof_path',
+        'discount_proof_uploaded_at',
     ];
 
     /**
@@ -81,6 +83,7 @@ class User extends Authenticatable
             'lifetime_points' => 'integer',
             'birth_date' => 'date',
             'birth_date_set_at' => 'datetime',
+            'discount_proof_uploaded_at' => 'datetime',
         ];
     }
 

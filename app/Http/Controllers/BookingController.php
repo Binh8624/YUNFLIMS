@@ -676,6 +676,12 @@ class BookingController extends Controller
     ) {
         abort_unless($booking->user_id === auth()->id(), 403);
 
+        if ($booking->status === 'pending' && ($missing = $booking->seatsMissingProof()) !== []) {
+            return redirect()->route('bookings.payment', $booking)->withErrors([
+                'payment' => 'Ghế '.implode(', ', $missing).' là vé học sinh, sinh viên: hãy tải ảnh thẻ học sinh, sinh viên hoặc căn cước ở mục "Loại vé" trước khi thanh toán, hoặc đổi sang vé người lớn.',
+            ]);
+        }
+
         if ($request->filled('gateway') || $request->filled('method')) {
             return $this->startGatewayPayment($request, $booking, $payments);
         }

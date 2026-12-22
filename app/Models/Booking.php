@@ -42,6 +42,8 @@ class Booking extends Model
         'cancelled_by',
         'cancel_reason',
         'points_earned',
+        'tickets_printed_at',
+        'tickets_printed_by',
     ];
 
     protected function casts(): array
@@ -54,6 +56,7 @@ class Booking extends Model
             'ticket_used_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'points_earned' => 'integer',
+            'tickets_printed_at' => 'datetime',
         ];
     }
 
@@ -178,6 +181,29 @@ class Booking extends Model
     public function promotion(): BelongsTo
     {
         return $this->belongsTo(Promotion::class);
+    }
+
+    /**
+     * Ghế vé HSSV / dưới 22 tuổi còn thiếu ảnh giấy tờ (chưa được thanh toán khi còn thiếu).
+     *
+     * @return list<string> mã ghế
+     */
+    public function seatsMissingProof(): array
+    {
+        return $this->bookingSeats()
+            ->whereNull('released_at')
+            ->where('ticket_type', \App\Services\TicketTypePricing::STUDENT)
+            ->whereNull('proof_path')
+            ->with('seat')
+            ->get()
+            ->map(fn ($bookingSeat) => $bookingSeat->seat?->seat_code ?? (string) $bookingSeat->seat_id)
+            ->values()
+            ->all();
+    }
+
+    public function ticketPrinter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'tickets_printed_by');
     }
 
     public function seller(): BelongsTo

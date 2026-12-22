@@ -36,7 +36,7 @@ class ConfirmationEmailTest extends TestCase
         return $booking->fresh();
     }
 
-    public function test_confirmation_email_contains_vietnamese_details_and_one_qr_per_seat(): void
+    public function test_confirmation_email_contains_vietnamese_details_and_one_qr_for_the_booking(): void
     {
         Mail::fake();
         $booking = $this->paidBooking();
@@ -50,7 +50,8 @@ class ConfirmationEmailTest extends TestCase
                 && str_contains($html, 'Địa chỉ rạp')
                 && str_contains($html, 'Mã giao dịch')
                 && str_contains($html, 'A1, A2')
-                && substr_count($html, 'Mã QR vé ghế') === 2;
+                && substr_count($html, 'alt="Mã QR của đơn') === 1
+                && ! str_contains($html, 'Mã QR vé ghế');
         });
         $log = EmailLog::where('booking_id', $booking->id)->sole();
         $this->assertSame(EmailLog::TRIGGER_AUTO, $log->trigger);
@@ -77,7 +78,9 @@ class ConfirmationEmailTest extends TestCase
 
         $this->assertSame(2, EmailLog::where('booking_id', $booking->id)->count());
         $this->assertSame(1, EmailLog::where('booking_id', $booking->id)->where('trigger', 'resend')->count());
-        $this->actingAs($booking->user)->get(route('bookings.show', $booking))->assertSee('Lịch sử gửi email');
+        $this->actingAs($booking->user)->get(route('bookings.show', $booking))
+            ->assertSee('Đã gửi vé qua email tới')
+            ->assertSee('Chưa nhận được email? Gửi lại');
     }
 
     public function test_daily_resend_limit(): void
@@ -104,7 +107,9 @@ class ConfirmationEmailTest extends TestCase
 
         $this->assertSame('paid', $booking->payment_status);
         $log = EmailLog::where('booking_id', $booking->id)->sole();
-        $this->assertSame(EmailLog::STATUS_FAILED, $log->status);
+        // Lần đầu lỗi: vẫn để "đang chờ" để hệ thống tự gửi lại sau, đủ 3 lần lỗi mới tính là gửi lỗi.
+        $this->assertSame(EmailLog::STATUS_QUEUED, $log->status);
+        $this->assertSame(1, $log->attempts);
         $this->assertStringContainsString('SMTP connection refused', $log->error);
     }
 }

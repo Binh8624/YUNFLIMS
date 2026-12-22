@@ -8,9 +8,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
 
 /**
- * Renders the printable e-ticket (one page per booking, one QR per seat)
- * for a paid booking. The QR codes point to the same verification URLs as
- * the confirmation email, so check-in stays single-use per ticket.
+ * Vé điện tử PDF của khách: một mã QR chung cho cả đơn (khách đưa ra quầy để nhận vé giấy),
+ * kèm danh sách ghế và bắp nước. Vé giấy từng ghế do quầy in (staff.bookings.tickets).
  */
 class TicketPdfService
 {
@@ -49,9 +48,6 @@ class TicketPdfService
             'code' => $bookingSeat->ticket_code,
             'price' => (float) $bookingSeat->price,
             'used' => $bookingSeat->ticket_used_at !== null,
-            'qr' => 'data:image/png;base64,'.base64_encode(
-                BookingConfirmedMail::qrPng(route('tickets.verify', $bookingSeat->ticket_code))
-            ),
         ]);
 
         $concessionOrders = $booking->concessionOrders->where('status', 'paid')->values()
@@ -59,15 +55,13 @@ class TicketPdfService
                 'code' => $order->order_code,
                 'total' => (float) $order->total_amount,
                 'items' => $order->items,
-                'qr' => 'data:image/png;base64,'.base64_encode(
-                    BookingConfirmedMail::qrPng(route('concession-orders.verify', $order->order_code))
-                ),
             ]);
 
         return Pdf::loadView('tickets.pdf', [
             'booking' => $booking,
             'tickets' => $tickets,
             'concessionOrders' => $concessionOrders,
+            'combinedQr' => app(CombinedTicketQr::class)->dataUri($booking, 220),
             'paymentLabel' => BookingConfirmedMail::paymentLabel($booking->payment_method),
         ])->setPaper('a4')->setOption([
             'defaultFont' => 'DejaVu Sans',

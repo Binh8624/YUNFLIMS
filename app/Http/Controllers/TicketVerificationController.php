@@ -74,6 +74,9 @@ class TicketVerificationController extends Controller
             if ($lockedBooking->status !== 'confirmed' || $lockedBooking->payment_status !== 'paid') {
                 return ['error' => 'Vé chưa được thanh toán hoặc xác nhận.'];
             }
+            if (! $lockedBooking->tickets_printed_at) {
+                return ['error' => 'Đơn chưa in vé giấy. Mời khách ra quầy vé để in vé (mỗi ghế một vé) rồi mới vào phòng chiếu.'];
+            }
             if ($lockedBooking->showtime->ends_at->lte(now())) {
                 return ['error' => 'Vé đã hết hạn vì suất chiếu đã kết thúc.'];
             }

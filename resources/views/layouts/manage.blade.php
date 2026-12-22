@@ -36,7 +36,7 @@
             ['route' => 'staff.pos.index', 'match' => 'staff.pos.*', 'icon' => 'bi-cart3', 'label' => 'Bán vé tại quầy', 'show' => $manageUser->can('sell-tickets')],
             ['route' => 'staff.concessions.index', 'match' => 'staff.concessions.*', 'icon' => 'bi-cup-straw', 'label' => 'Bán đồ ăn', 'show' => $manageUser->can('manage-concessions')],
             ['route' => 'staff.scanner', 'match' => 'staff.scanner*', 'icon' => 'bi-qr-code-scan', 'label' => 'Soát vé', 'show' => $manageUser->can('check-tickets')],
-            ['route' => 'staff.bookings.index', 'match' => 'staff.bookings.*', 'icon' => 'bi-receipt', 'label' => 'Tra cứu đơn vé', 'show' => $manageUser->can('sell-tickets')],
+            ['route' => 'staff.bookings.index', 'match' => 'staff.bookings.*', 'icon' => 'bi-receipt', 'label' => 'Nhận vé & tra cứu đơn', 'show' => $manageUser->can('sell-tickets')],
             ['route' => 'staff.transfers.index', 'match' => 'staff.transfers.*', 'icon' => 'bi-bank', 'label' => 'Chuyển khoản', 'show' => $manageUser->can('handle-cash')],
             // Người quản lý rạp đã có mục "Lịch chiếu" ở trên, không cần thêm bản xem nhanh.
             ['route' => 'staff.schedule', 'match' => 'staff.schedule*', 'icon' => 'bi-calendar3', 'label' => 'Lịch chiếu hôm nay', 'show' => $manageUser->can('view-schedule') && ! $canManageCinema],

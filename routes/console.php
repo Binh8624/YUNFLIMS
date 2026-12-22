@@ -25,3 +25,15 @@ Schedule::command('db:backup --keep=14')
     ->name('daily-database-backup')
     ->dailyAt('02:00')
     ->withoutOverlapping();
+
+// Gửi lại email vé chưa gửi được (mất mạng, hộp thư chưa cài).
+Schedule::command('emails:retry')
+    ->name('retry-unsent-emails')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+// Xóa ảnh giấy tờ vé ưu đãi 7 ngày sau suất chiếu.
+Schedule::command('discount-proofs:prune')
+    ->name('prune-discount-proofs')
+    ->dailyAt('03:00')
+    ->withoutOverlapping();

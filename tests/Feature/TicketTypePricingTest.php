@@ -167,13 +167,14 @@ class TicketTypePricingTest extends TestCase
         $seller->cinemas()->sync([$showtime->room->cinema_id]);
         $seatIds = Seat::where('room_id', $showtime->room_id)->whereIn('seat_number', [3, 4])->orderBy('seat_number')->pluck('id')->all();
 
-        $sale = fn (array $counts) => $this->actingAs($seller)->post(route('staff.pos.store'), [
+        $sale = fn (array $counts, bool $proofChecked = true) => $this->actingAs($seller)->post(route('staff.pos.store'), [
             'cinema_id' => $showtime->room->cinema_id, 'showtime_id' => $showtime->id, 'seat_ids' => $seatIds,
             'customer_name' => 'Khách quầy', 'customer_phone' => '0901234567', 'pos_request_key' => (string) Str::uuid(),
-            'ticket_counts' => $counts,
+            'ticket_counts' => $counts, 'proof_checked' => $proofChecked,
         ]);
 
         $sale(['student' => 3])->assertSessionHasErrors('ticket_types');
+        $sale(['student' => 1], false)->assertSessionHasErrors('proof_checked');
         $sale(['student' => 1])->assertSessionHasNoErrors();
 
         $booking = Booking::where('sold_by', $seller->id)->latest('id')->firstOrFail();
@@ -189,7 +190,11 @@ class TicketTypePricingTest extends TestCase
         $this->actingAs($checker)->postJson(route('staff.scanner.scan'), [
             'code' => $studentSeat->ticket_code, 'scan_type' => 'ticket', 'showtime_id' => $showtime->id,
         ])->assertOk()->assertJsonPath('valid', true)
-            ->assertJsonPath('proof', fn ($proof) => str_contains((string) $proof, 'thẻ học sinh'));
+            ->assertJsonPath('proof', null);
+        // Bán tại quầy: nhân viên đã xem giấy tờ và vé giấy được in ngay.
+        $this->assertSame('accepted', $studentSeat->fresh()->proof_status);
+        $this->assertSame($seller->id, $studentSeat->fresh()->proof_checked_by);
+        $this->assertNotNull($booking->fresh()->tickets_printed_at);
     }
 
     public function test_admin_saves_ticket_type_prices(): void

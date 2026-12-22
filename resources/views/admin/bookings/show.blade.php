@@ -121,6 +121,12 @@
                 @empty
                     <p class="small text-secondary mb-0">Chưa gửi email nào.</p>
                 @endforelse
+                @if ($booking->isPaid() && $booking->user?->email)
+                    <form method="POST" action="{{ route('admin.bookings.resend-email', $booking) }}" class="mt-2">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-outline-light"><i class="bi bi-envelope me-1" aria-hidden="true"></i>Gửi lại email vé cho khách</button>
+                    </form>
+                @endif
                 @if ($booking->status === 'cancelled')
                     <p class="small text-secondary mt-3 mb-0">Hủy lúc {{ $booking->cancelled_at?->format('d/m/Y H:i') ?? '—' }} bởi {{ $booking->canceller?->name ?? 'hệ thống' }}. Lý do: {{ $booking->cancel_reason ?: '—' }}</p>
                 @endif

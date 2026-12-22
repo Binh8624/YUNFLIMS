@@ -54,6 +54,12 @@
                     @endforeach
                 </span>
             </x-ui.info>
+            @php
+                $foodItems = $booking->concessionOrders->where('status', '!=', 'cancelled')->flatMap(fn ($order) => $order->items);
+            @endphp
+            @if ($foodItems->isNotEmpty())
+                <x-ui.info label="Bắp nước" icon="bi-cup-straw">{{ $foodItems->map(fn ($item) => $item->quantity.' × '.$item->product_name)->join(', ') }}</x-ui.info>
+            @endif
             <x-ui.info label="Phương thức thanh toán" icon="bi-wallet2">
                 @if ($booking->payment_method)
                     {{ \App\Support\Labels::paymentMethod($booking->payment_method) }}
@@ -67,7 +73,7 @@
         </div>
 
         @if ($booking->bookingSeats->contains(fn ($bookingSeat) => ($bookingSeat->ticket_type ?? 'adult') !== 'adult'))
-            <p class="small text-warning px-4 mb-3"><i class="bi bi-person-vcard me-1"></i>Đơn có vé ưu đãi: mang theo thẻ học sinh, sinh viên, căn cước hoặc giấy tờ chứng minh tuổi để xuất trình khi vào phòng chiếu.</p>
+            <p class="small text-warning px-4 mb-3"><i class="bi bi-person-vcard me-1"></i>Đơn có vé ưu đãi: khi nhận vé tại quầy, nhân viên sẽ đối chiếu ảnh giấy tờ bạn đã tải lên (vé học sinh, sinh viên) hoặc xem tuổi của trẻ (vé trẻ em). Nhớ mang theo thẻ gốc.</p>
         @endif
 
         <div class="e-ticket-divider" aria-hidden="true"></div>
@@ -94,23 +100,23 @@
             @endif
 
             @if ($booking->status === 'confirmed' && $booking->bookingSeats->isNotEmpty())
-                <p class="e-ticket-qr-hint">
-                    <i class="bi bi-qr-code-scan me-1" aria-hidden="true"></i>Mã QR riêng cho từng ghế. Đưa mã cho nhân viên soát vé ở cửa phòng chiếu
-                    <span class="d-block small text-secondary">Mẹo: tăng độ sáng màn hình để quét nhanh hơn.@if ($booking->bookingSeats->count() > 1)<span class="d-md-none"> Vuốt ngang để xem mã của ghế tiếp theo.</span>@endif</span>
-                </p>
                 <div class="e-ticket-qr-list mb-4">
-                    @foreach ($booking->bookingSeats as $bookingSeat)
-                        @if ($bookingSeat->ticket_code)
-                            <div class="e-ticket-qr" role="img" aria-label="Mã QR vé ghế {{ $seatLabelOf($bookingSeat) }}">
-                                {!! $bookingSeat->qrSvg() !!}
-                                <div class="e-ticket-qr-seat">
-                                    Ghế {{ $seatLabelOf($bookingSeat) }}
-                                    <small>{{ $startsAt->format('H:i d/m') }} · {{ $showtime->room->name }}</small>
-                                </div>
-                            </div>
-                        @endif
-                    @endforeach
+                    <div class="e-ticket-qr" role="img" aria-label="Mã QR của đơn {{ $booking->booking_code }}">
+                        {!! app(\App\Services\Ticket\CombinedTicketQr::class)->svg($booking) !!}
+                        <div class="e-ticket-qr-seat">
+                            {{ $booking->booking_code }}
+                            <small>{{ $startsAt->format('H:i d/m') }} · {{ $showtime->room->name }} · Ghế {{ $booking->bookingSeats->map($seatLabelOf)->join(', ') }}</small>
+                        </div>
+                    </div>
                 </div>
+                <p class="e-ticket-qr-hint">
+                    @if ($booking->tickets_printed_at)
+                        <i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i>Bạn đã nhận vé giấy tại quầy lúc {{ $booking->tickets_printed_at->format('H:i d/m/Y') }}. Đưa vé giấy cho nhân viên soát vé ở cửa phòng chiếu.
+                    @else
+                        <i class="bi bi-qr-code-scan me-1" aria-hidden="true"></i>Đưa mã này ra quầy vé để nhận vé giấy (mỗi ghế một vé{{ $booking->concessionOrders->where('status', 'paid')->isNotEmpty() ? ', bắp nước một vé riêng' : '' }}), rồi cầm vé giấy vào phòng chiếu.
+                    @endif
+                    <span class="d-block small text-secondary">Một mã dùng cho cả đơn. Mẹo: tăng độ sáng màn hình để quét nhanh hơn.</span>
+                </p>
             @endif
 
             <div class="e-ticket-money">
@@ -149,10 +155,6 @@
                         <a href="{{ app(\App\Services\Ticket\CalendarInvite::class)->googleUrl($booking) }}" target="_blank" rel="noopener" class="btn btn-outline-light"><i class="bi bi-calendar-plus"></i> Thêm vào Google Lịch</a>
                         <a href="{{ route('bookings.calendar', $booking) }}" class="btn btn-outline-light" title="Dùng cho iPhone, Outlook và lịch trên máy tính"><i class="bi bi-calendar-event"></i> Lưu vào lịch điện thoại</a>
                     @endif
-                    <form method="POST" action="{{ route('bookings.confirmation-email.resend', $booking) }}">
-                        @csrf
-                        <button type="submit" class="btn btn-outline-light">Gửi lại email xác nhận</button>
-                    </form>
                 @endif
                 <a href="{{ route('bookings.history') }}" class="btn btn-outline-light">Vé của tôi</a>
                 <a href="{{ route('showtimes.index') }}" class="btn btn-outline-light">Quay lại suất chiếu</a>
@@ -169,18 +171,25 @@
                 @endif
             </div>
 
-            @if ($booking->emailLogs->isNotEmpty())
-                <div class="mt-3 small text-secondary">
-                    <strong class="text-white">Lịch sử gửi email</strong>
-                    <ul class="mb-0 ps-3">
-                        @foreach ($booking->emailLogs as $log)
-                            <li>
-                                {{ $log->created_at->format('d/m/Y H:i') }} · {{ $log->kindLabel() }} ·
-                                {{ ['queued' => 'Đang chờ gửi', 'sent' => 'Đã gửi', 'failed' => 'Gửi thất bại'][$log->status] ?? $log->status }}
-                                đến {{ $log->recipient }}
-                            </li>
-                        @endforeach
-                    </ul>
+            @php
+                $confirmationEmail = $booking->emailLogs
+                    ->where('type', \App\Models\EmailLog::TYPE_BOOKING_CONFIRMATION)
+                    ->sortByDesc('id')
+                    ->first();
+            @endphp
+            @if ($isPaid && $confirmationEmail)
+                <div class="e-ticket-email mt-3 small" role="status">
+                    @if ($confirmationEmail->status === \App\Models\EmailLog::STATUS_SENT)
+                        <i class="bi bi-envelope-check text-success me-1" aria-hidden="true"></i>Đã gửi vé qua email tới <strong>{{ $confirmationEmail->recipient }}</strong> lúc {{ $confirmationEmail->sent_at?->format('H:i d/m/Y') }}.
+                    @elseif ($confirmationEmail->status === \App\Models\EmailLog::STATUS_FAILED)
+                        <i class="bi bi-envelope-exclamation text-warning me-1" aria-hidden="true"></i>Chưa gửi được email tới <strong>{{ $confirmationEmail->recipient }}</strong>. Vé trên trang này vẫn dùng bình thường.
+                    @else
+                        <i class="bi bi-envelope me-1" aria-hidden="true"></i>Đang gửi vé qua email tới <strong>{{ $confirmationEmail->recipient }}</strong>. Thư thường tới sau vài phút, nhớ xem cả mục Thư rác.
+                    @endif
+                    <form method="POST" action="{{ route('bookings.confirmation-email.resend', $booking) }}" class="d-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-link btn-sm p-0 ms-1 align-baseline">Chưa nhận được email? Gửi lại</button>
+                    </form>
                 </div>
             @endif
         </div>

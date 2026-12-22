@@ -56,6 +56,10 @@ class SystemHealth
     {
         $label = 'Gửi email trong nền';
         $connection = config('queue.default');
+        if (config('mail.send_now', true) && $connection !== 'sync') {
+            return $this->row('queue', $label, 'ok',
+                'Email vé được gửi ngay sau khi khách thanh toán, không cần chương trình chạy nền. Email gửi lỗi được tự thử lại 5 phút một lần.');
+        }
         if ($connection === 'sync') {
             return $this->row('queue', $label, 'warn',
                 'Email được gửi ngay khi khách bấm, nên trang có thể chậm vài giây nếu hộp thư gửi đi phản hồi chậm.',
@@ -89,6 +93,11 @@ class SystemHealth
     {
         $failed = EmailLog::query()->where('status', EmailLog::STATUS_FAILED)->where('created_at', '>=', now()->subDay())->count();
         $stuck = EmailLog::query()->where('status', EmailLog::STATUS_QUEUED)->where('created_at', '<', now()->subMinutes(15))->count();
+        if (in_array(config('mail.default'), ['log', 'array'], true)) {
+            return $this->row('emails', 'Email cho khách', 'fail',
+                'Email chưa gửi ra ngoài được vì chưa cài hộp thư gửi đi. Khách sẽ không nhận được email vé.',
+                'Điền MAIL_MAILER=smtp, MAIL_HOST, MAIL_USERNAME, MAIL_PASSWORD (mật khẩu ứng dụng Gmail) trong tệp .env rồi chạy php artisan config:clear.');
+        }
         $status = $failed > 0 || $stuck > 0 ? 'warn' : 'ok';
 
         return $this->row('emails', 'Email cho khách', $status,

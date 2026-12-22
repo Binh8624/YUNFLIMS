@@ -7,11 +7,20 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <span class="hero-kicker">QUẢN LÝ ĐƠN</span>
-            <h1 class="h2 mt-2 mb-0">Tra cứu và in lại vé</h1>
+            <h1 class="h2 mt-2 mb-0">Nhận vé, tra cứu và in lại vé</h1>
         </div>
     </div>
 
     @if ($errors->any())<div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
+
+    <form method="POST" action="{{ route('staff.tickets.lookup') }}" class="cinema-panel p-3 mb-3">
+        @csrf
+        <label class="form-label fw-bold" for="issue-code"><i class="bi bi-qr-code-scan me-1" aria-hidden="true"></i>Khách nhận vé tại quầy: quét mã QR của khách hoặc nhập mã đơn</label>
+        <div class="d-flex gap-2">
+            <input id="issue-code" name="code" class="form-control form-control-lg" value="{{ old('code') }}" autocomplete="off" placeholder="VD: YF-ABC123XYZ789" autofocus>
+            <button class="btn btn-red btn-lg" type="submit">Mở</button>
+        </div>
+    </form>
 
     <form method="GET" class="cinema-panel p-3 mb-4">
         <div class="row g-2 align-items-end">

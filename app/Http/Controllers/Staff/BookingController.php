@@ -111,11 +111,8 @@ class BookingController extends Controller
             return back()->withErrors(['booking' => 'Chỉ in lại vé cho đơn đã thanh toán.']);
         }
 
-        $this->log($request, 'staff.bookings.reprint', $booking);
-
-        return redirect()->route('staff.bookings.show', [$booking, ...$request->query()])
-            ->with('print', true)
-            ->with('success', 'Đã ghi nhận in lại vé.');
+        // In lại vé giấy đi qua trang quầy vé (ghi nhận và in mỗi ghế một vé).
+        return redirect()->route('staff.bookings.issue', $booking);
     }
 
     private function log(Request $request, string $action, Booking $booking): void

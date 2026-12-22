@@ -35,7 +35,7 @@ class ScanController extends Controller
         $combinedCode = CombinedTicketQr::bookingCodeFrom((string) $request->input('code', ''));
         if ($combinedCode !== null) {
             $request->validate(['code' => ['required', 'string', 'max:3000']]);
-            $result = $this->lookupCombined($combinedCode, $request->user());
+            $result = $this->mustPrint($this->lookupCombined($combinedCode, $request->user()), $combinedCode, $request->user());
 
             return $request->expectsJson()
                 ? response()->json($result, $result['valid'] ? 200 : 422)
@@ -211,6 +211,9 @@ class ScanController extends Controller
                 if ($details['error'] ?? false) {
                     return $details;
                 }
+                if (! $booking->tickets_printed_at) {
+                    return $this->mustPrint(['type' => 'ticket'], $booking->booking_code, $user);
+                }
                 if ($seatTicket->ticket_status === 'cancelled') {
                     return ['valid' => false, 'status' => 'cancelled', 'type' => 'ticket', 'message' => 'Vé này thuộc đơn đã hủy.'];
                 }
@@ -277,56 +280,31 @@ class ScanController extends Controller
             if ($details['error'] ?? false) {
                 return $details;
             }
-            $bookingSeats = BookingSeat::query()
-                ->where('booking_id', $booking->id)
-                ->lockForUpdate()
-                ->with('seat')
-                ->get();
-            if ($bookingSeats->isEmpty()) {
-                return ['valid' => false, 'status' => 'invalid', 'type' => 'ticket', 'message' => 'Đơn không có vé ghế hợp lệ.'];
-            }
-            $usedTicketCount = $bookingSeats->where('ticket_status', 'used')->count();
-            if ($usedTicketCount === $bookingSeats->count()) {
-                return ['valid' => false, 'status' => 'used', 'type' => 'ticket', 'message' => 'Tất cả vé trong đơn này đã được quét.'];
-            }
-            if ($usedTicketCount > 0) {
-                return [
-                    'valid' => false,
-                    'status' => 'used',
-                    'type' => 'ticket',
-                    'message' => 'Một phần vé của đơn đã được quét. Vui lòng quét mã QR riêng của từng ghế còn lại.',
-                ];
-            }
 
-            $usedAt = now();
-            foreach ($bookingSeats as $bookingSeat) {
-                $bookingSeat->update([
-                    'ticket_status' => 'used',
-                    'ticket_used_at' => $usedAt,
-                    'checked_in_by' => $user->id,
-                ]);
-            }
-            $booking->update([
-                'ticket_status' => 'used',
-                'ticket_used_at' => $usedAt,
-                'checked_in_by' => $user->id,
-                'checkin_count' => ($booking->checkin_count ?? 0) + $bookingSeats->count(),
-            ]);
-            $this->log($user->id, 'staff.scan.ticket', 'Booking', $booking->id, $request);
-
-            return [
-                'valid' => true,
-                'status' => 'valid',
-                'type' => 'ticket',
-                'message' => 'Mã đơn cũ hợp lệ. Đã xác nhận tất cả vé chưa soát trong đơn.',
-                'code' => $booking->booking_code,
-                'movie' => $details['movie'],
-                'showtime' => $details['showtime'],
-                'room' => $details['room'],
-                'seats' => $bookingSeats->map(fn (BookingSeat $bookingSeat) => $this->seatLabel($bookingSeat))->values(),
-                'proof' => $this->notes($bookingSeats),
-            ];
+            // Mã đơn không dùng để vào phòng: khách phải ra quầy in vé giấy, mỗi ghế một vé.
+            return $this->mustPrint(['type' => 'ticket'], $booking->booking_code, $user);
         });
+    }
+
+    /**
+     * Mã QR chung / mã đơn chỉ dùng ở quầy vé. Ở cửa phòng chiếu và quầy bắp nước: mời khách ra quầy in vé giấy.
+     */
+    private function mustPrint(array $result, string $bookingCode, $user): array
+    {
+        if (($result['valid'] ?? true) === false && ($result['status'] ?? null) === 'invalid') {
+            return $result;
+        }
+        $booking = Booking::query()->where('booking_code', $bookingCode)->first();
+        $printedAt = $booking?->tickets_printed_at;
+
+        return array_merge($result, [
+            'valid' => false,
+            'status' => 'must_print',
+            'message' => $printedAt
+                ? 'Đây là mã đơn, không phải vé giấy. Đơn đã in vé giấy lúc '.$printedAt->format('H:i d/m').': mời khách đưa vé giấy của từng ghế, làm mất thì ra quầy in lại.'
+                : 'Đây là mã đơn, chưa phải vé giấy. Mời khách ra quầy vé để in vé (mỗi ghế một vé) rồi mới vào phòng chiếu.',
+            'issue_url' => $booking && $user->can('sell-tickets') ? route('staff.bookings.issue', $booking) : null,
+        ]);
     }
 
     /** Tên ghế, kèm loại vé nếu là vé ưu đãi (để nhân viên biết cần kiểm tra giấy tờ). */
@@ -357,6 +335,7 @@ class ScanController extends Controller
     private function proofNote($bookingSeats): ?string
     {
         $notes = collect($bookingSeats)
+            ->whereNull('proof_status')
             ->pluck('ticket_type')
             ->filter(fn ($type) => isset(TicketTypePricing::PROOF[$type]))
             ->unique()

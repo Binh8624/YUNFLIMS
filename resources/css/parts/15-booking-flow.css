@@ -831,8 +831,8 @@
 
 .e-ticket-qr svg {
     display: block;
-    width: 220px;
-    height: 220px;
+    width: 240px;
+    height: 240px;
 }
 
 .e-ticket-qr-seat {
@@ -988,15 +988,9 @@
         padding: 1.25rem;
     }
 
-    /* Điện thoại: vuốt ngang để xem mã QR của từng ghế. */
-    .e-ticket-qr-list {
-        flex-wrap: nowrap;
-        justify-content: flex-start;
-    }
-
     .e-ticket-qr svg {
-        width: min(64vw, 240px);
-        height: min(64vw, 240px);
+        width: min(70vw, 260px);
+        height: min(70vw, 260px);
     }
 }
 

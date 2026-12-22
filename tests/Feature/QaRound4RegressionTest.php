@@ -357,12 +357,13 @@ class QaRound4RegressionTest extends TestCase
     {
         config(['cinema.checkin_open_minutes' => 60]);
         $booking = $this->makeBooking(); // suất chiếu ngày mai
-        $booking->update(['status' => 'confirmed', 'payment_status' => 'paid', 'paid_at' => now()]);
+        $booking->update(['status' => 'confirmed', 'payment_status' => 'paid', 'paid_at' => now(), 'tickets_printed_at' => now()]);
         $checker = User::factory()->create(['role' => User::ROLE_TICKET_CHECKER]);
         $checker->forceFill(['is_active' => true])->save();
         $checker->cinemas()->sync([$booking->showtime->room->cinema_id]);
+        $ticketCode = $booking->bookingSeats()->orderBy('id')->value('ticket_code');
         $scan = fn () => $this->actingAs($checker)->postJson(route('staff.scanner.scan'), [
-            'code' => $booking->booking_code, 'scan_type' => 'ticket', 'showtime_id' => $booking->showtime_id,
+            'code' => $ticketCode, 'scan_type' => 'ticket', 'showtime_id' => $booking->showtime_id,
         ]);
 
         $scan()->assertStatus(422)->assertJson(['status' => 'too_early']);

@@ -119,6 +119,38 @@
                 </div>
             </div>
 
+            <div class="card bg-dark border-secondary mb-4 cinema-panel" id="discount-proof">
+                <div class="card-body p-4">
+                    <h2 class="h4 mb-2">Ảnh thẻ học sinh, sinh viên</h2>
+                    <p class="small text-secondary">Lưu sẵn ảnh thẻ học sinh, sinh viên hoặc căn cước của bạn để lần sau đặt vé ưu đãi chỉ cần chọn lại, khỏi chụp lại. Ảnh được giữ kín, chỉ nhân viên quầy vé xem khi bạn nhận vé.</p>
+                    @error('proof')<div class="alert alert-danger py-2 small">{{ $message }}</div>@enderror
+                    @error('proof_consent')<div class="alert alert-danger py-2 small">{{ $message }}</div>@enderror
+                    @if ($user->discount_proof_path)
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                            <img src="{{ route('profile.discount-proof') }}" alt="Ảnh giấy tờ đã lưu" class="rounded border border-secondary" style="max-height: 140px">
+                            <div class="small">
+                                <div class="text-success"><i class="bi bi-check-circle me-1"></i>Đã lưu lúc {{ $user->discount_proof_uploaded_at?->format('H:i d/m/Y') }}</div>
+                                <form method="POST" action="{{ route('profile.discount-proof.destroy') }}" class="mt-2" onsubmit="return confirm('Xóa ảnh giấy tờ đã lưu?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa ảnh</button>
+                                </form>
+                            </div>
+                        </div>
+                    @endif
+                    <form method="POST" action="{{ route('profile.discount-proof.store') }}" enctype="multipart/form-data">
+                        @csrf
+                        <label class="form-label small" for="profile-proof">{{ $user->discount_proof_path ? 'Đổi ảnh khác' : 'Chọn hoặc chụp ảnh' }}</label>
+                        <x-ui.photo-input id="profile-proof" name="proof" required />
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="proof_consent" value="1" id="profile-proof-consent" required>
+                            <label class="form-check-label small" for="profile-proof-consent">Tôi đồng ý cho rạp xem ảnh này để kiểm tra vé ưu đãi.</label>
+                        </div>
+                        <button type="submit" class="btn btn-outline-light mt-3">Lưu ảnh</button>
+                    </form>
+                </div>
+            </div>
+
             <div class="card bg-dark border-secondary cinema-panel">
                 <div class="card-body p-4">
                     <h2 class="h4 mb-3">Đổi mật khẩu</h2>

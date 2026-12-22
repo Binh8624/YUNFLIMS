@@ -16,6 +16,10 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    // true: email vé gửi ngay sau khi trả trang cho khách, không cần chạy "php artisan queue:work".
+    // false: email xếp vào hàng đợi, cần chương trình chạy nền (queue:work).
+    'send_now' => (bool) env('MAIL_SEND_NOW', true),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

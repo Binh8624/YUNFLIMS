@@ -106,38 +106,23 @@
                                 </tr>
                             </table>
 
-                            @if ($ticketQrCodes->isNotEmpty())
-                                <div style="margin:24px 0;text-align:center;">
-                                    <p style="margin:0 0 14px;color:#374151;font-weight:700;">Mã QR riêng cho từng ghế</p>
-                                    @foreach ($ticketQrCodes as $index => $ticket)
-                                        <div style="display:inline-block;vertical-align:top;margin:8px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;">
-                                            <img src="{{ $message->embedData($ticket['image'], 'ticket-'.($index + 1).'.png', 'image/png') }}" width="160" height="160" alt="Mã QR vé ghế {{ $ticket['seat'] }}" style="display:block;width:160px;height:160px;margin:0 auto;">
-                                            <div style="margin-top:8px;font-size:13px;font-weight:700;">Ghế {{ $ticket['seat'] }}</div>
-                                            @if (! empty($ticket['ticketType']))<div style="margin-top:2px;color:#b45309;font-size:12px;">Vé {{ $ticket['ticketType'] }} · mang giấy tờ để kiểm tra</div>@endif
-                                            <div style="margin-top:4px;color:#6b7280;font-size:11px;">{{ $ticket['code'] }}</div>
-                                        </div>
-                                    @endforeach
-                                    <p style="margin:10px 0 0;color:#6b7280;font-size:13px;">Mỗi mã QR chỉ sử dụng một lần cho đúng ghế ghi trên vé.</p>
+                            <div style="margin:24px 0;text-align:center;">
+                                <p style="margin:0 0 14px;color:#374151;font-weight:700;">Mã QR của đơn (một mã cho cả đơn)</p>
+                                <div style="display:inline-block;padding:12px;border:1px solid #e5e7eb;border-radius:8px;">
+                                    <img src="{{ $message->embedData($combinedQrPng, 'ma-don.png', 'image/png') }}" width="220" height="220" alt="Mã QR của đơn {{ $booking->booking_code }}" style="display:block;width:220px;height:220px;margin:0 auto;">
+                                    <div style="margin-top:8px;font-size:16px;font-weight:700;letter-spacing:.04em;">{{ $booking->booking_code }}</div>
+                                    <div style="margin-top:2px;color:#6b7280;font-size:12px;">Ghế {{ $ticketQrCodes->pluck('seat')->join(', ') }}{{ $concessionOrders->isNotEmpty() ? ' · có bắp nước' : '' }}</div>
                                 </div>
-                            @endif
-
-                            @if ($concessionQrCodes->isNotEmpty())
-                                <div style="margin:24px 0;text-align:center;">
-                                    <p style="margin:0 0 14px;color:#374151;font-weight:700;">Mã QR nhận đồ ăn (dùng riêng, không dùng để vào phòng chiếu)</p>
-                                    @foreach ($concessionQrCodes as $index => $food)
-                                        <div style="display:inline-block;vertical-align:top;margin:8px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;">
-                                            <img src="{{ $message->embedData($food['image'], 'food-'.($index + 1).'.png', 'image/png') }}" width="160" height="160" alt="Mã QR đơn đồ ăn {{ $food['code'] }}" style="display:block;width:160px;height:160px;margin:0 auto;">
-                                            <div style="margin-top:8px;color:#6b7280;font-size:11px;">{{ $food['code'] }}</div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @endif
+                                @if ($ticketQrCodes->contains(fn ($ticket) => ! empty($ticket['ticketType'])))
+                                    <p style="margin:10px 0 0;color:#b45309;font-size:13px;">Đơn có vé ưu đãi: nhân viên quầy sẽ kiểm tra giấy tờ khi in vé. Nhớ mang theo thẻ gốc.</p>
+                                @endif
+                            </div>
 
                             <div style="margin:18px 0 0;padding:14px 16px;background:#f9fafb;border-radius:8px;color:#374151;font-size:13px;line-height:1.6;">
                                 <strong>Hướng dẫn sử dụng</strong><br>
                                 1. Đến rạp trước giờ chiếu ít nhất 15 phút.<br>
-                                2. Đưa mã QR từng ghế cho nhân viên soát vé tại cửa phòng chiếu. Mỗi mã chỉ dùng được một lần.<br>
-                                3. Đưa mã QR đồ ăn tại quầy bắp nước để nhận hàng.<br>
+                                2. Đưa mã QR trên ra quầy vé. Nhân viên quét mã và in vé giấy cho bạn: mỗi ghế một vé, bắp nước một vé riêng.<br>
+                                3. Đưa vé giấy cho nhân viên soát vé ở cửa phòng chiếu, vé bắp nước đưa ở quầy bắp nước.<br>
                                 4. Không chia sẻ mã QR cho người khác.
                             </div>
 

@@ -63,39 +63,37 @@
     <tr><td class="label">Thanh toán</td><td>{{ $paymentLabel }}@if ($booking->paid_at) · {{ $booking->paid_at->format('d/m/Y H:i') }}@endif</td></tr>
 </table>
 
-<h3>Vé ({{ $tickets->count() }} ghế)</h3>
-@foreach ($tickets as $ticket)
-    <table class="ticket"><tr>
-        <td>
-            <div class="muted">Ghế</div>
-            <div class="seat">{{ $ticket['seat'] }}</div>
-            <div>{{ $seatTypes[$ticket['type']] ?? \App\Support\Labels::seatType((string) $ticket['type']) }} · {{ $money($ticket['price']) }}</div>
-            @if (! empty($ticket['ticketType']))<div><strong>Vé {{ $ticket['ticketType'] }}</strong> (xuất trình giấy tờ khi vào phòng)</div>@endif
-            <div style="margin-top:6px" class="muted">Mã vé</div>
-            <div class="code">{{ $ticket['code'] }}</div>
-            @if ($ticket['used'])
-                <span class="badge badge-used">ĐÃ SỬ DỤNG</span>
-            @endif
-        </td>
-        <td class="qr"><img src="{{ $ticket['qr'] }}" alt="QR {{ $ticket['code'] }}"></td>
-    </tr></table>
-@endforeach
+<table class="ticket"><tr>
+    <td>
+        <div class="muted">Mã đơn (một mã cho cả đơn)</div>
+        <div class="seat">{{ $booking->booking_code }}</div>
+        <div style="margin-top:6px">Đưa mã QR này ra <strong>quầy vé</strong> để nhận vé giấy: mỗi ghế một vé{{ $concessionOrders->isNotEmpty() ? ', bắp nước một vé riêng' : '' }}. Cầm vé giấy vào phòng chiếu.</div>
+        @if ($booking->tickets_printed_at)
+            <span class="badge badge-used">ĐÃ NHẬN VÉ GIẤY {{ $booking->tickets_printed_at->format('H:i d/m') }}</span>
+        @endif
+    </td>
+    <td class="qr"><img src="{{ $combinedQr }}" alt="QR {{ $booking->booking_code }}"></td>
+</tr></table>
+
+<h3>Ghế ({{ $tickets->count() }})</h3>
+<table class="lines">
+    @foreach ($tickets as $ticket)
+        <tr>
+            <td>Ghế <strong>{{ $ticket['seat'] }}</strong> · {{ $seatTypes[$ticket['type']] ?? \App\Support\Labels::seatType((string) $ticket['type']) }}@if (! empty($ticket['ticketType'])) · Vé {{ $ticket['ticketType'] }}@endif</td>
+            <td class="right">{{ $money($ticket['price']) }}</td>
+        </tr>
+    @endforeach
+</table>
 
 @if ($concessionOrders->isNotEmpty())
     <h3>Bắp nước</h3>
-    @foreach ($concessionOrders as $order)
-        <table class="ticket"><tr>
-            <td>
-                <div class="muted">Mã nhận đồ ăn: <span class="code">{{ $order['code'] }}</span></div>
-                <table class="lines" style="margin-top:4px">
-                    @foreach ($order['items'] as $item)
-                        <tr><td>{{ $item->quantity }} × {{ $item->product_name }}</td><td class="right">{{ $money($item->line_total) }}</td></tr>
-                    @endforeach
-                </table>
-            </td>
-            <td class="qr"><img src="{{ $order['qr'] }}" alt="QR {{ $order['code'] }}"></td>
-        </tr></table>
-    @endforeach
+    <table class="lines">
+        @foreach ($concessionOrders as $order)
+            @foreach ($order['items'] as $item)
+                <tr><td>{{ $item->quantity }} × {{ $item->product_name }}</td><td class="right">{{ $money($item->line_total) }}</td></tr>
+            @endforeach
+        @endforeach
+    </table>
 @endif
 
 <h3>Thanh toán</h3>
@@ -111,7 +109,7 @@
 </table>
 
 <div class="note">
-    Đưa mã QR của từng ghế cho nhân viên soát vé. Mỗi mã chỉ quét được một lần. Vui lòng có mặt trước giờ chiếu 15 phút.
+    Ra quầy vé nhận vé giấy trước giờ chiếu ít nhất 15 phút. Vé học sinh, sinh viên, trẻ em được kiểm tra giấy tờ khi nhận vé.
     Không chia sẻ ảnh mã QR cho người khác. Vé được xuất lúc {{ now()->format('d/m/Y H:i') }}.
 </div>
 </body>

@@ -101,17 +101,70 @@ class ConfirmationMailer
             ]);
 
             $logId = $log->id;
-            // Lỗi hàng đợi/gửi mail không được làm hỏng luồng thanh toán đã ghi nhận thành công.
-            DB::afterCommit(function () use ($logId) {
-                try {
-                    SendConfirmationEmail::dispatch($logId);
-                } catch (Throwable $exception) {
-                    report($exception);
-                }
-            });
+            DB::afterCommit(fn () => self::deliver($logId));
 
             return $log;
         });
+    }
+
+    /**
+     * Gửi một email đã ghi trong email_logs.
+     * - Mặc định (MAIL_SEND_NOW=true): gửi ngay sau khi trả trang cho khách, không cần chạy "php artisan queue:work".
+     *   Lỗi gửi (mất mạng, sai mật khẩu hộp thư) để lại trạng thái "đang chờ" và được retryUnsent() thử lại.
+     * - MAIL_SEND_NOW=false: xếp vào hàng đợi như cũ, cần chương trình chạy nền.
+     * Lỗi gửi mail không bao giờ được làm hỏng luồng thanh toán đã ghi nhận thành công.
+     */
+    public static function deliver(int $logId): void
+    {
+        if (! config('mail.send_now', true) || config('queue.default') === 'sync') {
+            try {
+                SendConfirmationEmail::dispatch($logId);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+
+            return;
+        }
+
+        $send = static function () use ($logId) {
+            try {
+                SendConfirmationEmail::dispatchSync($logId);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        };
+
+        app()->runningInConsole() ? $send() : app()->terminating($send);
+    }
+
+    /**
+     * Thử gửi lại các email còn đang chờ (lần trước gửi lỗi, hoặc máy tắt giữa chừng).
+     * Chỉ dùng khi gửi ngay (MAIL_SEND_NOW=true); có chương trình chạy nền thì hàng đợi tự thử lại.
+     */
+    public function retryUnsent(int $limit = 10): int
+    {
+        if (! config('mail.send_now', true)) {
+            return 0;
+        }
+
+        $ids = EmailLog::query()
+            ->where('status', EmailLog::STATUS_QUEUED)
+            ->where('attempts', '<', SendConfirmationEmail::TRIES)
+            ->whereBetween('created_at', [now()->subDays(2), now()->subMinutes(2)])
+            ->where('updated_at', '<', now()->subMinutes(2))
+            ->orderBy('id')
+            ->limit($limit)
+            ->pluck('id');
+
+        foreach ($ids as $id) {
+            try {
+                SendConfirmationEmail::dispatchSync($id);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $ids->count();
     }
 
     private function assertCanResend($history): void

@@ -72,28 +72,85 @@
 
         <div class="col-lg-8">
             @if ($hasTicketChoices)
-                <form method="POST" action="{{ route('bookings.ticket-types', $booking) }}" class="ys-panel" aria-labelledby="ticket-type-heading">
+                @php
+                    $savedProof = auth()->user()->discount_proof_path;
+                    $missingProof = $booking->seatsMissingProof();
+                @endphp
+                <form method="POST" action="{{ route('bookings.ticket-types', $booking) }}" enctype="multipart/form-data" class="ys-panel" aria-labelledby="ticket-type-heading" id="ticket-type-form">
                     @csrf
                     <h2 id="ticket-type-heading" class="ys-panel-title"><i class="bi bi-person-vcard" aria-hidden="true"></i>Loại vé</h2>
-                    <p class="small text-secondary mb-3">Học sinh, sinh viên, người dưới 22 tuổi và trẻ em được giá ưu đãi. Nhớ mang theo thẻ học sinh, sinh viên, căn cước hoặc giấy tờ chứng minh tuổi: nhân viên sẽ kiểm tra khi vào phòng chiếu.</p>
-                    <div class="row g-2">
+                    <p class="small text-secondary mb-1">Học sinh, sinh viên, người dưới 22 tuổi và trẻ em được giá ưu đãi.</p>
+                    <ul class="small text-secondary mb-3 ps-3">
+                        <li><strong class="text-white">Vé học sinh, sinh viên, dưới 22 tuổi:</strong> tải ảnh thẻ học sinh, sinh viên hoặc căn cước của người xem ghế đó. Chưa có ảnh thì chưa thanh toán được. Nhân viên quầy sẽ đối chiếu ảnh và thẻ gốc khi in vé.</li>
+                        <li><strong class="text-white">Vé trẻ em dưới 13 tuổi:</strong> không cần tải ảnh, nhân viên kiểm tra tại quầy khi in vé. Trẻ phải đi cùng người lớn.</li>
+                    </ul>
+                    @if ($missingProof !== [])
+                        <div class="alert alert-warning py-2 small" role="alert"><i class="bi bi-exclamation-triangle me-1"></i>Còn thiếu ảnh giấy tờ cho ghế {{ implode(', ', $missingProof) }}.</div>
+                    @endif
+                    @error('proof_consent')<div class="alert alert-danger py-2 small">{{ $message }}</div>@enderror
+                    @error('proofs.*')<div class="alert alert-danger py-2 small">{{ $message }}</div>@enderror
+                    <div class="row g-3">
                         @foreach ($activeSeats as $bookingSeat)
-                            @php($seatLabel = $seatLabelOf($bookingSeat))
-                            <div class="col-sm-6">
+                            @php
+                                $seatLabel = $seatLabelOf($bookingSeat);
+                                $currentType = $bookingSeat->ticket_type ?? 'adult';
+                            @endphp
+                            <div class="col-sm-6" data-ticket-seat>
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="ys-seat-chip justify-content-center ys-minw-3">{{ $seatLabel }}</span>
                                     <label class="visually-hidden" for="ticket-type-{{ $bookingSeat->seat_id }}">Loại vé ghế {{ $seatLabel }}</label>
-                                    <select id="ticket-type-{{ $bookingSeat->seat_id }}" name="ticket_types[{{ $bookingSeat->seat_id }}]" class="form-select form-select-sm">
+                                    <select id="ticket-type-{{ $bookingSeat->seat_id }}" name="ticket_types[{{ $bookingSeat->seat_id }}]" class="form-select form-select-sm" data-ticket-type>
                                         @foreach ($ticketChoices[$bookingSeat->seat_id] ?? ['adult' => (float) $bookingSeat->price] as $type => $price)
-                                            <option value="{{ $type }}" @selected(($bookingSeat->ticket_type ?? 'adult') === $type)>{{ \App\Services\TicketTypePricing::label($type) }} · {{ number_format($price, 0, ',', '.') }} đ</option>
+                                            <option value="{{ $type }}" @selected($currentType === $type)>{{ \App\Services\TicketTypePricing::label($type) }} · {{ number_format($price, 0, ',', '.') }} đ</option>
                                         @endforeach
                                     </select>
+                                </div>
+                                <div class="mt-2 small" data-proof-box @if ($currentType !== 'student') hidden @endif>
+                                    @if ($bookingSeat->proof_path)
+                                        <div class="text-success mb-1"><i class="bi bi-check-circle me-1"></i>Đã có ảnh giấy tờ.
+                                            <a href="{{ route('bookings.proof', [$booking, $bookingSeat]) }}" target="_blank" rel="noopener">Xem ảnh</a></div>
+                                        <label class="form-label small text-secondary mb-1" for="proof-{{ $bookingSeat->seat_id }}">Đổi ảnh khác (không bắt buộc)</label>
+                                    @else
+                                        <label class="form-label small mb-1" for="proof-{{ $bookingSeat->seat_id }}">Ảnh thẻ học sinh, sinh viên hoặc căn cước <span class="text-danger">*</span></label>
+                                    @endif
+                                    <x-ui.photo-input :id="'proof-'.$bookingSeat->seat_id" :name="'proofs['.$bookingSeat->seat_id.']'" />
+                                    @if ($savedProof)
+                                        <div class="form-check mt-1">
+                                            <input class="form-check-input" type="radio" name="use_saved_proof" value="{{ $bookingSeat->seat_id }}" id="use-saved-{{ $bookingSeat->seat_id }}">
+                                            <label class="form-check-label" for="use-saved-{{ $bookingSeat->seat_id }}">Dùng ảnh đã lưu trong tài khoản cho ghế này</label>
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="mt-2 small text-secondary" data-child-note @if ($currentType !== 'child') hidden @endif>
+                                    <i class="bi bi-info-circle me-1"></i>Không cần ảnh. Nhân viên kiểm tra tuổi của trẻ tại quầy khi in vé.
                                 </div>
                             </div>
                         @endforeach
                     </div>
+                    <div class="mt-3 small" data-consent @if (! $activeSeats->contains(fn ($seat) => ($seat->ticket_type ?? 'adult') === 'student')) hidden @endif>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="proof_consent" value="1" id="proof-consent" @checked(old('proof_consent'))>
+                            <label class="form-check-label" for="proof-consent">Tôi đồng ý cho rạp xem ảnh này để kiểm tra vé ưu đãi. Ảnh được giữ kín và tự xóa 7 ngày sau suất chiếu.</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="save_to_account" value="1" id="save-to-account">
+                            <label class="form-check-label" for="save-to-account">Lưu ảnh của tôi vào tài khoản để lần sau khỏi chụp lại</label>
+                        </div>
+                    </div>
                     <button type="submit" class="btn btn-sm btn-outline-light mt-3">Cập nhật loại vé</button>
                 </form>
+                <script>
+                    document.querySelectorAll('#ticket-type-form [data-ticket-seat]').forEach((seat) => {
+                        const select = seat.querySelector('[data-ticket-type]');
+                        const sync = () => {
+                            seat.querySelector('[data-proof-box]').hidden = select.value !== 'student';
+                            seat.querySelector('[data-child-note]').hidden = select.value !== 'child';
+                            document.querySelector('#ticket-type-form [data-consent]').hidden =
+                                ![...document.querySelectorAll('#ticket-type-form [data-ticket-type]')].some((item) => item.value === 'student');
+                        };
+                        select.addEventListener('change', sync);
+                    });
+                </script>
             @endif
 
             <section class="ys-panel" aria-labelledby="concession-heading">
@@ -186,6 +243,9 @@
 
             <section class="ys-panel" aria-labelledby="payment-gateway-title">
                 <h2 id="payment-gateway-title" class="ys-panel-title"><i class="bi bi-wallet2" aria-hidden="true"></i>Chọn phương thức thanh toán</h2>
+                @if (($ticketChoices ?? []) !== [] && $booking->seatsMissingProof() !== [])
+                    <div class="alert alert-warning small py-2"><i class="bi bi-person-vcard me-1"></i>Ghế {{ implode(', ', $booking->seatsMissingProof()) }} là vé học sinh, sinh viên nhưng chưa có ảnh giấy tờ. Hãy tải ảnh ở mục "Loại vé" phía trên rồi mới thanh toán.</div>
+                @endif
 
                 @if ($paymentGateways !== [])
                     <div class="pay-methods">
