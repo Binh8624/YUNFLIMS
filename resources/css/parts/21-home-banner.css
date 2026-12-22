@@ -1,0 +1,153 @@
+/* ===== Ảnh lớn đầu trang chủ: ảnh ngang đúng tỉ lệ, chữ cùng một vị trí ở mọi phim ===== */
+
+.home-page .cinema-hero,
+.home-page .cinema-hero .carousel-item {
+    background: #101014;
+}
+
+/* Khung ảnh giữ đúng tỉ lệ 21:9 của ảnh ngang, nằm sát phải và cao bằng banner.
+   Màn hình rất rộng thì khung chỉ rộng thêm cho đủ, ảnh cắt bớt mép chứ không bị kéo méo. */
+.home-page .cinema-hero .hero-backdrop {
+    inset: 0 0 0 auto;
+    width: auto;
+    min-width: 62%;
+    max-width: 100%;
+    height: 100%;
+    aspect-ratio: 21 / 9;
+}
+
+.home-page .cinema-hero .hero-backdrop img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+}
+
+/* Mép trái và mép dưới của ảnh tan dần vào nền tối. */
+.home-page .cinema-hero .hero-backdrop::after {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, #101014 0%, rgb(16 16 20 / 78%) 20%, rgb(16 16 20 / 45%) 42%, transparent 64%),
+        linear-gradient(0deg, #101014 0%, transparent 28%);
+    content: "";
+}
+
+.home-page .cinema-hero .carousel-item::after {
+    display: none;
+}
+
+/* Mọi phim dùng chung các hàng: nhãn, tên, mô tả, thông tin, nút. Mỗi hàng cao bằng phim dài nhất,
+   nên khi chuyển phim từng dòng chữ và nút vẫn đứng yên một chỗ. */
+.home-page .cinema-hero .carousel-inner {
+    grid-template-rows: 1fr repeat(5, auto) 1fr;
+}
+
+.home-page .cinema-hero .carousel-item,
+.home-page .cinema-hero .carousel-item .container,
+.home-page .cinema-hero .hero-layout,
+.home-page .cinema-hero .hero-content {
+    display: grid;
+    grid-template-rows: subgrid;
+}
+
+.home-page .cinema-hero .carousel-item {
+    grid-area: 1 / 1 / -1 / 1;
+    align-items: stretch;
+}
+
+.home-page .cinema-hero .carousel-item .container,
+.home-page .cinema-hero .hero-layout {
+    grid-row: 1 / -1;
+}
+
+.home-page .cinema-hero .hero-layout {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 2.5rem;
+}
+
+.home-page .cinema-hero .hero-content {
+    grid-row: 2 / span 5;
+    grid-column: 1;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    max-width: 640px;
+}
+
+.home-page .cinema-hero .hero-poster {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    align-self: center;
+}
+
+/* Tên phim luôn chiếm một ô cao như nhau: tên ngắn chữ to, tên vừa chữ vừa, tên dài chữ nhỏ hai dòng. */
+.home-page .cinema-hero h1 {
+    --title-row: clamp(3.3rem, 5.5vw, 5rem);
+    display: -webkit-box;
+    max-width: none;
+    height: var(--title-row);
+    margin: .75rem 0;
+    overflow: hidden;
+    font-size: calc(var(--title-row) * .8);
+    line-height: var(--title-row);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+}
+
+.home-page .cinema-hero h1.is-medium {
+    font-size: calc(var(--title-row) * .54);
+}
+
+.home-page .cinema-hero h1.is-long {
+    max-width: 13em;
+    font-size: calc(var(--title-row) * .4);
+    line-height: calc(var(--title-row) / 2);
+    -webkit-line-clamp: 2;
+}
+
+.home-page .cinema-hero .hero-description {
+    margin: 0 0 1rem;
+}
+
+.home-page .cinema-hero .hero-actions {
+    margin-top: 1.5rem;
+}
+
+@media (min-width: 992px) {
+    .home-page .cinema-hero {
+        min-height: clamp(460px, 36vw, 660px);
+    }
+}
+
+@media (max-width: 767.98px) {
+    .home-page .cinema-hero h1 {
+        --title-row: 2.8rem;
+    }
+
+    .home-page .cinema-hero .carousel-inner {
+        grid-template-rows: auto repeat(5, auto) auto;
+    }
+
+    /* Mũi tên chuyển phim nằm trên ảnh, không đè lên chữ. */
+    .home-page .cinema-hero:has(.hero-backdrop) .carousel-control-prev,
+    .home-page .cinema-hero:has(.hero-backdrop) .carousel-control-next {
+        bottom: auto;
+        height: 42.86vw;
+    }
+
+    /* Điện thoại: ảnh ngang nằm trọn phía trên, chữ nằm bên dưới. */
+    .home-page .cinema-hero .hero-backdrop {
+        inset: 0 0 auto;
+        width: 100%;
+        height: auto;
+    }
+
+    .home-page .cinema-hero .hero-backdrop::after {
+        background: linear-gradient(0deg, #101014 0%, transparent 45%);
+    }
+
+    .home-page .cinema-hero .carousel-item:has(.hero-backdrop) .container {
+        padding-top: calc(42.86vw - .5rem);
+    }
+}

@@ -9,7 +9,6 @@ use App\Support\MovieGenres;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class HomeController extends Controller
@@ -23,12 +22,6 @@ class HomeController extends Controller
             ->whereNotNull('poster')
             ->where('poster', '<>', '');
 
-        $hasPopularityData = Movie::query()
-            ->whereHas('bookings', fn (Builder $bookings) => $bookings
-                ->where('bookings.status', 'confirmed'))
-            ->exists()
-            || DB::table('reviews')->exists();
-
         $withStats = fn (Builder $query) => $query
             ->with(['formats', 'format'])
             ->withAvg('reviews', 'rating')
@@ -38,28 +31,26 @@ class HomeController extends Controller
                     ->where('bookings.status', 'confirmed'),
             ]);
 
-        // Ảnh lớn đầu trang: phim đang chiếu được đặt/đánh giá nhiều nhất,
-        // hoặc phim quản trị đánh dấu nổi bật khi chưa có dữ liệu.
-        // Phim admin tích "nổi bật" luôn đứng đầu banner (kể cả phim sắp chiếu), sau đó mới tới phim bán chạy.
-        $bannerQuery = $withStats($publicMovies()->where(fn (Builder $query) => $query
-            ->where(fn (Builder $featured) => $featured
-                ->where('is_featured', true)
-                ->whereIn('status', ['now_showing', 'coming_soon']))
-            ->orWhere(fn (Builder $popular) => $popular
-                ->where('status', 'now_showing')
-                ->when($hasPopularityData, fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
-                    ->whereHas('bookings', fn (Builder $bookings) => $bookings->where('bookings.status', 'confirmed'))
-                    ->orWhereHas('reviews')), fn (Builder $q) => $q->whereRaw('1 = 0')))))
-            ->orderByDesc('is_featured');
-        if ($hasPopularityData) {
-            $bannerQuery->orderByDesc('bookings_count')->orderByDesc('reviews_avg_rating');
-        }
-        $bannerMovies = $bannerQuery->orderByDesc('created_at')->limit(5)->get();
+        // Ảnh lớn đầu trang: tối đa 4 phim có ảnh ngang riêng (poster dọc phóng to sẽ mờ),
+        // phim admin tích "nổi bật" đứng đầu, sau đó tới phim được đặt/đánh giá nhiều nhất.
+        $bannerQuery = $withStats($publicMovies()
+            ->whereIn('status', ['now_showing', 'coming_soon'])
+            ->whereNotNull('banner_image')
+            ->where('banner_image', '<>', ''))
+            ->orderByDesc('is_featured')
+            ->orderByRaw("status = 'now_showing' DESC")
+            ->orderByDesc('bookings_count')
+            ->orderByDesc('reviews_avg_rating')
+            ->orderByDesc('created_at');
+        $bannerMovies = $bannerQuery->limit(4)->get();
 
+        // Chưa phim nào có ảnh ngang: vẫn giới thiệu phim nhưng chỉ với poster rõ nét trên nền tối.
         if ($bannerMovies->isEmpty()) {
             $bannerMovies = $withStats($publicMovies()->whereIn('status', ['now_showing', 'coming_soon']))
+                ->orderByDesc('is_featured')
+                ->orderByDesc('bookings_count')
                 ->orderByDesc('created_at')
-                ->limit(5)
+                ->limit(4)
                 ->get();
         }
 

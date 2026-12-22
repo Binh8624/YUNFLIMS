@@ -200,12 +200,14 @@ class MovieController extends Controller
             }
         }
 
-        // Ảnh bìa không được trỏ vào máy nội bộ (localhost, mạng LAN): khách mở trang sẽ gửi yêu cầu vào đó.
-        $posterHost = strtolower((string) parse_url((string) ($validated['poster'] ?? ''), PHP_URL_HOST));
-        if ($posterHost !== '' && $this->isInternalHost($posterHost)) {
-            throw ValidationException::withMessages([
-                'poster' => 'Ảnh bìa phải là liên kết ảnh công khai trên mạng, không dùng địa chỉ nội bộ.',
-            ]);
+        // Ảnh không được trỏ vào máy nội bộ (localhost, mạng LAN): khách mở trang sẽ gửi yêu cầu vào đó.
+        foreach (['poster' => 'Ảnh bìa', 'banner_image' => 'Ảnh ngang trang chủ'] as $field => $name) {
+            $host = strtolower((string) parse_url((string) ($validated[$field] ?? ''), PHP_URL_HOST));
+            if ($host !== '' && $this->isInternalHost($host)) {
+                throw ValidationException::withMessages([
+                    $field => $name.' phải là liên kết ảnh công khai trên mạng, không dùng địa chỉ nội bộ.',
+                ]);
+            }
         }
 
         // Đoạn giới thiệu chỉ nhận liên kết YouTube (trang phim nhúng được để khách xem ngay).
@@ -271,6 +273,7 @@ class MovieController extends Controller
             'duration' => 'required|integer|min:'.Movie::MIN_DURATION.'|max:'.Movie::MAX_DURATION,
             'label' => 'nullable|string|max:50',
             'poster' => 'nullable|url|max:2048',
+            'banner_image' => 'nullable|url:https|max:2048',
             'gallery_urls' => 'nullable|string|max:20000',
             'description' => 'nullable|string|max:10000',
             'trailer_url' => ['nullable', 'url', 'max:2048'],
@@ -292,6 +295,7 @@ class MovieController extends Controller
             'format_ids.min' => 'Phim phải có ít nhất một định dạng.',
             'format_ids.*.distinct' => 'Không được chọn trùng định dạng.',
             'format_ids.*.exists' => 'Định dạng phim không hợp lệ.',
+            'banner_image.url' => 'Ảnh ngang trang chủ phải là đường dẫn ảnh bắt đầu bằng https://.',
             'slug.unique' => 'Đường dẫn SEO này đã được sử dụng.',
             'title.unique' => 'Đã có phim cùng tên. Nếu là phim khác, hãy thêm năm hoặc phiên bản vào tên (ví dụ "Tên phim (2026)").',
             'duration.min' => 'Thời lượng phim tối thiểu '.Movie::MIN_DURATION.' phút.',

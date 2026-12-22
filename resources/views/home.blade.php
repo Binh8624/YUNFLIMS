@@ -28,22 +28,23 @@
 
             <div class="carousel-inner">
                 @forelse ($bannerMovies as $movie)
-                    @php($backdrop = $movie->gallery[0] ?? $movie->poster)
                     <article class="carousel-item {{ $loop->first ? 'active' : '' }}">
-                        <img
-                            class="hero-backdrop {{ empty($movie->gallery[0]) ? 'is-poster' : '' }}"
-                            src="{{ $backdrop }}"
-                            alt=""
-                            @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif
-                        >
+                        @if ($movie->banner_image)
+                            <div class="hero-backdrop">
+                                <img
+                                    src="{{ $movie->banner_image }}"
+                                    alt=""
+                                    @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif
+                                >
+                            </div>
+                        @endif
                         <div class="container">
                             <div class="hero-layout">
                                 <div class="hero-content">
                                     <span class="hero-kicker">{{ mb_strtoupper($movie->statusLabel()) }}</span>
-                                    <h1>{{ $movie->title }}</h1>
-                                    @if ($movie->description)
-                                        <p class="hero-description mb-3">{{ $movie->description }}</p>
-                                    @endif
+                                    <h1 @class(['is-medium' => mb_strlen($movie->title) > 14 && mb_strlen($movie->title) <= 26, 'is-long' => mb_strlen($movie->title) > 26])>{{ $movie->title }}</h1>
+                                    {{-- Luôn giữ chỗ cho mô tả để các dòng dưới không bị lệch giữa các phim. --}}
+                                    <p class="hero-description">{{ $movie->description }}</p>
                                     <div class="hero-meta" aria-label="Thông tin phim">
                                         @if ($movie->genre_labels)
                                             <span><i class="bi bi-film" aria-hidden="true"></i>{{ implode(' · ', array_slice($movie->genre_labels, 0, 3)) }}</span>
@@ -80,9 +81,11 @@
                                         @endif
                                     </div>
                                 </div>
-                                <a href="{{ route('movies.show', $movie) }}" class="hero-poster" tabindex="-1" aria-hidden="true">
-                                    <img src="{{ $movie->poster }}" alt="" loading="lazy">
-                                </a>
+                                @unless ($movie->banner_image)
+                                    <a href="{{ route('movies.show', $movie) }}" class="hero-poster" tabindex="-1" aria-hidden="true">
+                                        <img src="{{ $movie->poster }}" alt="" loading="lazy">
+                                    </a>
+                                @endunless
                             </div>
                         </div>
                     </article>
