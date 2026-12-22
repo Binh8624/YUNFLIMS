@@ -113,7 +113,7 @@ class ConcessionOrderController extends Controller
             // Số tiền đã gửi sang cổng thanh toán không được thay đổi giữa chừng.
             if ($lockedBooking->payments()->where('status', Payment::STATUS_PENDING)->exists()) {
                 throw ValidationException::withMessages([
-                    'items' => 'Đơn đang chờ cổng thanh toán xử lý, không thể thay đổi đồ ăn lúc này.',
+                    'items' => 'Đơn đang chờ tiền về theo cách thanh toán bạn đã chọn nên chưa đổi được đồ ăn. Nếu chưa chuyển khoản, hãy mở lại trang mã QR và bấm "Bỏ mã QR này".',
                 ]);
             }
 

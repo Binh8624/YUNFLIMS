@@ -224,6 +224,9 @@ Route::middleware(['auth', 'active'])->group(function () {
         // Chuyển khoản ngân hàng bằng mã QR (VietQR)
         Route::get('/payment/vietqr/{payment}', [\App\Http\Controllers\BankTransferController::class, 'show'])
             ->name('payment.vietqr.show');
+        Route::post('/payment/vietqr/{payment}/abandon', [\App\Http\Controllers\BankTransferController::class, 'abandon'])
+            ->middleware('throttle:10,1,payment.vietqr.abandon')
+            ->name('payment.vietqr.abandon');
         Route::get('/payment/vietqr/{payment}/status', [\App\Http\Controllers\BankTransferController::class, 'status'])
             ->middleware('throttle:40,1,payment.vietqr.status')
             ->name('payment.vietqr.status');

@@ -85,7 +85,10 @@ class BusinessReport
             'bookings' => (int) $tickets->orders,
             'food_orders' => (int) $food->orders,
             'tickets' => $ticketCount,
-            'average_order' => $tickets->orders > 0 ? $net / (int) $tickets->orders : 0,
+            // Trung bình mỗi đơn vé: chỉ tiền vé thực thu, không cộng đơn đồ ăn bán riêng.
+            'average_order' => $tickets->orders > 0
+                ? ((float) $tickets->revenue - (float) $tickets->discount + $proofExtra) / (int) $tickets->orders
+                : 0,
         ];
     }
 

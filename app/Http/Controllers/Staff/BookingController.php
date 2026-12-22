@@ -77,7 +77,14 @@ class BookingController extends Controller
             'reason.min' => 'Lý do hủy quá ngắn.',
         ]);
 
-        // Nhân viên chỉ hủy đơn chưa thanh toán; hoàn tiền cần quản trị duyệt.
+        // Nhân viên chỉ hủy đơn chưa thanh toán; hoàn tiền do quản lý rạp hoặc admin làm ở mục Đơn đặt vé.
+        if ($booking->isPaid()) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'booking' => $request->user()->can('manage-bookings')
+                    ? 'Đơn đã thanh toán: hãy hủy và hoàn tiền ở trang Đơn đặt vé (nút "Hủy vé và hoàn tiền").'
+                    : 'Đơn đã thanh toán chỉ quản lý rạp hoặc admin mới hủy và hoàn tiền được. Hãy nhờ quản lý mở đơn '.$booking->booking_code.' ở mục Đơn đặt vé.',
+            ]);
+        }
         $cancellation->cancel($booking, $request->user(), trim($validated['reason']), allowRefund: false);
 
         $this->log($request, 'staff.bookings.cancel', $booking);

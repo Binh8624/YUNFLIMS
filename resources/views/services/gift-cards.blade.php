@@ -16,8 +16,8 @@
     <h1 class="display-6 fw-bold mt-2">Thẻ quà tặng</h1>
     <div class="cinema-panel p-4 p-md-5 mt-4 text-center">
         <i class="bi bi-gift feature-icon" aria-hidden="true"></i>
-        <h2 class="h4 mt-3">Chưa có thẻ quà tặng để đặt mua</h2>
-        <p class="text-secondary mb-3">Danh mục thẻ và quy trình thanh toán thẻ quà tặng chưa được tích hợp.</p>
+        <h2 class="h4 mt-3">Rạp chưa bán thẻ quà tặng</h2>
+        <p class="text-secondary mb-3">Hiện rạp chưa bán thẻ quà tặng trên website. Muốn tặng vé cho người thân, bạn có thể đặt vé rồi gửi mã vé cho họ, hoặc hỏi nhân viên tại quầy.</p>
         <a href="{{ route('services.index') }}" class="btn btn-outline-light">Khám phá dịch vụ</a>
     </div>
 </div>

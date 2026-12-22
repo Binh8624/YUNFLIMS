@@ -88,6 +88,11 @@
                 Bấm "Tôi đã chuyển khoản xong" để xem đơn. Vé sẽ được xác nhận ngay khi rạp nhận được tiền
                 (thường trong vài phút). Mã đơn của bạn: {{ $payment->booking?->booking_code ?? $payment->concessionOrder?->order_code }}.
             </p>
+            <form method="POST" action="{{ route('payment.vietqr.abandon', $payment) }}" class="mt-2" data-abandon-qr
+                  onsubmit="return confirm('Chỉ bấm khi bạn CHƯA chuyển khoản. Bỏ mã QR này để đổi mã giảm giá hoặc đồ ăn?')">
+                @csrf
+                <button type="submit" class="btn btn-link btn-sm text-secondary p-0">Chưa chuyển khoản và muốn đổi mã giảm giá hoặc đồ ăn? Bỏ mã QR này</button>
+            </form>
         </div>
     </div>
 </div>

@@ -102,6 +102,16 @@
             </div>
         </form>
     @endif
+    @if ($booking->isPaid())
+        <div class="alert alert-secondary mx-auto mt-3 no-print ys-page-medium" data-refund-hint>
+            Khách muốn hủy vé và lấy lại tiền?
+            @can('manage-bookings')
+                <a href="{{ route('admin.bookings.show', $booking) }}" class="alert-link">Mở đơn ở mục Đơn đặt vé</a> rồi bấm "Hủy vé và hoàn tiền".
+            @else
+                Chỉ quản lý rạp hoặc admin làm được: hãy nhờ quản lý mở đơn <strong>{{ $booking->booking_code }}</strong> ở mục Đơn đặt vé. Sau đó khoản tiền hiện ở mục "Trả tiền cho khách" để bạn trả cho khách.
+            @endcan
+        </div>
+    @endif
     @if ($booking->status === 'cancelled')
         <div class="alert alert-secondary mx-auto mt-3 ys-page-medium">
             Đơn đã hủy lúc {{ $booking->cancelled_at?->format('d/m/Y H:i') ?? '—' }}

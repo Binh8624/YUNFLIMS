@@ -92,7 +92,11 @@ class AppDoctor extends Command
         $this->check('mysql client (khôi phục)', $ok, $detail, 'warn');
 
         $queue = (string) config('queue.default');
-        $this->check('Queue', in_array($queue, ['database', 'sync', 'redis'], true), 'QUEUE_CONNECTION='.$queue.($queue === 'database' ? ' (cần chạy: php artisan queue:work)' : ''), 'warn');
+        $this->check('Queue', in_array($queue, ['database', 'sync', 'redis'], true), 'QUEUE_CONNECTION='.$queue.($queue === 'database'
+            ? (config('mail.send_now', true)
+                ? ' (email tự gửi ngay, không cần chạy chương trình nền)'
+                : ' (MAIL_SEND_NOW=false nên cần chạy: php artisan queue:work)')
+            : ''), 'warn');
         $mailer = (string) config('mail.default');
         $this->check('Mail', $mailer !== 'log' || ! app()->isProduction(), 'MAIL_MAILER='.$mailer.($mailer === 'log' ? ' (email chỉ ghi vào storage/logs, không gửi thật)' : ''), 'warn');
         $mock = (bool) config('payment.gateways.mock.enabled');

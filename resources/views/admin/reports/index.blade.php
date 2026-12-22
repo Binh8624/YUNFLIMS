@@ -66,7 +66,7 @@
             ['Thực thu', $vnd($summary['net_revenue']), 'bi-cash-stack', $from->format('d/m/Y').' – '.$to->format('d/m/Y').(($summary['proof_extra'] ?? 0) > 0 ? ' · gồm '.$vnd($summary['proof_extra']).' thu thêm do sai vé ưu đãi' : '')],
             ['Tiền vé', $vnd($summary['ticket_revenue']), 'bi-ticket-perforated', number_format($summary['tickets'], 0, ',', '.').' vé · '.number_format($summary['bookings'], 0, ',', '.').' đơn'],
             ['Tiền đồ ăn', $vnd($summary['food_revenue']), 'bi-cup-straw', number_format($summary['food_orders'], 0, ',', '.').' đơn đồ ăn'],
-            ['Giảm giá voucher', '-'.$vnd($summary['discount']), 'bi-percent', 'Trung bình '.$vnd($summary['average_order']).'/đơn vé'],
+            ['Giảm giá voucher', ((float) $summary['discount'] > 0 ? '-' : '').$vnd($summary['discount']), 'bi-percent', 'Mỗi đơn vé trung bình '.$vnd($summary['average_order']).' (sau giảm giá)'],
         ] as [$label, $value, $icon, $note])
             <div class="col-6 col-xl-3">
                 <article class="admin-stat-card">

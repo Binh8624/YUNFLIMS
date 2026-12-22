@@ -261,7 +261,7 @@ class BookingController extends Controller
                 if ($activeHold && $this->releaser->hasPendingGatewayPayment($activeHold)) {
                     return [
                         'valid' => false,
-                        'message' => 'Đơn đang chờ cổng thanh toán xử lý nên không thể đổi ghế. Vui lòng hoàn tất hoặc chờ giao dịch hết hạn.',
+                        'message' => 'Đơn đang chờ tiền về theo cách thanh toán bạn đã chọn nên chưa đổi được ghế. Nếu chưa chuyển khoản, hãy mở lại trang mã QR và bấm "Bỏ mã QR này".',
                         'unavailableSeats' => [],
                         'isolatedSeatIds' => [],
                         'hold' => $this->holdPayload($activeHold),

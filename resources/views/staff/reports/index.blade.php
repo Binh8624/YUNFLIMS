@@ -53,7 +53,7 @@
             ['Số vé bán', number_format($ticketCount, 0, ',', '.'), 'bi-ticket-perforated'],
             ['Doanh thu vé', number_format($ticketRevenue, 0, ',', '.').' đ', 'bi-cash-stack'],
             ['Doanh thu đồ ăn', number_format($foodRevenue, 0, ',', '.').' đ', 'bi-cup-straw'],
-            ['Giảm giá voucher', '-'.number_format($discountTotal, 0, ',', '.').' đ', 'bi-percent'],
+            ['Giảm giá voucher', ($discountTotal > 0 ? '-' : '').number_format($discountTotal, 0, ',', '.').' đ', 'bi-percent'],
             ['Thực thu', number_format($ticketRevenue + $foodRevenue - $discountTotal, 0, ',', '.').' đ', 'bi-graph-up-arrow'],
             ['Đơn vé đã hủy', number_format($cancelledBookings, 0, ',', '.'), 'bi-x-circle'],
             ['Đơn đồ ăn hủy', number_format($cancelledFoodOrders, 0, ',', '.'), 'bi-bag-x'],
