@@ -48,41 +48,45 @@
             <a
                 href="{{ route('movies.show', $movie) }}"
                 class="text-white text-decoration-none"
+                title="{{ $movie->title }}"
             >
                 {{ $movie->title }}
             </a>
         </h3>
 
-        <p class="movie-meta mb-3">
-            <i class="bi bi-film"></i>
-            {{ implode(' · ', array_slice($movie->genre_labels, 0, 2)) ?: 'Đang cập nhật' }}
+        <div class="movie-meta">
+            <div class="movie-meta-row">
+                <i class="bi bi-film" aria-hidden="true"></i>
+                <span>{{ implode(' · ', array_slice($movie->genre_labels, 0, 2)) ?: 'Đang cập nhật' }}</span>
+            </div>
 
-            <br>
-
-            <span class="d-inline-flex flex-wrap gap-1 mt-1">
+            <div class="movie-meta-formats">
                 @forelse ($movie->formats as $format)
                     <span class="badge bg-secondary">{{ $format->name }}</span>
                 @empty
                     <span class="badge bg-secondary">Định dạng chưa cập nhật</span>
                 @endforelse
-            </span>
+            </div>
 
             @if ($movie->duration)
-                <br>
-                <i class="bi bi-clock"></i>
-                {{ $movie->duration }} phút
+                <div class="movie-meta-row">
+                    <i class="bi bi-clock" aria-hidden="true"></i>
+                    <span>{{ $movie->duration }} phút</span>
+                </div>
             @endif
 
-            <br>
-            <i class="bi bi-person-check"></i>
-            {{ $movie->ageRatingFullLabel() }}
+            <div class="movie-meta-row">
+                <i class="bi bi-person-check" aria-hidden="true"></i>
+                <span>{{ $movie->ageRatingFullLabel() }}</span>
+            </div>
 
             @if ($movie->status === 'coming_soon')
-                <br>
-                <i class="bi bi-calendar3"></i>
-                <span>{{ $movie->releaseDateLabel() }}</span>
+                <div class="movie-meta-row">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    <span>{{ $movie->releaseDateLabel() }}</span>
+                </div>
             @endif
-        </p>
+        </div>
 
         <div class="movie-card-actions">
 
