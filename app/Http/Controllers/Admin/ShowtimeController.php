@@ -199,6 +199,8 @@ class ShowtimeController extends Controller
                     ->where('preset', $isHoliday ? \App\Models\PricingRule::PRESET_HOLIDAY : \App\Models\PricingRule::PRESET_WEEKEND)
                     ->where('is_active', true)
                     ->exists(),
+                // Có tích "Suất chiếu đặc biệt" nhưng phụ thu suất đặc biệt đang tắt: tích vào không đổi giá.
+                'special_off' => (bool) ($data['is_special'] ?? false) && \App\Models\PricingRule::activeSpecialSurcharge() === null,
             ],
             'base_prices' => $basePrices,
         ]);

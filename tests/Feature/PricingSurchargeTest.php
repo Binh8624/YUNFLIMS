@@ -58,7 +58,7 @@ class PricingSurchargeTest extends TestCase
             ['is_active' => 0, 'adjustment_type' => 'increase_percent', 'amount' => 10],
             ['is_active' => 1, 'adjustment_type' => 'increase_percent', 'amount' => 50],
         )->assertSessionHasNoErrors();
-        $this->assertSame(2, PricingRule::whereNotNull('preset')->count());
+        $this->assertSame(2, PricingRule::whereIn('preset', ['weekend', 'holiday'])->count());
         $this->assertEquals($base, $calculator->estimateForSlot($saturday, $formatId)['standard']);
         $this->assertEquals($base * 1.5, $calculator->estimateForSlot($holidaySaturday, $formatId)['standard']);
     }
@@ -80,6 +80,6 @@ class PricingSurchargeTest extends TestCase
             ['is_active' => 1, 'adjustment_type' => 'increase_percent', 'amount' => 150],
             ['is_active' => 0, 'adjustment_type' => 'increase_fixed', 'amount' => 0],
         )->assertSessionHasErrors('surcharges.weekend.amount');
-        $this->assertSame(0, PricingRule::whereNotNull('preset')->count());
+        $this->assertSame(0, PricingRule::whereIn('preset', ['weekend', 'holiday'])->count());
     }
 }

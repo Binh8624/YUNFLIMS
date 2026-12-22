@@ -134,7 +134,7 @@
                                         @if ($hasSeats)
                                             <a href="{{ route('bookings.seats', $showtime) }}" class="schedule-time" aria-label="{{ $movie->title }}, {{ $showtime->starts_at->format('d/m H:i') }}, {{ $firstShowtime->room->name }}">
                                                 <strong>{{ $showtime->starts_at->format('H:i') }}</strong>
-                                                <small>{{ $showtime->format?->name }}</small>
+                                                <small>{{ $showtime->format?->name }}{{ $showtime->is_special ? ' · Đặc biệt' : '' }}</small>
                                             </a>
                                         @else
                                             <span class="schedule-time is-unavailable" aria-label="Suất {{ $showtime->starts_at->format('H:i') }} đã hết ghế hoặc chưa có sơ đồ ghế">

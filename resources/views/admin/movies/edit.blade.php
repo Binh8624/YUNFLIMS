@@ -126,6 +126,7 @@
             <label class="form-check-label" for="movie-dubbed">
                 Có phiên bản lồng tiếng
             </label>
+            <div class="form-text">Khách thấy nhãn "Có lồng tiếng" trên thẻ phim và trong trang phim.</div>
         </div>
 
         <hr class="border-secondary my-4">
@@ -174,6 +175,7 @@
             <label class="form-check-label" for="movie-featured">
                 Đánh dấu phim nổi bật trên trang chủ
             </label>
+            <div class="form-text">Phim nổi bật (đang chiếu hoặc sắp chiếu) luôn được xếp đầu ảnh lớn ở trang chủ. Ảnh lớn hiện tối đa 5 phim.</div>
         </div>
 
         <div class="mb-4">

@@ -31,7 +31,7 @@ class PricingRuleController extends Controller
         $basePrices = PricingBasePrice::query()->get()->keyBy('seat_type');
         $ticketTypePrices = \App\Models\TicketTypePrice::query()->get()->keyBy('ticket_type');
 
-        $surcharges = PricingRule::whereIn('preset', [PricingRule::PRESET_WEEKEND, PricingRule::PRESET_HOLIDAY])
+        $surcharges = PricingRule::whereIn('preset', [PricingRule::PRESET_WEEKEND, PricingRule::PRESET_HOLIDAY, PricingRule::PRESET_SPECIAL])
             ->get()
             ->keyBy('preset');
         $upcomingHolidays = $this->upcomingHolidays($holidays);
@@ -129,16 +129,20 @@ class PricingRuleController extends Controller
             'surcharges.holiday.is_active' => ['nullable', 'boolean'],
             'surcharges.holiday.adjustment_type' => ['required', 'in:increase_fixed,increase_percent'],
             'surcharges.holiday.amount' => ['required', 'numeric', 'min:0', 'max:'.\App\Support\PriceLimits::SURCHARGE_FIXED_MAX],
+            'surcharges.special.is_active' => ['nullable', 'boolean'],
+            'surcharges.special.adjustment_type' => ['required_with:surcharges.special.amount', 'in:increase_fixed,increase_percent'],
+            'surcharges.special.amount' => ['required_with:surcharges.special.adjustment_type', 'numeric', 'min:0', 'max:'.\App\Support\PriceLimits::SURCHARGE_FIXED_MAX],
         ], [
             'surcharges.*.amount.required' => 'Vui lòng nhập mức phụ thu.',
             'surcharges.*.amount.max' => 'Mức phụ thu tối đa '.\App\Support\PriceLimits::vnd(\App\Support\PriceLimits::SURCHARGE_FIXED_MAX).' (hoặc 100% nếu tính theo phần trăm).',
         ], [
             'surcharges.weekend.amount' => 'phụ thu cuối tuần',
             'surcharges.holiday.amount' => 'phụ thu ngày lễ',
+            'surcharges.special.amount' => 'phụ thu suất chiếu đặc biệt',
         ])['surcharges'];
 
-        foreach (['weekend' => 'cuối tuần', 'holiday' => 'ngày lễ'] as $preset => $label) {
-            if ($data[$preset]['adjustment_type'] === 'increase_percent' && (float) $data[$preset]['amount'] > 100) {
+        foreach (['weekend' => 'cuối tuần', 'holiday' => 'ngày lễ', 'special' => 'suất chiếu đặc biệt'] as $preset => $label) {
+            if (isset($data[$preset]['adjustment_type']) && $data[$preset]['adjustment_type'] === 'increase_percent' && (float) $data[$preset]['amount'] > 100) {
                 throw ValidationException::withMessages([
                     "surcharges.$preset.amount" => "Phụ thu $label theo phần trăm phải từ 0 đến 100.",
                 ]);
@@ -149,9 +153,13 @@ class PricingRuleController extends Controller
             foreach ([
                 PricingRule::PRESET_WEEKEND => ['name' => 'Phụ thu cuối tuần (Thứ Bảy, Chủ Nhật)', 'day_type' => 'weekend'],
                 PricingRule::PRESET_HOLIDAY => ['name' => 'Phụ thu ngày lễ', 'day_type' => 'holiday'],
+                // Suất đặc biệt: chỉ tính mức này (ưu tiên cao hơn), không cộng thêm phụ thu cuối tuần hay ngày lễ.
+                PricingRule::PRESET_SPECIAL => ['name' => 'Phụ thu suất chiếu đặc biệt', 'day_type' => 'any', 'is_special' => true, 'priority' => 1],
             ] as $preset => $meta) {
+                if (! isset($data[$preset]['amount'])) {
+                    continue;
+                }
                 PricingRule::query()->updateOrCreate(['preset' => $preset], [
-                    ...$meta,
                     'seat_type' => null,
                     'format_id' => null,
                     'time_start' => null,
@@ -160,6 +168,7 @@ class PricingRuleController extends Controller
                     'valid_from' => null,
                     'valid_until' => null,
                     'priority' => 0,
+                    ...$meta,
                     'amount_type' => 'surcharge',
                     'adjustment_type' => $data[$preset]['adjustment_type'],
                     'amount' => $data[$preset]['amount'],
@@ -168,7 +177,7 @@ class PricingRuleController extends Controller
             }
         });
 
-        return back()->with('success', 'Đã lưu phụ thu cuối tuần và ngày lễ. Áp dụng cho vé bán từ bây giờ.');
+        return back()->with('success', 'Đã lưu phụ thu cuối tuần, ngày lễ và suất chiếu đặc biệt. Áp dụng cho vé bán từ bây giờ.');
     }
 
     /**

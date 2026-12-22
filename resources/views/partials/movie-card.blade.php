@@ -8,6 +8,9 @@
                 @if ($movie->highlightLabel())
                     <span class="badge badge-highlight">{{ $movie->highlightLabel() }}</span>
                 @endif
+                @if ($movie->is_dubbed)
+                    <span class="badge bg-info text-dark">Có lồng tiếng</span>
+                @endif
             </span>
             @if ($movie->age_rating_verified)
                 <span class="movie-age age-{{ $movie->age_rating ?: 'K' }}" title="{{ $movie->ageRatingFullLabel() }}">{{ $movie->ageRatingLabel() }}</span>

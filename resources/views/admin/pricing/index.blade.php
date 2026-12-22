@@ -55,30 +55,31 @@
     {{-- PHỤ THU CUỐI TUẦN / NGÀY LỄ --}}
     <div class="card bg-dark border-secondary mb-4" id="surcharges">
         <div class="card-body">
-            <h2 class="h5 fw-bold mb-2">Phụ thu cuối tuần và ngày lễ</h2>
+            <h2 class="h5 fw-bold mb-2">Phụ thu cuối tuần, ngày lễ và suất chiếu đặc biệt</h2>
             <p class="small text-secondary">
                 Máy tự nhận ra hôm nào là Thứ Bảy, Chủ Nhật hay ngày lễ và cộng thêm vào giá vé. Ngày lễ rơi vào cuối tuần thì chỉ tính phụ thu ngày lễ, không cộng hai lần.
+                Suất có tích "Suất chiếu đặc biệt" (ra mắt, chiếu sớm) chỉ tính phụ thu suất đặc biệt, kể cả khi rơi vào cuối tuần hay ngày lễ.
                 Áp dụng cho vé bán từ lúc bấm lưu.
             </p>
             <form method="POST" action="{{ route('admin.pricing.surcharges') }}">
                 @csrf
                 <div class="row g-4">
-                    @foreach (['weekend' => ['Cuối tuần (Thứ Bảy, Chủ Nhật)', 10000], 'holiday' => ['Ngày lễ', 20000]] as $preset => [$label, $suggested])
+                    @foreach (['weekend' => ['Cuối tuần (Thứ Bảy, Chủ Nhật)', 10000, 'cuối tuần'], 'holiday' => ['Ngày lễ', 20000, 'ngày lễ'], 'special' => ['Suất chiếu đặc biệt', 50, 'suất chiếu đặc biệt']] as $preset => [$label, $suggested, $shortLabel])
                         @php $rule = $surcharges[$preset] ?? null; @endphp
-                        <div class="col-lg-6">
-                            <fieldset class="border border-secondary rounded p-3 h-100">
+                        <div class="col-lg-4">
+                            <fieldset class="border border-secondary rounded p-3 h-100" data-surcharge="{{ $preset }}">
                                 <legend class="float-none w-auto px-2 fs-6 fw-semibold mb-0">{{ $label }}</legend>
                                 <div class="form-check form-switch my-3">
                                     <input type="hidden" name="surcharges[{{ $preset }}][is_active]" value="0">
                                     <input class="form-check-input" type="checkbox" role="switch" id="surcharge-{{ $preset }}-active" name="surcharges[{{ $preset }}][is_active]" value="1" @checked(old("surcharges.$preset.is_active", $rule?->is_active))>
-                                    <label class="form-check-label" for="surcharge-{{ $preset }}-active">Bật phụ thu {{ $preset === 'weekend' ? 'cuối tuần' : 'ngày lễ' }}</label>
+                                    <label class="form-check-label" for="surcharge-{{ $preset }}-active">Bật phụ thu {{ $shortLabel }}</label>
                                 </div>
                                 <div class="row g-3">
                                     <div class="col-sm-6">
                                         <label class="form-label" for="surcharge-{{ $preset }}-type">Cách tính</label>
                                         <select class="form-select" id="surcharge-{{ $preset }}-type" name="surcharges[{{ $preset }}][adjustment_type]">
-                                            <option value="increase_fixed" @selected(old("surcharges.$preset.adjustment_type", $rule?->adjustment_type ?? 'increase_fixed') === 'increase_fixed')>Cộng thêm tiền mỗi vé</option>
-                                            <option value="increase_percent" @selected(old("surcharges.$preset.adjustment_type", $rule?->adjustment_type) === 'increase_percent')>Tăng theo %</option>
+                                            <option value="increase_fixed" @selected(old("surcharges.$preset.adjustment_type", $rule?->adjustment_type ?? ($preset === 'special' ? 'increase_percent' : 'increase_fixed')) === 'increase_fixed')>Cộng thêm tiền mỗi vé</option>
+                                            <option value="increase_percent" @selected(old("surcharges.$preset.adjustment_type", $rule?->adjustment_type ?? ($preset === 'special' ? 'increase_percent' : null)) === 'increase_percent')>Tăng theo %</option>
                                         </select>
                                     </div>
                                     <div class="col-sm-6">

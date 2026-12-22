@@ -40,18 +40,19 @@ class HomeController extends Controller
 
         // Ảnh lớn đầu trang: phim đang chiếu được đặt/đánh giá nhiều nhất,
         // hoặc phim quản trị đánh dấu nổi bật khi chưa có dữ liệu.
-        $bannerQuery = $withStats($publicMovies()->where('status', 'now_showing'));
+        // Phim admin tích "nổi bật" luôn đứng đầu banner (kể cả phim sắp chiếu), sau đó mới tới phim bán chạy.
+        $bannerQuery = $withStats($publicMovies()->where(fn (Builder $query) => $query
+            ->where(fn (Builder $featured) => $featured
+                ->where('is_featured', true)
+                ->whereIn('status', ['now_showing', 'coming_soon']))
+            ->orWhere(fn (Builder $popular) => $popular
+                ->where('status', 'now_showing')
+                ->when($hasPopularityData, fn (Builder $q) => $q->where(fn (Builder $inner) => $inner
+                    ->whereHas('bookings', fn (Builder $bookings) => $bookings->where('bookings.status', 'confirmed'))
+                    ->orWhereHas('reviews')), fn (Builder $q) => $q->whereRaw('1 = 0')))))
+            ->orderByDesc('is_featured');
         if ($hasPopularityData) {
-            $bannerQuery
-                ->where(fn (Builder $query) => $query
-                    ->whereHas('bookings', fn (Builder $bookings) => $bookings
-                        ->where('bookings.status', 'confirmed'))
-                    ->orWhereHas('reviews')
-                    ->orWhere('is_featured', true))
-                ->orderByDesc('bookings_count')
-                ->orderByDesc('reviews_avg_rating');
-        } else {
-            $bannerQuery->where('is_featured', true);
+            $bannerQuery->orderByDesc('bookings_count')->orderByDesc('reviews_avg_rating');
         }
         $bannerMovies = $bannerQuery->orderByDesc('created_at')->limit(5)->get();
 

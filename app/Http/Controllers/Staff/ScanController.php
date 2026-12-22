@@ -171,7 +171,7 @@ class ScanController extends Controller
                     'valid' => false,
                     'status' => 'not_ready',
                     'type' => 'concession',
-                    'message' => 'Đơn chưa sẵn sàng nhận. Vui lòng kiểm tra trạng thái chuẩn bị.',
+                    'message' => 'Món chưa làm xong (đơn đang ở bước "'.\App\Support\Labels::fulfillmentStatus($order->fulfillment_status).'"). Quầy bắp nước mở đơn '.$order->order_code.' ở mục Bán đồ ăn và bấm "Sẵn sàng" khi món đã xong, rồi quét lại.',
                 ];
             }
 
