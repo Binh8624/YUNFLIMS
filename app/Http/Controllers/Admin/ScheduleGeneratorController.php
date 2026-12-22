@@ -130,7 +130,7 @@ class ScheduleGeneratorController extends Controller
         }
 
         $data = $request->validate($rules, [
-            'daily_start_time.date_format' => 'Giờ bắt đầu phải có định dạng HH:MM hợp lệ.',
+            'daily_start_time.date_format' => 'Giờ bắt đầu phải ghi theo kiểu giờ:phút, ví dụ 09:00.',
             'break_minutes.integer' => 'Khoảng nghỉ phải là số phút nguyên.',
             'break_minutes.min' => 'Khoảng nghỉ giữa hai suất tối thiểu 10 phút để dọn phòng.',
             'break_minutes.max' => 'Khoảng nghỉ không được vượt quá 180 phút.',
@@ -329,7 +329,7 @@ class ScheduleGeneratorController extends Controller
         foreach ([$openingTime, $closingTime] as $configuredTime) {
             if (! preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $configuredTime)) {
                 throw ValidationException::withMessages([
-                    'daily_start_time' => 'Giờ mở cửa hoặc đóng cửa trong cấu hình phải có định dạng HH:MM hợp lệ.',
+                    'daily_start_time' => 'Giờ mở cửa hoặc đóng cửa đang cài đặt sai (phải ghi kiểu giờ:phút, ví dụ 08:00). Hãy báo kỹ thuật viên kiểm tra.',
                 ]);
             }
         }

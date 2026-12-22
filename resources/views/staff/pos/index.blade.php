@@ -192,7 +192,7 @@
                             @endif
                             <div class="mt-3">
                                 <label for="pos-promotion-code" class="form-label small text-secondary mb-1">Mã giảm giá (nếu có)</label>
-                                <input id="pos-promotion-code" name="promotion_code" class="form-control form-control-sm text-uppercase" maxlength="50" value="{{ old('promotion_code') }}" autocomplete="off" placeholder="VD: YUNFLIMS10">
+                                <input id="pos-promotion-code" name="promotion_code" class="form-control form-control-sm text-uppercase" maxlength="50" value="{{ old('promotion_code') }}" autocomplete="off" placeholder="Nhập mã khách đưa, nếu có">
                                 <div class="form-text">Hệ thống kiểm tra và trừ giảm giá khi xác nhận; mã sai thì đơn không được tạo.</div>
                             </div>
                             <hr class="border-secondary">

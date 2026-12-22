@@ -29,8 +29,9 @@ class BankTransferController extends Controller
                 $compact = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $search));
                 $query->where(fn (Builder $nested) => $nested
                     ->whereRaw("UPPER(REPLACE(order_ref, '-', '')) like ?", ['%' . $compact . '%'])
-                    ->orWhereHas('booking', fn (Builder $booking) => $booking->where('booking_code', 'like', "%{$search}%"))
-                    ->orWhereHas('concessionOrder', fn (Builder $order) => $order->where('order_code', 'like', "%{$search}%")));
+                    // Khách hay đọc mã đặt vé (có hoặc không có dấu gạch) thay cho nội dung chuyển khoản.
+                    ->orWhereHas('booking', fn (Builder $booking) => $booking->whereRaw("UPPER(REPLACE(booking_code, '-', '')) like ?", ['%' . $compact . '%']))
+                    ->orWhereHas('concessionOrder', fn (Builder $order) => $order->whereRaw("UPPER(REPLACE(order_code, '-', '')) like ?", ['%' . $compact . '%'])));
             });
 
         $waiting = $base()->where('status', Payment::STATUS_PENDING)->latest('id')->limit(100)->get();
@@ -65,11 +66,14 @@ class BankTransferController extends Controller
         ]);
 
         $redirect = redirect()->route('staff.transfers.index');
+        // Nêu cả mã đặt vé / mã đơn đồ ăn để nhân viên đối chiếu với điều khách đọc.
+        $orderCode = $payment->booking?->booking_code ?? $payment->concessionOrder?->order_code;
+        $codes = BankTransferGateway::transferContent($payment).($orderCode ? ' (đơn '.$orderCode.')' : '');
 
         return match ($event->currentOutcome ?? $event->outcome) {
-            PaymentEvent::OUTCOME_PROCESSED => $redirect->with('success', 'Đã xác nhận nhận tiền cho mã ' . BankTransferGateway::transferContent($payment) . '. Đơn của khách đã được xác nhận.'),
-            PaymentEvent::OUTCOME_LATE_SUCCESS => $redirect->with('warning', 'Đã ghi nhận tiền cho mã ' . BankTransferGateway::transferContent($payment) . ', nhưng đơn này không còn nhận tiền (đã hủy, đã hết hạn hoặc khách đã trả bằng cách khác). Khoản tiền đã được đưa vào mục "Trả tiền cho khách" để rạp trả lại.'),
-            default => $redirect->with('warning', 'Giao dịch ' . BankTransferGateway::transferContent($payment) . ' đã được xử lý trước đó, không cần xác nhận lại.'),
+            PaymentEvent::OUTCOME_PROCESSED => $redirect->with('success', 'Đã xác nhận nhận tiền cho mã ' . $codes . '. Đơn của khách đã được xác nhận.'),
+            PaymentEvent::OUTCOME_LATE_SUCCESS => $redirect->with('warning', 'Đã ghi nhận tiền cho mã ' . $codes . ', nhưng đơn này không còn nhận tiền (đã hủy, đã hết hạn hoặc khách đã trả bằng cách khác). Khoản tiền đã được đưa vào mục "Trả tiền cho khách" để rạp trả lại.'),
+            default => $redirect->with('warning', 'Giao dịch ' . $codes . ' đã được xử lý trước đó, không cần xác nhận lại.'),
         };
     }
 

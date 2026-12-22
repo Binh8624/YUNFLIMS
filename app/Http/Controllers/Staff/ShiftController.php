@@ -42,6 +42,9 @@ class ShiftController extends Controller
                 ->whereHas('cinemas', fn ($cinema) => $cinema->whereKey($current->cinema_id))
                 ->orderBy('name')
                 ->get(['id', 'name', 'role'])
+                // Chỉ người giữ két tiền (bán vé, quản lý) mới nhận bàn giao tiền mặt.
+                ->filter(fn (User $colleague) => $colleague->hasPermission('sell_tickets'))
+                ->values()
             : collect();
 
         return view('staff.shifts.index', compact('cinemas', 'current', 'live', 'history', 'colleagues'));
@@ -91,6 +94,9 @@ class ShiftController extends Controller
         ]);
         if (isset($data['handed_to']) && ! User::query()->whereKey($data['handed_to'])->where('is_active', true)->exists()) {
             throw ValidationException::withMessages(['handed_to' => 'Người nhận bàn giao đang bị khóa tài khoản. Hãy chọn người khác.']);
+        }
+        if (isset($data['handed_to']) && ! User::query()->find($data['handed_to'])?->hasPermission('sell_tickets')) {
+            throw ValidationException::withMessages(['handed_to' => 'Chỉ bàn giao tiền cho nhân viên bán vé hoặc quản lý rạp.']);
         }
         if (isset($data['handed_to']) && (int) $data['handed_to'] === $user->id) {
             throw ValidationException::withMessages(['handed_to' => 'Không thể bàn giao cho chính mình.']);

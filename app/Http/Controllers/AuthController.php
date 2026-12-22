@@ -9,10 +9,15 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use App\Rules\PersonName;
+use App\Rules\RealEmail;
 use App\Rules\VietnamesePhone;
 
 class AuthController extends Controller
 {
+    /** Tuổi tối thiểu của chủ tài khoản khi khai ngày sinh (dùng để tặng quà sinh nhật). */
+    private const MIN_ACCOUNT_AGE = 10;
+
     public function showRegister()
     {
         return view('auth.register');
@@ -21,8 +26,8 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email',
+            'name' => ['required', 'string', 'max:100', new PersonName],
+            'email' => ['required', 'email', 'max:255', new RealEmail, 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30', new VietnamesePhone],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
@@ -108,16 +113,16 @@ class AuthController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->getKey())],
+            'name' => ['required', 'string', 'max:100', new PersonName],
+            'email' => ['required', 'email', 'max:255', new RealEmail, Rule::unique('users', 'email')->ignore($user->getKey())],
             'phone' => ['nullable', 'string', 'max:30', new VietnamesePhone],
         ]);
 
         // Ngày sinh chỉ khai một lần (dùng để tặng quà sinh nhật); muốn sửa phải nhờ rạp.
         $birthDate = $request->validate([
-            'birth_date' => ['nullable', 'date', 'before_or_equal:'.now()->subYear()->toDateString(), 'after:1900-01-01'],
+            'birth_date' => ['nullable', 'date', 'before_or_equal:'.now()->subYears(self::MIN_ACCOUNT_AGE)->toDateString(), 'after:1900-01-01'],
         ], [
-            'birth_date.before_or_equal' => 'Ngày sinh không hợp lệ (phải trước hôm nay ít nhất 1 năm).',
+            'birth_date.before_or_equal' => 'Ngày sinh không hợp lệ: chủ tài khoản phải từ '.self::MIN_ACCOUNT_AGE.' tuổi trở lên.',
             'birth_date.after' => 'Ngày sinh không hợp lệ.',
         ])['birth_date'] ?? null;
 

@@ -60,8 +60,8 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'name' => ['required', 'string', 'max:100', new \App\Rules\PersonName],
+            'email' => ['required', 'email', 'max:255', new \App\Rules\RealEmail, 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'role' => ['required', Rule::in(User::STAFF_ROLES)],
             'cinema_id' => ['nullable', 'integer', 'exists:cinemas,id'],

@@ -284,6 +284,7 @@ return [
         'ticket_counts.student' => 'số vé học sinh, sinh viên',
         'ticket_counts.child' => 'số vé trẻ em',
         'proofs.*' => 'ảnh giấy tờ',
+        'proof.*' => 'kết quả kiểm tra giấy tờ',
         'proof' => 'ảnh giấy tờ',
         'room_ids' => 'phòng chiếu',
         'room_ids.*' => 'phòng chiếu',

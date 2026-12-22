@@ -136,7 +136,11 @@ class Round2FixesTest extends TestCase
         // Không có quyền quản trị toàn hệ thống.
         $this->actingAs($manager)->get(route('admin.users.index'))->assertForbidden();
         $this->actingAs($manager)->get(route('admin.activity-logs.index'))->assertForbidden();
-        // Giá vé và mã giảm giá: quản lý chi nhánh được làm (Binh, 22/12/2026).
+        // Giá vé và mã giảm giá dùng chung cho mọi rạp: mặc định chỉ super admin được sửa.
+        $this->actingAs($manager)->get(route('admin.pricing.index'))->assertForbidden();
+        $this->actingAs($manager)->get(route('admin.promotions.index'))->assertForbidden();
+        // Bật lại bằng cài đặt thì quản lý chi nhánh được sửa.
+        config(['cinema.branch_manager_can_edit_prices' => true]);
         $this->actingAs($manager)->get(route('admin.pricing.index'))->assertOk();
         $this->actingAs($manager)->get(route('admin.promotions.index'))->assertOk();
     }

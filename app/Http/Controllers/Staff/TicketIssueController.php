@@ -74,7 +74,7 @@ class TicketIssueController extends Controller
                 $unchecked->mapWithKeys(fn (BookingSeat $seat) => [
                     'proof.'.$seat->id => ['required', Rule::in(['accepted', 'rejected'])],
                 ])->all(),
-                ['proof.*.required' => 'Hãy chọn kết quả kiểm tra giấy tờ cho tất cả vé ưu đãi.'],
+                ['proof.*.required' => 'Hãy chọn kết quả kiểm tra giấy tờ cho tất cả vé ưu đãi.', 'proof.*.in' => 'Kết quả kiểm tra giấy tờ chỉ được chọn "Đúng" hoặc "Không đúng".'],
             );
 
             $adultPrices = $this->adultPrices($locked);
