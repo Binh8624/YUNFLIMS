@@ -14,7 +14,7 @@
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: .3rem .25rem calc(.3rem + env(safe-area-inset-bottom));
-    background: rgb(255 255 255 / 96%);
+    background: rgb(246 236 216 / 96%);
     border-top: 1px solid rgb(59 107 87 / 19.2%);
     box-shadow: 0 -10px 30px rgb(62 76 70 / 15.8%);
     backdrop-filter: blur(16px);
@@ -41,7 +41,7 @@
 }
 
 .bottom-nav-item.active {
-    color: #22382f;
+    color: var(--ys-ink);
 }
 
 .bottom-nav-item.active i {
@@ -60,7 +60,7 @@
 
 .bottom-nav-item:hover,
 .bottom-nav-item:focus-visible {
-    color: #22382f;
+    color: var(--ys-ink);
 }
 
 @media (max-width: 991.98px) {
@@ -74,8 +74,8 @@
 
 .trailer-modal .modal-content {
     overflow: hidden;
-    color: var(--ys-text);
-    background: #f7f5f0;
+    color: var(--ys-ink);
+    background: var(--ys-paper);
     border: 1px solid var(--ys-border);
     border-radius: 8px;
 }
@@ -87,7 +87,7 @@
 }
 
 .trailer-modal iframe {
-    background: #f7f5f0;
+    background: var(--ys-paper);
     border: 0;
 }
 
@@ -116,7 +116,7 @@
     align-items: center;
     min-width: 4.6rem;
     padding: .5rem .6rem;
-    color: var(--ys-text-soft);
+    color: var(--ys-silver);
     background: var(--ys-surface-2);
     border: 1px solid var(--ys-border);
     border-radius: 8px;
@@ -138,7 +138,7 @@
 
 .date-chip-day {
     margin: .15rem 0;
-    color: var(--ys-text);
+    color: var(--ys-ink);
     font-size: 1.35rem;
 }
 
@@ -222,7 +222,7 @@
 .genre-chip {
     flex: 0 0 auto;
     padding: .4rem .9rem;
-    color: var(--ys-text-soft);
+    color: var(--ys-silver);
     background: var(--ys-surface-2);
     border: 1px solid var(--ys-border);
     border-radius: 8px;
@@ -235,7 +235,7 @@
 
 .genre-chip:hover,
 .genre-chip:focus-visible {
-    color: #22382f;
+    color: var(--ys-ink);
     border-color: var(--ys-thread);
 }
 

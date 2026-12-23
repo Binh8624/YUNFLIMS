@@ -23,7 +23,7 @@
 
         <div class="col-lg-8 movie-detail-copy">
             <div class="movie-detail-head">
-            <span class="badge badge-red mb-3 px-3 py-2">{{ $movie->statusLabel() }}</span>
+            <span class="badge {{ $movie->status === 'coming_soon' ? 'badge-soon' : 'badge-showing' }} mb-3 px-3 py-2">{{ $movie->statusLabel() }}</span>
             @if ($movie->highlightLabel())
                 <span class="badge bg-warning text-dark mb-3 px-3 py-2">{{ $movie->highlightLabel() }}</span>
             @endif

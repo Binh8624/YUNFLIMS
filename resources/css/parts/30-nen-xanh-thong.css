@@ -1,0 +1,118 @@
+/*
+ * ===== Nền xanh thông, khung màu kem =====
+ * Nền trang là màu đậm nên chữ nằm thẳng trên nền có màu kem. Khung, thẻ, ô nhập màu kem thì chữ xanh đậm.
+ * Hai nhóm chỉ khác nhau ở các biến màu, nên phần kiểu khác cứ dùng var(--ys-ink), var(--ys-muted)...
+ */
+:is(#noi-dung, .admin-pro-main, .admin-pro-sidebar, .admin-pro-topbar, .navbar, .bottom-nav, footer) {
+    --ys-ink: #f8efdc;
+    --ys-silver: #ebe4cd;
+    --ys-muted: #d3dcc8;
+    --ys-red-soft: #f6c3ae;
+    --ys-gold: #f0cf8d;
+    --ys-good: #bfe0c4;
+    --bs-body-color: #f8efdc;
+    --bs-link-color: #f6d9a8;
+    --bs-link-color-rgb: 246, 217, 168;
+    --bs-link-hover-color: #fff;
+    --bs-link-hover-color-rgb: 255, 255, 255;
+    color: var(--ys-ink);
+}
+
+:is(
+    .movie-card, .feature-box, .service-card, .card, .voucher-note, .cinema-panel, .ys-panel, .ys-showtime-card,
+    .show-date-option, .showtime-time, .showtime-card, .schedule-date-option, .schedule-cinema-card, .schedule-time,
+    .seat-stage, .booking-total-bar, .payment-option, .catalog-tabs a, .promotion-empty, .service-shortcut,
+    .hold-timer-panel, .account-card, .alert, .page-link, .home-movie-card, .pay-method, .snack-item, .e-ticket,
+    .checkout-mobile-bar, .modal-content, .date-chip, .genre-chip, .ys-info-card, .ticket-tabs a, .ticket-card,
+    .account-side-stats a, .news-card, .promotion-card, .table, .table-cards tr, .dropdown-menu, .form-control, .form-select,
+    .input-group-text, .ys-empty-state, .admin-stat-card, .admin-panel, .admin-dashboard-filters, .admin-quick-action,
+    .staff-action, .staff-today-date, .pos-showtime, .accordion-item, .list-group-item, .badge, .btn:not(.account-menu-toggle), .movie-age,
+    .admin-pro-menu-toggle, .admin-pro-logout, .admin-pro-search, .navbar-search, .ys-step-dot,
+    .movie-age-badge, .news-card-type, .hung-photo, .movie-schedule-empty, .skip-link
+) {
+    --ys-ink: #22382f;
+    --ys-silver: #3c5348;
+    --ys-muted: #575f4c;
+    --ys-red-soft: #8f3636;
+    --ys-gold: #6b4e1c;
+    --ys-good: #2f6149;
+    --bs-body-color: #22382f;
+    --bs-link-color: #8f3636;
+    --bs-link-color-rgb: 143, 54, 54;
+    --bs-link-hover-color: #22382f;
+    --bs-link-hover-color-rgb: 34, 56, 47;
+}
+
+:is(
+    .movie-card, .feature-box, .service-card, .card, .voucher-note, .cinema-panel, .ys-panel, .ys-showtime-card,
+    .showtime-card, .schedule-cinema-card, .seat-stage, .booking-total-bar, .payment-option, .hold-timer-panel,
+    .account-card, .pay-method, .snack-item, .e-ticket, .checkout-mobile-bar, .modal-content, .ticket-card, .news-card,
+    .promotion-card, .admin-stat-card, .admin-panel, .admin-dashboard-filters, .ys-empty-state, .accordion-item
+) {
+    color: var(--ys-ink);
+}
+
+/* Ô nhập sáng hơn khung một chút để thấy chỗ bấm. */
+:is(.form-control, .form-select, .form-check-input:not(:checked)) {
+    background-color: var(--ys-field);
+}
+
+/* Thanh menu, chân trang và khung quản lý: xanh đậm hơn nền. */
+:is(.navbar, .bottom-nav, .admin-pro-topbar, .admin-pro-sidebar) {
+    background: #1f4134;
+    border-color: #41695a;
+    backdrop-filter: none;
+}
+
+footer {
+    background: #1a382d;
+}
+
+:is(.navbar .brand, .admin-pro-brand, .admin-pro-brand span) {
+    color: #f8efdc !important;
+}
+
+.navbar .brand-dot {
+    color: #e0b565 !important;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link.active,
+.bottom-nav-item.active,
+.bottom-nav-item.active i {
+    color: #f0cf8d !important;
+}
+
+.navbar .nav-link.active::after,
+.bottom-nav-item.active::before {
+    background: #e0b565;
+}
+
+.navbar-dark {
+    --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='%23f8efdc' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2.5' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+.catalog-tabs a.active,
+.ticket-tabs a.active {
+    color: #22382f;
+    background: #e0b565;
+    border-color: #e0b565;
+}
+
+/* Tên phim ở trang chọn ghế nằm thẳng trên nền, không có khung. */
+.seat-page .ys-showtime-card {
+    --ys-ink: #f8efdc;
+    --ys-silver: #ebe4cd;
+    --ys-muted: #d3dcc8;
+    --ys-gold: #f0cf8d;
+}
+
+.home-news {
+    background: #264c3f;
+}
+
+.film-backdrop::before,
+.e-ticket-divider::before,
+.e-ticket-divider::after {
+    --ys-bg: #2f5b4b;
+}

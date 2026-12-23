@@ -4,12 +4,12 @@
 .movie-age.age-K,
 .movie-age.age-T13 {
     background: #e0b565;
-    color: #22382f;
+    color: var(--ys-ink);
 }
 
 .movie-age.age-T16 {
     background: #e0b565;
-    color: #22382f;
+    color: var(--ys-ink);
 }
 
 .movie-age.age-T18,
@@ -44,7 +44,7 @@
     padding: 1.25rem 1.35rem;
     border: 1px solid var(--ys-border);
     border-radius: 8px;
-    background: linear-gradient(145deg, #fff, #fff);
+    background: linear-gradient(145deg, var(--ys-paper), var(--ys-paper));
 }
 
 .payment-sandbox-head {
@@ -73,7 +73,7 @@
     padding: 1.5rem 1.75rem;
     border: 1px solid var(--ys-border);
     border-radius: 8px;
-    background: linear-gradient(100deg, #f7f5f0, #fff 55%, var(--ys-card));
+    background: linear-gradient(100deg, var(--ys-paper), var(--ys-paper) 55%, var(--ys-card));
 }
 
 .home-promo-icon {
@@ -81,7 +81,7 @@
     height: 54px;
     border-radius: 8px;
     background: #e0b565;
-    color: #22382f;
+    color: var(--ys-ink);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -98,7 +98,7 @@
     margin: 0 0 .25rem;
     font-size: 1.15rem;
     font-weight: 700;
-    color: #22382f;
+    color: var(--ys-ink);
 }
 
 .home-promo-copy p {

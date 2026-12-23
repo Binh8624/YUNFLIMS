@@ -54,7 +54,7 @@
 .seat.couple::before {
     margin-right: .3rem;
     content: "\2665";
-    color: #8f3636;
+    color: var(--ys-red-soft);
     font-size: .7rem;
 }
 
@@ -103,7 +103,7 @@
 .pos-seat-label.btn.pos-seat-couple::before {
     margin-right: .3rem;
     content: "\2665";
-    color: #8f3636;
+    color: var(--ys-red-soft);
 }
 
 /* Trang sơ đồ ghế của admin. */

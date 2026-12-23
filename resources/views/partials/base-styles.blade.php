@@ -2,8 +2,8 @@
     <style>
         :root {
             --ys-red: #a5423f;
-            --ys-bg: #f7f5f0;
-            --ys-card: #fff;
+            --ys-bg: #2f5b4b;
+            --ys-card: #f6ecd8;
             --ys-text: #22382f;
             --ys-cream: #22382f;
         }
@@ -15,8 +15,8 @@
         }
 
         .navbar {
-            background: #f7f5f0;
-            border-bottom: 1px solid #cfd8d0;
+            background: #1f4134;
+            border-bottom: 1px solid #41695a;
         }
 
         .brand {
@@ -111,7 +111,7 @@
 
         .feature-box {
             background: var(--ys-card);
-            border: 1px solid #cfd8d0;
+            border: 1px solid #41695a;
             border-radius: 8px;
             padding: 24px;
             height: 100%;
@@ -182,7 +182,7 @@
             min-height: 170px;
             overflow: hidden;
             background: #e0b565;
-            border: 3px solid #cfd8d0;
+            border: 3px solid #41695a;
             color: #22382f;
             text-decoration: none;
         }
@@ -280,8 +280,8 @@
         }
 
         .admin-sidebar {
-            background: #f7f5f0;
-            border-right: 1px solid #cfd8d0;
+            background: #1f4134;
+            border-right: 1px solid #41695a;
             padding: 1.25rem .75rem;
         }
 
@@ -302,8 +302,8 @@
         }
 
         footer {
-            background: #f7f5f0;
-            border-top: 1px solid #cfd8d0;
+            background: #1f4134;
+            border-top: 1px solid #41695a;
             color: #53685e;
         }
 
@@ -323,7 +323,7 @@
 
             .admin-sidebar {
                 border-right: 0;
-                border-bottom: 1px solid #cfd8d0;
+                border-bottom: 1px solid #41695a;
                 padding: .5rem;
             }
 

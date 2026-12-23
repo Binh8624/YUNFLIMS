@@ -32,8 +32,8 @@
     max-width: 620px;
     margin: 0 auto;
     padding: 1.25rem 1rem .75rem;
-    color: #22382f;
-    background: linear-gradient(180deg, #fff, #fff);
+    color: var(--ys-ink);
+    background: linear-gradient(180deg, var(--ys-paper), var(--ys-paper));
     border-radius: 8px 8px 8px 8px;
     box-shadow: 0 14px 40px rgb(165 66 63 / 19%);
     transform: perspective(350px) rotateX(-4deg);
@@ -47,13 +47,13 @@
 }
 
 .seat-screen-logo span {
-    color: #22382f;
+    color: var(--ys-ink);
 }
 
 .seat-screen-label {
     margin-top: .35rem;
     padding-top: .4rem;
-    border-top: 1px solid #cfd8d0;
+    border-top: 1px solid #d8cbb0;
     font-size: .72rem;
     font-weight: 800;
     letter-spacing: .22em;
@@ -110,8 +110,8 @@
     align-items: center;
     justify-content: center;
     padding: 0 .35rem;
-    color: #22382f;
-    background: #dfe5dd;
+    color: var(--ys-ink);
+    background: #ddd2b6;
     border: 1px solid rgb(59 107 87 / 28.8%);
     border-radius: 8px 8px 8px 8px;
     font-size: .68rem;
@@ -133,9 +133,9 @@
 }
 
 .seat.inactive {
-    color: #53685e;
-    background: #eceee6;
-    border: 1px dashed #889f93;
+    color: var(--ys-muted);
+    background: var(--ys-paper-deep);
+    border: 1px dashed #a08f6b;
 }
 
 .seat-map-scroll[aria-busy="true"] {
@@ -162,7 +162,7 @@
     gap: 1rem;
     margin-top: 1.5rem;
     padding: 1rem 1.2rem;
-    background: rgb(255 255 255 / 96%);
+    background: rgb(246 236 216 / 96%);
     border: 1px solid rgb(59 107 87 / 24%);
     border-radius: 8px;
     box-shadow: 0 12px 32px rgb(62 76 70 / 14.4%);
@@ -182,7 +182,7 @@
 
 .payment-option {
     min-height: 74px;
-    background: #fff;
+    background: var(--ys-paper);
     border-radius: 8px !important;
     transition: border-color .2s ease, background-color .2s ease;
 }

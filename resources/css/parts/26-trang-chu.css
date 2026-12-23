@@ -4,7 +4,7 @@
 .home-page .cinema-hero {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(#cfdfe2, #edf1ec 72%);
+    background: linear-gradient(#1f4a48, #4a7d76 72%);
 }
 
 .home-page .cinema-hero::before {
@@ -86,7 +86,7 @@
 }
 
 .home-page .cinema-hero .hero-description {
-    color: #2c4439;
+    color: var(--ys-ink);
     font-size: 1.08rem;
 }
 
@@ -117,7 +117,7 @@
     min-width: 0;
     max-width: none;
     height: auto;
-    border: 10px solid #fff;
+    border: 10px solid var(--ys-paper);
     border-radius: 10px;
     box-shadow: 0 16px 30px rgb(62 76 70 / 28%);
 }
@@ -149,7 +149,7 @@
     padding: 8px;
     overflow: visible;
     aspect-ratio: auto;
-    background: #fff;
+    background: var(--ys-paper);
     border: 0;
     border-radius: 6px;
     box-shadow: 0 16px 28px rgb(48 60 55 / 38%);
@@ -202,7 +202,7 @@
     bottom: 4.4rem;
     margin-bottom: 0;
     padding: 5px 4px;
-    background: #fff;
+    background: var(--ys-paper);
     border-radius: 99px;
 }
 
@@ -210,7 +210,7 @@
     width: 12px;
     height: 12px;
     margin: 0 5px;
-    background: #fff;
+    background: var(--ys-paper);
     border: 2px solid var(--ys-pine);
     border-radius: 50%;
     opacity: 1;
@@ -228,7 +228,7 @@
 
 .quick-booking {
     color: var(--ys-ink);
-    background: #fff;
+    background: var(--ys-paper);
     border: 0;
     border-radius: 12px;
     box-shadow: 0 10px 30px rgb(62 76 70 / 18%);
@@ -248,18 +248,18 @@
 }
 
 .quick-booking-note {
-    color: #53685e;
+    color: var(--ys-muted);
 }
 
 .quick-booking .form-select {
     color: var(--ys-ink);
-    background-color: #fff;
-    border: 2px solid #889f93;
+    background-color: var(--ys-paper);
+    border: 2px solid #a08f6b;
 }
 
 .quick-booking .form-select:disabled {
-    color: #5d7166;
-    background-color: #eeefe8;
+    color: var(--ys-muted);
+    background-color: var(--ys-paper-deep);
     border-color: #d3dbd2;
 }
 
@@ -298,7 +298,7 @@
 .hung-photo {
     position: relative;
     padding: 8px;
-    background: #fff;
+    background: var(--ys-paper);
     border-radius: 8px;
     box-shadow: var(--ys-photo-shadow);
     transform: rotate(-1.8deg);
@@ -354,13 +354,13 @@
 }
 
 .hung-title a:hover {
-    color: var(--ys-red);
+    color: var(--ys-red-soft);
 }
 
 .hung-meta {
     min-height: 3em;
     margin: .4rem 0 .6rem;
-    color: #4b6357;
+    color: var(--ys-muted);
     font-size: .92rem;
     font-weight: 500;
     line-height: 1.5;

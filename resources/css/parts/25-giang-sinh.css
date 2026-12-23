@@ -1,16 +1,20 @@
 /*
  * ===== Giao diện Giáng sinh: phần dùng chung =====
- * Nền tuyết sáng, chữ xanh thông đậm, nút đỏ; ảnh phim đóng khung trắng buộc nơ đỏ, dây đèn màu.
- * Vì cả web dùng nền sáng, các lớp .bg-dark, .text-white, .table-dark của Bootstrap ở đây mang màu sáng tương ứng.
+ * Nền xanh thông, khung màu kem, nút đỏ; ảnh phim buộc nơ đỏ, dây đèn màu. Màu chữ trên nền và trong khung: 30-nen-xanh-thong.css.
+ * Các lớp .bg-dark, .text-white, .table-dark của Bootstrap ở đây mang màu của khung kem tương ứng.
  */
 :root {
     color-scheme: light;
-    --ys-bg: #f7f5f0;
+    --ys-bg: #2f5b4b;
     --ys-ink: #22382f;
     --ys-pine: #27493c;
     --ys-silver: #3c5348;
-    --ys-paper: #fff;
-    --ys-paper-line: #cfd8d0;
+    --ys-paper: #f6ecd8;
+    --ys-paper-deep: #e9dcc0;
+    --ys-field: #fcf6e9;
+    --ys-good: #2f6149;
+    --ys-muted: #5a5f4c;
+    --ys-paper-line: #d8cbb0;
     --ys-red-soft: #8f3636;
     --ys-thread: #a5423f;
     --ys-gold: #6b4e1c;
@@ -28,8 +32,8 @@
 [data-bs-theme="dark"] {
     --bs-body-color: #22382f;
     --bs-body-color-rgb: 34, 56, 47;
-    --bs-body-bg: #f7f5f0;
-    --bs-border-color: #cfd8d0;
+    --bs-body-bg: var(--ys-field);
+    --bs-border-color: #d8cbb0;
     --bs-warning-rgb: 224, 181, 101;
     --bs-danger-rgb: 165, 66, 63;
     --bs-success-rgb: 59, 107, 87;
@@ -70,7 +74,7 @@
 }
 
 .border-light {
-    border-color: #889f93 !important;
+    border-color: #a08f6b !important;
 }
 
 .text-warning {
@@ -83,14 +87,14 @@
 
 .dropdown-menu-dark {
     --bs-dropdown-color: #22382f;
-    --bs-dropdown-bg: #fff;
-    --bs-dropdown-border-color: #cfd8d0;
+    --bs-dropdown-bg: var(--ys-field);
+    --bs-dropdown-border-color: #d8cbb0;
     --bs-dropdown-link-color: #22382f;
     --bs-dropdown-link-hover-color: #22382f;
-    --bs-dropdown-link-hover-bg: #eceee6;
+    --bs-dropdown-link-hover-bg: var(--ys-field);
     --bs-dropdown-link-active-color: #fff;
     --bs-dropdown-link-active-bg: #a5423f;
-    --bs-dropdown-divider-bg: #cfd8d0;
+    --bs-dropdown-divider-bg: #d8cbb0;
     --bs-dropdown-header-color: #53685e;
 }
 
@@ -113,7 +117,7 @@ body {
 /* Trên giấy và nền sáng: chữ đỏ đậm mới đọc được. */
 :is(.bg-white, .bg-light, .btn-light) .text-danger,
 .btn-light.text-danger {
-    color: #8f3636 !important;
+    color: var(--ys-red-soft) !important;
 }
 
 /* Nút bấm vuông góc, chữ vừa, không viền sáng. */
@@ -156,7 +160,7 @@ body {
 
 .btn-outline-danger {
     --bs-btn-color: #8f3636;
-    --bs-btn-bg: #fff;
+    --bs-btn-bg: var(--ys-field);
     --bs-btn-border-color: #a5423f;
     --bs-btn-hover-color: #fff;
     --bs-btn-hover-bg: #a5423f;
@@ -165,14 +169,14 @@ body {
     --bs-btn-active-bg: #a5423f;
     --bs-btn-active-border-color: #a5423f;
     --bs-btn-disabled-color: #8f3636;
-    --bs-btn-disabled-bg: #fff;
+    --bs-btn-disabled-bg: var(--ys-field);
     --bs-btn-disabled-border-color: #a5423f;
 }
 
 .btn-outline-secondary {
     --bs-btn-color: #3c5348;
-    --bs-btn-bg: #fff;
-    --bs-btn-border-color: #889f93;
+    --bs-btn-bg: var(--ys-field);
+    --bs-btn-border-color: #a08f6b;
     --bs-btn-hover-color: #fff;
     --bs-btn-hover-bg: #53685e;
     --bs-btn-hover-border-color: #53685e;
@@ -180,13 +184,13 @@ body {
     --bs-btn-active-bg: #53685e;
     --bs-btn-active-border-color: #53685e;
     --bs-btn-disabled-color: #3c5348;
-    --bs-btn-disabled-bg: #fff;
-    --bs-btn-disabled-border-color: #889f93;
+    --bs-btn-disabled-bg: var(--ys-field);
+    --bs-btn-disabled-border-color: #a08f6b;
 }
 
 .btn-outline-success {
     --bs-btn-color: #2f6149;
-    --bs-btn-bg: #fff;
+    --bs-btn-bg: var(--ys-field);
     --bs-btn-border-color: #3b6b57;
     --bs-btn-hover-color: #fff;
     --bs-btn-hover-bg: #3b6b57;
@@ -195,20 +199,20 @@ body {
     --bs-btn-active-bg: #3b6b57;
     --bs-btn-active-border-color: #3b6b57;
     --bs-btn-disabled-color: #2f6149;
-    --bs-btn-disabled-bg: #fff;
+    --bs-btn-disabled-bg: var(--ys-field);
     --bs-btn-disabled-border-color: #3b6b57;
 }
 
 .alert-secondary {
     --bs-alert-color: #3c5348;
-    --bs-alert-bg: #fff;
-    --bs-alert-border-color: #889f93;
+    --bs-alert-bg: var(--ys-field);
+    --bs-alert-border-color: #a08f6b;
     --bs-alert-link-color: #22382f;
 }
 
 .btn-outline-light {
     --bs-btn-color: #27493c;
-    --bs-btn-bg: #fff;
+    --bs-btn-bg: var(--ys-field);
     --bs-btn-border-color: #27493c;
     --bs-btn-hover-color: #fff;
     --bs-btn-hover-bg: #27493c;
@@ -217,24 +221,24 @@ body {
     --bs-btn-active-bg: #27493c;
     --bs-btn-active-border-color: #27493c;
     --bs-btn-disabled-color: #27493c;
-    --bs-btn-disabled-bg: #fff;
+    --bs-btn-disabled-bg: var(--ys-field);
     --bs-btn-disabled-border-color: #27493c;
 }
 
 .btn-light,
 .btn-paper {
     --bs-btn-color: #27493c;
-    --bs-btn-bg: #fff;
-    --bs-btn-border-color: #cfd8d0;
+    --bs-btn-bg: var(--ys-field);
+    --bs-btn-border-color: #d8cbb0;
     --bs-btn-hover-color: #27493c;
-    --bs-btn-hover-bg: #eceee6;
-    --bs-btn-hover-border-color: #889f93;
+    --bs-btn-hover-bg: var(--ys-field);
+    --bs-btn-hover-border-color: #a08f6b;
     --bs-btn-active-color: #27493c;
-    --bs-btn-active-bg: #eceee6;
-    --bs-btn-active-border-color: #889f93;
+    --bs-btn-active-bg: var(--ys-field);
+    --bs-btn-active-border-color: #a08f6b;
     --bs-btn-disabled-color: #27493c;
-    --bs-btn-disabled-bg: #fff;
-    --bs-btn-disabled-border-color: #cfd8d0;
+    --bs-btn-disabled-bg: var(--ys-field);
+    --bs-btn-disabled-border-color: #d8cbb0;
 }
 
 .btn-warning {
@@ -254,7 +258,7 @@ body {
 
 .btn-outline-warning {
     --bs-btn-color: #6b4e1c;
-    --bs-btn-bg: #fff;
+    --bs-btn-bg: var(--ys-field);
     --bs-btn-border-color: #b07f35;
     --bs-btn-hover-color: #27493c;
     --bs-btn-hover-bg: #e0b565;
@@ -263,7 +267,7 @@ body {
     --bs-btn-active-bg: #e0b565;
     --bs-btn-active-border-color: #e0b565;
     --bs-btn-disabled-color: #6b4e1c;
-    --bs-btn-disabled-bg: #fff;
+    --bs-btn-disabled-bg: var(--ys-field);
     --bs-btn-disabled-border-color: #b07f35;
 }
 
@@ -272,7 +276,7 @@ body {
 .btn-outline-info,
 .btn-outline-primary {
     --bs-btn-color: #2f6149;
-    --bs-btn-bg: #fff;
+    --bs-btn-bg: var(--ys-field);
     --bs-btn-border-color: #3b6b57;
     --bs-btn-hover-color: #fff;
     --bs-btn-hover-bg: #3b6b57;
@@ -281,7 +285,7 @@ body {
     --bs-btn-active-bg: #3b6b57;
     --bs-btn-active-border-color: #3b6b57;
     --bs-btn-disabled-color: #2f6149;
-    --bs-btn-disabled-bg: #fff;
+    --bs-btn-disabled-bg: var(--ys-field);
     --bs-btn-disabled-border-color: #3b6b57;
 }
 
@@ -293,8 +297,8 @@ body {
 
 .btn-dark {
     --bs-btn-color: #27493c;
-    --bs-btn-bg: #fff;
-    --bs-btn-border-color: #889f93;
+    --bs-btn-bg: var(--ys-field);
+    --bs-btn-border-color: #a08f6b;
     --bs-btn-hover-color: #fff;
     --bs-btn-hover-bg: #27493c;
     --bs-btn-hover-border-color: #27493c;
@@ -302,13 +306,13 @@ body {
     --bs-btn-active-bg: #27493c;
     --bs-btn-active-border-color: #27493c;
     --bs-btn-disabled-color: #27493c;
-    --bs-btn-disabled-bg: #fff;
-    --bs-btn-disabled-border-color: #889f93;
+    --bs-btn-disabled-bg: var(--ys-field);
+    --bs-btn-disabled-border-color: #a08f6b;
 }
 
 .btn-outline-dark {
     --bs-btn-color: #27493c;
-    --bs-btn-bg: #fff;
+    --bs-btn-bg: var(--ys-field);
     --bs-btn-border-color: #27493c;
     --bs-btn-hover-color: #fff;
     --bs-btn-hover-bg: #27493c;
@@ -317,7 +321,7 @@ body {
     --bs-btn-active-bg: #27493c;
     --bs-btn-active-border-color: #27493c;
     --bs-btn-disabled-color: #27493c;
-    --bs-btn-disabled-bg: #fff;
+    --bs-btn-disabled-bg: var(--ys-field);
     --bs-btn-disabled-border-color: #27493c;
 }
 
@@ -384,7 +388,7 @@ body {
 
 /* Thanh menu. */
 .navbar {
-    background: #fff;
+    background: var(--ys-paper);
     border-bottom: 0;
     box-shadow: 0 2px 12px rgb(62 76 70 / 12%);
     backdrop-filter: none;
@@ -392,11 +396,11 @@ body {
 
 .brand,
 .navbar .brand {
-    color: var(--ys-red) !important;
+    color: var(--ys-red-soft) !important;
 }
 
 .brand-dot {
-    color: var(--ys-thread);
+    color: var(--ys-red-soft);
 }
 
 .navbar .nav-link {
@@ -406,7 +410,7 @@ body {
 
 .navbar .nav-link:hover,
 .navbar .nav-link.active {
-    color: var(--ys-red) !important;
+    color: var(--ys-red-soft) !important;
 }
 
 .account-avatar {
@@ -430,7 +434,7 @@ body {
 }
 
 .home-see-all {
-    color: #22382f;
+    color: var(--ys-ink);
     text-decoration: underline;
     text-decoration-color: #5d7166;
     text-underline-offset: .3em;
@@ -483,16 +487,16 @@ body {
 }
 
 .movie-title a:hover {
-    color: var(--ys-red) !important;
+    color: var(--ys-red-soft) !important;
 }
 
 .movie-meta {
-    color: #53685e;
+    color: var(--ys-muted);
 }
 
 .movie-meta-row.is-on-sale,
 .movie-meta-row.is-on-sale i {
-    color: var(--ys-red);
+    color: var(--ys-red-soft);
 }
 
 .genre-chip.active {
@@ -522,7 +526,7 @@ footer .brand-dot {
 }
 
 footer hr.border-secondary {
-    border-color: #889f93 !important;
+    border-color: #a08f6b !important;
 }
 
 .footer-title {
@@ -532,13 +536,13 @@ footer hr.border-secondary {
 
 /* Thanh menu dưới đáy điện thoại. */
 .bottom-nav {
-    background: rgb(255 255 255 / 97%);
-    border-top-color: #cfd8d0;
+    background: rgb(246 236 216 / 97%);
+    border-top-color: #d8cbb0;
 }
 
 .bottom-nav-item.active,
 .bottom-nav-item.active i {
-    color: var(--ys-red);
+    color: var(--ys-red-soft);
 }
 
 .bottom-nav-item.active::before {
@@ -577,8 +581,8 @@ footer hr.border-secondary {
 .cinema-panel.bg-dark,
 .ys-panel,
 .feature-box {
-    background: #fff !important;
-    border-color: #cfd8d0;
+    background: var(--ys-paper) !important;
+    border-color: #d8cbb0;
     box-shadow: none;
 }
 
@@ -633,17 +637,17 @@ footer hr.border-secondary {
 }
 
 :is(.account-card, .booking-total-bar) :is(.text-secondary, .text-muted, .form-text, .hero-kicker, p) {
-    color: #53685e !important;
+    color: var(--ys-muted) !important;
 }
 
 :is(.account-card, .booking-total-bar) .text-danger {
-    color: #8f3636 !important;
+    color: var(--ys-red-soft) !important;
 }
 
 /* Trang đăng nhập, đăng ký, quên mật khẩu: tấm thiệp trước làng tuyết. */
 main:has(.account-card) {
     position: relative;
-    background: linear-gradient(#cfdfe2, #edf1ec 72%);
+    background: linear-gradient(#1f4a48, #4a7d76 72%);
     isolation: isolate;
 }
 
@@ -661,7 +665,7 @@ main:has(.account-card)::before {
 }
 
 .account-card a:not(.btn) {
-    color: #8f3636;
+    color: var(--ys-red-soft);
 }
 
 .account-card a:not(.btn):hover {
@@ -670,8 +674,8 @@ main:has(.account-card)::before {
 
 .account-card .form-control {
     color: var(--ys-ink);
-    background: #fff;
-    border-color: #889f93;
+    background: var(--ys-paper);
+    border-color: #a08f6b;
     color-scheme: light;
 }
 
@@ -681,8 +685,8 @@ main:has(.account-card)::before {
 }
 
 .account-card .form-check-input:not(:checked) {
-    background-color: #fff;
-    border-color: #889f93;
+    background-color: var(--ys-paper);
+    border-color: #a08f6b;
 }
 
 .account-card :is(.form-label, .form-check-label, label) {
@@ -690,7 +694,7 @@ main:has(.account-card)::before {
 }
 
 .account-card :is(.btn-link, .password-toggle, [data-password-toggle]) {
-    color: #53685e;
+    color: var(--ys-muted);
 }
 
 /* Nút cạnh ô lọc cao bằng ô nhập. */
@@ -712,36 +716,36 @@ form .row.align-items-end .btn {
 /* Bảng số liệu và thanh tiến độ. */
 .table-dark {
     --bs-table-color: #22382f;
-    --bs-table-bg: #fff;
-    --bs-table-border-color: #dde4dc;
+    --bs-table-bg: var(--ys-field);
+    --bs-table-border-color: #ddd2b6;
     --bs-table-striped-color: #22382f;
-    --bs-table-striped-bg: #f7f5f0;
+    --bs-table-striped-bg: var(--ys-field);
     --bs-table-hover-color: #22382f;
-    --bs-table-hover-bg: #eceee6;
+    --bs-table-hover-bg: var(--ys-field);
     --bs-table-active-color: #22382f;
-    --bs-table-active-bg: #eceee6;
+    --bs-table-active-bg: var(--ys-field);
 }
 
 .progress {
-    --bs-progress-bg: #eceee6;
+    --bs-progress-bg: var(--ys-field);
 }
 
 .text-success {
-    color: #2f6149 !important;
+    color: var(--ys-good) !important;
 }
 
 .text-info {
-    color: #3c5348 !important;
+    color: var(--ys-silver) !important;
 }
 
 :is(.bg-white, .bg-light, .account-card, .booking-total-bar, .e-ticket) .text-success {
-    color: #2f6149 !important;
+    color: var(--ys-good) !important;
 }
 
 .alert-info {
     --bs-alert-color: #22382f;
-    --bs-alert-bg: #fff;
-    --bs-alert-border-color: #889f93;
+    --bs-alert-bg: var(--ys-field);
+    --bs-alert-border-color: #a08f6b;
 }
 
 /* Trang ngắn: chân trang vẫn nằm sát đáy màn hình. */

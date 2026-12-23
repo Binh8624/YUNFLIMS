@@ -20,7 +20,7 @@ class NewsPostSeeder extends Seeder
                 'type' => NewsPost::TYPE_NEWS,
                 'title' => 'YUNFLIMS khoác áo Giáng sinh',
                 'summary' => 'Trang web có giao diện mới cho mùa lễ, cùng mục tin tức để bạn theo dõi thông báo của rạp.',
-                'content' => "Mùa Giáng sinh này, trang web YUNFLIMS có giao diện mới với nền sáng, dây đèn và làng tuyết.\n\nTừ nay các tin tức, sự kiện và thông báo của rạp được đăng ở mục Tin tức & ưu đãi. Các mã giảm giá đang dùng được cũng nằm ở đó.",
+                'content' => "Mùa Giáng sinh này, trang web YUNFLIMS có giao diện mới với nền xanh thông, dây đèn và làng tuyết.\n\nTừ nay các tin tức, sự kiện và thông báo của rạp được đăng ở mục Tin tức & ưu đãi. Các mã giảm giá đang dùng được cũng nằm ở đó.",
             ],
             [
                 'type' => NewsPost::TYPE_NOTICE,

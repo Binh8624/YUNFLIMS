@@ -17,7 +17,7 @@
     gap: .7rem;
     min-height: 3.5rem;
     padding: .75rem 1rem;
-    color: var(--ys-text);
+    color: var(--ys-ink);
     background: var(--ys-card);
     border: 1px solid var(--ys-border);
     border-radius: 8px;
@@ -40,7 +40,7 @@
 
 .admin-quick-action:hover,
 .admin-quick-action:focus-visible {
-    color: #22382f;
+    color: var(--ys-ink);
     background: var(--ys-surface-2);
     border-color: var(--ys-thread);
     transform: translateY(-1px);
@@ -52,7 +52,7 @@
     align-items: center;
     gap: .75rem 1rem;
     padding: .9rem 1.1rem;
-    color: var(--ys-text-soft);
+    color: var(--ys-silver);
     background: rgb(224 181 101 / 11.2%);
     border: 1px dashed rgb(224 181 101 / 64%);
     border-radius: 8px;
@@ -65,12 +65,12 @@
 
 .admin-quiet-day strong {
     display: block;
-    color: var(--ys-text);
+    color: var(--ys-ink);
 }
 
 /* Ô số liệu đang bằng 0: làm nhạt để mắt tập trung vào ô có số. */
 .admin-stat-card.is-zero .admin-stat-value {
-    color: #5d7166;
+    color: var(--ys-muted);
 }
 
 .admin-stat-card.is-zero .admin-stat-icon {
@@ -93,7 +93,7 @@
     gap: .1rem;
     min-height: 5rem;
     padding: .7rem .85rem;
-    color: var(--ys-text);
+    color: var(--ys-ink);
     background: var(--ys-surface-2);
     border: 1px solid var(--ys-border);
     border-radius: 8px;
@@ -218,7 +218,7 @@
 
 .pos-shortcuts kbd {
     padding: .05rem .35rem;
-    color: var(--ys-text);
+    color: var(--ys-ink);
     background: var(--ys-surface-2);
     border: 1px solid var(--ys-border);
     font-size: .72rem;
@@ -246,7 +246,7 @@
 }
 
 .scan-flash.is-warn {
-    color: #22382f;
+    color: var(--ys-ink);
     background: rgb(224 181 101 / 100%);
 }
 
@@ -294,7 +294,7 @@
     display: inline-block;
     margin-top: 1rem;
     padding: .5rem 1rem;
-    color: #22382f;
+    color: var(--ys-ink);
     background: #e0b565;
     border-radius: 8px;
     font-size: clamp(1rem, 2.6vw, 1.3rem);

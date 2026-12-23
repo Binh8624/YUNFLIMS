@@ -1,5 +1,5 @@
 .admin-pro-body {
-    background: #f7f5f0;
+    background: var(--ys-bg);
 }
 
 .admin-pro-body > main {
@@ -15,8 +15,8 @@
     align-items: center;
     gap: 1.15rem;
     padding: 0 1.5rem;
-    background: rgb(255 255 255 / 96%);
-    border-bottom: 1px solid #cfd8d0;
+    background: rgb(246 236 216 / 96%);
+    border-bottom: 1px solid #d8cbb0;
     backdrop-filter: blur(16px);
 }
 
@@ -27,24 +27,24 @@
     height: 38px;
     flex: 0 0 auto;
     place-items: center;
-    color: #3c5348;
-    background: #eceee6;
-    border: 1px solid #cfd8d0;
+    color: var(--ys-silver);
+    background: var(--ys-paper-deep);
+    border: 1px solid #d8cbb0;
     border-radius: 8px;
     font-size: 1.2rem;
 }
 
 .admin-pro-menu-toggle:hover,
 .admin-pro-logout:hover {
-    color: #22382f;
-    background: #eceee6;
+    color: var(--ys-ink);
+    background: var(--ys-paper-deep);
 }
 
 .admin-pro-brand {
     display: flex;
     flex: 0 0 185px;
     flex-direction: column;
-    color: #22382f;
+    color: var(--ys-ink);
     font-size: 1rem;
     font-weight: 900;
     letter-spacing: .08em;
@@ -58,7 +58,7 @@
 
 .admin-pro-brand small {
     margin-top: .2rem;
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: .58rem;
     letter-spacing: .2em;
 }
@@ -73,7 +73,7 @@
     position: absolute;
     top: 50%;
     left: .8rem;
-    color: #53685e;
+    color: var(--ys-muted);
     transform: translateY(-50%);
 }
 
@@ -81,9 +81,9 @@
     width: 100%;
     height: 38px;
     padding: .5rem .75rem .5rem 2.25rem;
-    color: #22382f;
-    background: #fff;
-    border: 1px solid #cfd8d0;
+    color: var(--ys-ink);
+    background: var(--ys-paper);
+    border: 1px solid #d8cbb0;
     border-radius: 8px;
     outline: none;
 }
@@ -107,7 +107,7 @@
 .admin-pro-account-name {
     max-width: 150px;
     overflow: hidden;
-    color: #22382f;
+    color: var(--ys-ink);
     font-size: .86rem;
     font-weight: 650;
     text-overflow: ellipsis;
@@ -140,8 +140,8 @@
     flex-direction: column;
     overflow-y: auto;
     padding: 1.15rem .8rem .85rem;
-    background: #fff;
-    border-right: 1px solid #cfd8d0;
+    background: var(--ys-paper);
+    border-right: 1px solid #d8cbb0;
     scrollbar-color: #53685e transparent;
 }
 
@@ -153,7 +153,7 @@
 
 .admin-pro-nav-label {
     margin: 1rem .7rem .35rem;
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: .64rem;
     font-weight: 800;
     letter-spacing: .14em;
@@ -169,7 +169,7 @@
     align-items: center;
     gap: .8rem;
     padding: .6rem .75rem;
-    color: #3c5348;
+    color: var(--ys-silver);
     border: 1px solid transparent;
     border-radius: 8px;
     font-size: .86rem;
@@ -180,24 +180,24 @@
 
 .admin-pro-link i {
     width: 1.15rem;
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: 1rem;
     text-align: center;
 }
 
 .admin-pro-link:hover {
-    color: #22382f;
-    background: #eceee6;
+    color: var(--ys-ink);
+    background: var(--ys-paper-deep);
 }
 
 .admin-pro-link.active {
-    color: #22382f;
+    color: var(--ys-ink);
     background: linear-gradient(90deg, rgb(165 66 63 / 11.4%), rgb(165 66 63 / 4.2%));
     border-color: rgb(165 66 63 / 27%);
 }
 
 .admin-pro-link.active i {
-    color: #8f3636;
+    color: var(--ys-red-soft);
 }
 
 .admin-pro-sidebar-foot {
@@ -206,7 +206,7 @@
     gap: .55rem;
     margin-top: auto;
     padding: 1rem .7rem .3rem;
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: .76rem;
 }
 
@@ -229,7 +229,7 @@
 
 .admin-pro-footer {
     padding: .85rem 0 .25rem;
-    color: #5d7166;
+    color: var(--ys-muted);
     font-size: .72rem;
     letter-spacing: .04em;
 }
@@ -256,7 +256,7 @@
 }
 
 .admin-page-eyebrow {
-    color: #8f3636;
+    color: var(--ys-red-soft);
     font-size: .68rem;
     font-weight: 800;
     letter-spacing: .14em;
@@ -272,7 +272,7 @@
 
 .admin-page-header p {
     margin: 0;
-    color: #53685e;
+    color: var(--ys-muted);
 }
 
 .admin-dashboard-filters {
@@ -282,14 +282,14 @@
     gap: .65rem;
     margin-bottom: 1rem;
     padding: .8rem;
-    background: #fff;
-    border: 1px solid #cfd8d0;
+    background: var(--ys-paper);
+    border: 1px solid #d8cbb0;
     border-radius: 8px;
 }
 
 .admin-dashboard-filters .form-label {
     margin-bottom: .3rem;
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: .7rem;
     font-weight: 700;
 }
@@ -298,22 +298,22 @@
 .admin-dashboard-filters .form-control {
     min-width: 145px;
     min-height: 37px;
-    color: #22382f;
-    background-color: #eceee6;
-    border-color: #cfd8d0;
+    color: var(--ys-ink);
+    background-color: var(--ys-paper-deep);
+    border-color: #d8cbb0;
     font-size: .82rem;
 }
 
 .admin-dashboard-filters .form-select option {
-    color: #22382f;
-    background: #eceee6;
+    color: var(--ys-ink);
+    background: var(--ys-paper-deep);
 }
 
 .admin-stat-card,
 .admin-panel {
     height: 100%;
-    background: linear-gradient(145deg, #fff, #fff);
-    border: 1px solid #cfd8d0;
+    background: linear-gradient(145deg, var(--ys-paper), var(--ys-paper));
+    border: 1px solid #d8cbb0;
     border-radius: 8px;
 }
 
@@ -327,7 +327,7 @@
     align-items: center;
     justify-content: space-between;
     gap: .6rem;
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: .77rem;
     font-weight: 600;
 }
@@ -337,7 +337,7 @@
     width: 34px;
     height: 34px;
     place-items: center;
-    color: #8f3636;
+    color: var(--ys-red-soft);
     background: rgb(165 66 63 / 7.8%);
     border: 1px solid rgb(165 66 63 / 17%);
     border-radius: 8px;
@@ -347,7 +347,7 @@
 .admin-stat-value {
     display: block;
     margin-top: .75rem;
-    color: #22382f;
+    color: var(--ys-ink);
     font-size: clamp(1.2rem, 2.5vw, 1.7rem);
     font-weight: 850;
     letter-spacing: -.035em;
@@ -356,7 +356,7 @@
 
 .admin-stat-note {
     margin-top: .25rem;
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: .7rem;
 }
 
@@ -370,7 +370,7 @@
     justify-content: space-between;
     gap: .75rem;
     padding: .95rem 1rem;
-    border-bottom: 1px solid #cfd8d0;
+    border-bottom: 1px solid #d8cbb0;
 }
 
 .admin-panel-heading h2 {
@@ -407,7 +407,7 @@
     height: 150px;
     align-items: flex-end;
     justify-content: center;
-    border-bottom: 1px solid #cfd8d0;
+    border-bottom: 1px solid #d8cbb0;
     background: linear-gradient(180deg, transparent, rgb(59 107 87 / 1%));
 }
 
@@ -420,7 +420,7 @@
 }
 
 .admin-revenue-label {
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: .65rem;
     white-space: nowrap;
 }
@@ -434,7 +434,7 @@
 }
 
 .admin-dashboard .table th {
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: .68rem;
     font-weight: 700;
     white-space: nowrap;
@@ -446,7 +446,7 @@
 
 .admin-empty-state {
     padding: 1.5rem 1rem;
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: .84rem;
     text-align: center;
 }
@@ -454,7 +454,7 @@
 .admin-empty-state i {
     display: block;
     margin-bottom: .45rem;
-    color: #8f3636;
+    color: var(--ys-red-soft);
     font-size: 1.35rem;
 }
 
@@ -463,7 +463,7 @@
     align-items: center;
     gap: .65rem;
     padding: .6rem 0;
-    color: #3c5348;
+    color: var(--ys-silver);
     font-size: .82rem;
 }
 
@@ -472,50 +472,50 @@
 }
 
 .admin-alert-row i {
-    color: #6b4e1c;
+    color: var(--ys-gold);
 }
 
 .admin-pro-main .card {
-    color: #22382f;
-    background: #fff !important;
-    border-color: #cfd8d0 !important;
+    color: var(--ys-ink);
+    background: var(--ys-paper) !important;
+    border-color: #d8cbb0 !important;
 }
 
 .admin-pro-main .card-header {
-    border-color: #cfd8d0 !important;
+    border-color: #d8cbb0 !important;
 }
 
 .admin-pro-main .table {
-    --bs-table-bg: #fff;
+    --bs-table-bg: var(--ys-field);
     --bs-table-color: #22382f;
-    --bs-table-border-color: #cfd8d0;
-    --bs-table-hover-bg: #eceee6;
+    --bs-table-border-color: #d8cbb0;
+    --bs-table-hover-bg: var(--ys-field);
     --bs-table-hover-color: #22382f;
 }
 
 .admin-pro-main .form-control,
 .admin-pro-main .form-select {
-    color: #22382f;
-    background-color: #fff;
-    border-color: #cfd8d0;
+    color: var(--ys-ink);
+    background-color: var(--ys-paper);
+    border-color: #d8cbb0;
 }
 
 .admin-pro-main .form-control:focus,
 .admin-pro-main .form-select:focus {
-    background-color: #fff;
+    background-color: var(--ys-paper);
     border-color: rgb(165 66 63 / 65%);
     box-shadow: 0 0 0 .2rem rgb(165 66 63 / 13%);
 }
 
 .admin-pro-main .form-select option {
-    color: #22382f;
-    background: #fff;
+    color: var(--ys-ink);
+    background: var(--ys-paper);
 }
 
 .admin-pro-main .pagination .page-link {
-    color: #3c5348;
-    background: #fff;
-    border-color: #cfd8d0;
+    color: var(--ys-silver);
+    background: var(--ys-paper);
+    border-color: #d8cbb0;
 }
 
 .admin-pro-main .pagination .active .page-link {
@@ -590,7 +590,7 @@
         inset: 0;
         display: block;
         visibility: hidden;
-        background: rgb(255 255 255 / 62%);
+        background: rgb(246 236 216 / 62%);
         border: 0;
         opacity: 0;
         transition: opacity .2s ease, visibility .2s ease;

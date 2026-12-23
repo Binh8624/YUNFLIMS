@@ -2,10 +2,10 @@
     color-scheme: dark;
     --ys-red: #a5423f;
     --ys-red-dark: #7d2f2f;
-    --ys-bg: #f7f5f0;
-    --ys-surface: #fff;
-    --ys-card: #fff;
-    --ys-border: #cfd8d0;
+    --ys-bg: #2f5b4b;
+    --ys-surface: #f6ecd8;
+    --ys-card: #f6ecd8;
+    --ys-border: #d8cbb0;
     --ys-text: #22382f;
     --ys-muted: #53685e;
     --ys-gold: #e0b565;
@@ -25,7 +25,7 @@ body {
     background:
         radial-gradient(ellipse at 50% -18rem, rgb(165 66 63 / 6%), transparent 58rem),
         var(--ys-bg);
-    color: var(--ys-text);
+    color: var(--ys-ink);
     font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
@@ -47,7 +47,7 @@ a {
 
 .navbar {
     min-height: 76px;
-    background: rgb(255 255 255 / 92%);
+    background: rgb(246 236 216 / 92%);
     border-bottom: 1px solid rgb(59 107 87 / 16.8%);
     box-shadow: 0 10px 30px rgb(62 76 70 / 5.4%);
     backdrop-filter: blur(18px);
@@ -69,7 +69,7 @@ a {
     position: relative;
     margin: 0 .25rem;
     padding: .65rem .8rem !important;
-    color: #3c5348 !important;
+    color: var(--ys-silver) !important;
     font-size: .9rem;
     font-weight: 600;
 }
@@ -93,7 +93,7 @@ a {
 }
 
 .navbar .nav-link.active {
-    color: #22382f !important;
+    color: var(--ys-ink) !important;
 }
 
 .navbar .nav-link.active::after {
@@ -128,11 +128,11 @@ a {
     width: 2.4rem;
     place-items: center;
     padding: 0;
-    color: #3c5348;
+    color: var(--ys-silver);
 }
 
 .navbar-search .btn:hover {
-    color: #22382f;
+    color: var(--ys-ink);
     transform: none;
 }
 
@@ -141,14 +141,14 @@ a {
     align-items: center;
     gap: .5rem;
     padding: .2rem .55rem .2rem .2rem;
-    color: #22382f;
+    color: var(--ys-ink);
     background: transparent;
     border: 1px solid rgb(59 107 87 / 43.2%);
 }
 
 .account-menu-toggle:hover,
 .account-menu-toggle:focus-visible {
-    color: #22382f;
+    color: var(--ys-ink);
     background: rgb(59 107 87 / 4.2%);
 }
 
@@ -170,7 +170,7 @@ a {
 .navbar .dropdown-menu {
     min-width: 220px;
     padding: .5rem;
-    background: #fff;
+    background: var(--ys-paper);
     border-color: rgb(59 107 87 / 24%);
     border-radius: 8px;
     box-shadow: var(--ys-shadow);
@@ -183,7 +183,7 @@ a {
 
 .navbar .dropdown-item:hover,
 .navbar .dropdown-item:focus {
-    color: #22382f;
+    color: var(--ys-ink);
     background: rgb(165 66 63 / 10.8%);
 }
 
@@ -219,5 +219,5 @@ a {
 }
 
 .btn-outline-light:hover {
-    color: #22382f;
+    color: var(--ys-ink);
 }

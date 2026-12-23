@@ -49,7 +49,7 @@
 
 .home-release-date {
     align-items: flex-start;
-    color: #3c5348;
+    color: var(--ys-silver);
 }
 
 .home-release-date i {
@@ -102,7 +102,7 @@
 }
 
 .home-search .btn:hover {
-    color: #22382f;
+    color: var(--ys-ink);
     transform: none;
 }
 
@@ -131,7 +131,7 @@
     display: block;
     overflow: hidden;
     aspect-ratio: 2 / 3;
-    background: #eceee6;
+    background: var(--ys-paper-deep);
 }
 
 .home-movie-poster img {
@@ -150,8 +150,8 @@
     top: .65rem;
     left: .65rem;
     padding: .2rem .45rem;
-    color: #22382f;
-    background: rgb(255 255 255 / 82%);
+    color: var(--ys-ink);
+    background: rgb(246 236 216 / 82%);
     border: 1px solid rgb(59 107 87 / 48%);
     border-radius: 8px;
     font-size: .72rem;
@@ -178,12 +178,12 @@
 }
 
 .home-movie-title a {
-    color: #22382f;
+    color: var(--ys-ink);
     text-decoration: none;
 }
 
 .home-movie-title a:hover {
-    color: #8f3636;
+    color: var(--ys-red-soft);
 }
 
 .home-movie-meta {
@@ -227,7 +227,7 @@
 
 .home-empty-state a {
     margin-left: auto;
-    color: #22382f;
+    color: var(--ys-ink);
 }
 
 @media (max-width: 991.98px) {

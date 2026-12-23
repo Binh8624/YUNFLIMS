@@ -91,7 +91,7 @@
     min-width: 0;
     overflow: hidden;
     flex-direction: column;
-    background: #fff;
+    background: var(--ys-paper);
     border: 1px solid var(--ys-paper-line);
     border-radius: 12px;
 }
@@ -166,7 +166,7 @@
 }
 
 .news-card h3 a:hover {
-    color: var(--ys-red);
+    color: var(--ys-red-soft);
 }
 
 .news-card-summary {
@@ -225,7 +225,7 @@
 /* Mã giảm giá: phiếu nền hồng nhạt. */
 .promotion-card {
     padding: 1.35rem 1.5rem;
-    background: #fff;
+    background: var(--ys-paper);
     border: 1px solid var(--ys-paper-line);
     border-top: 6px solid var(--ys-rose);
     border-radius: 12px;

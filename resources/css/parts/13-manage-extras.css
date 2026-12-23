@@ -1,12 +1,12 @@
 /* ---- Khung quản lý chung (layouts/manage): ô rạp đang làm, vai trò, bản in ---- */
-.admin-pro-cinema { display: flex; align-items: center; gap: .5rem; min-width: 0; max-width: 520px; flex: 1 1 auto; color: #3c5348; font-size: .85rem; font-weight: 600; }
+.admin-pro-cinema { display: flex; align-items: center; gap: .5rem; min-width: 0; max-width: 520px; flex: 1 1 auto; color: var(--ys-silver); font-size: .85rem; font-weight: 600; }
 .admin-pro-cinema span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .admin-pro-cinema { margin: 0 auto 0 1.5rem; }
 /* Ô chức năng lớn ở trang "Hôm nay tại rạp": chữ trắng, không dùng màu liên kết mặc định */
 .admin-pro-main a.cinema-panel { color: #22382f; }
 .admin-pro-main a.cinema-panel h2 { color: #22382f; }
 .admin-pro-main a.cinema-panel:hover { border-color: var(--ys-red, #a5423f); }
-.admin-pro-account-name small { display: block; color: #53685e; font-size: .7rem; font-weight: 600; }
+.admin-pro-account-name small { display: block; color: var(--ys-muted); font-size: .7rem; font-weight: 600; }
 /* Điện thoại: menu trượt ra nằm dưới thanh trên cùng để không che mục đầu tiên */
 @media (max-width: 991.98px) {
     .admin-pro-sidebar { top: 62px; height: calc(100dvh - 62px); }
@@ -40,10 +40,10 @@
     justify-content: space-between;
     gap: .75rem;
     margin-bottom: .3rem;
-    color: #22382f;
+    color: var(--ys-ink);
     font-size: .78rem;
 }
-.admin-hbar-value { flex-shrink: 0; color: #3c5348; font-variant-numeric: tabular-nums; }
+.admin-hbar-value { flex-shrink: 0; color: var(--ys-silver); font-variant-numeric: tabular-nums; }
 .admin-hbar-track { height: 8px; border-radius: 8px; background: rgb(59 107 87 / 4.2%); overflow: hidden; }
 .admin-hbar-fill {
     display: block;

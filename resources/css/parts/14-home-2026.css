@@ -80,7 +80,7 @@
     align-items: end;
     gap: .75rem;
     padding: 1rem 1.25rem;
-    background: #fff;
+    background: var(--ys-paper);
     border: 1px solid rgb(59 107 87 / 24%);
     border-top: 3px solid var(--ys-thread);
     border-radius: 8px;
@@ -104,7 +104,7 @@
 .quick-booking-field label {
     display: block;
     margin-bottom: .3rem;
-    color: #3c5348;
+    color: var(--ys-silver);
     font-size: .75rem;
     font-weight: 600;
 }
@@ -115,9 +115,9 @@
 }
 
 .quick-booking .form-select:disabled {
-    color: #53685e;
-    background-color: #fff;
-    border-color: #cfd8d0;
+    color: var(--ys-muted);
+    background-color: var(--ys-paper);
+    border-color: #d8cbb0;
     opacity: 1;
     cursor: not-allowed;
 }
@@ -130,7 +130,7 @@
 .quick-booking-note {
     grid-column: 1 / -1;
     margin: 0;
-    color: #3c5348;
+    color: var(--ys-silver);
     font-size: .82rem;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .home-see-all {
-    color: #8f3636;
+    color: var(--ys-red-soft);
     font-size: .9rem;
     font-weight: 600;
     text-decoration: none;
@@ -164,7 +164,7 @@
 }
 
 .home-see-all:hover {
-    color: #22382f;
+    color: var(--ys-ink);
 }
 
 /* Thẻ phim: nhãn trạng thái + nhãn nổi bật, độ tuổi và điểm sao trên poster. */
@@ -185,13 +185,13 @@
 }
 
 .badge-soon {
-    color: #22382f;
+    color: var(--ys-ink);
     background: #e0b565;
 }
 
 .badge-highlight {
-    color: #22382f;
-    background: rgb(255 255 255 / 78%);
+    color: var(--ys-ink);
+    background: rgb(246 236 216 / 78%);
     border: 1px solid rgb(59 107 87 / 72%);
 }
 
@@ -205,7 +205,7 @@
     gap: .3rem;
     padding: .2rem .5rem;
     color: var(--ys-gold);
-    background: rgb(255 255 255 / 78%);
+    background: rgb(246 236 216 / 78%);
     border-radius: 8px;
     font-size: .8rem;
     font-weight: 800;
@@ -244,19 +244,19 @@
 
 .account-menu-head strong {
     overflow: hidden;
-    color: #22382f;
+    color: var(--ys-ink);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .account-menu-hello {
-    color: #53685e;
+    color: var(--ys-muted);
     font-size: .75rem;
 }
 
 .account-menu-head a {
     margin-top: .15rem;
-    color: #8f3636;
+    color: var(--ys-red-soft);
     font-size: .78rem;
     text-decoration: none;
 }

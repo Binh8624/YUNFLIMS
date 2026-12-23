@@ -1,7 +1,7 @@
 /* ===== Khu quản lý: cùng tông màu, giữ chữ dễ đọc và bố cục cũ ===== */
 .admin-pro-brand,
 .admin-pro-brand span {
-    color: #22382f;
+    color: var(--ys-ink);
 }
 
 .admin-pro-brand {
@@ -35,7 +35,7 @@
 }
 
 .pos-seat-label.btn-dark {
-    color: #5a6963;
+    color: var(--ys-muted);
     background: #e6eaea;
-    border: 1px dashed #889f93;
+    border: 1px dashed #a08f6b;
 }

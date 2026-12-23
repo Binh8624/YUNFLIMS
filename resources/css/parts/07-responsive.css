@@ -41,8 +41,8 @@
 
     .cinema-hero .carousel-item::after {
         background:
-            linear-gradient(90deg, rgb(255 255 255 / 88%), rgb(255 255 255 / 56%)),
-            linear-gradient(0deg, #f7f5f0 0%, transparent 52%);
+            linear-gradient(90deg, rgb(246 236 216 / 88%), rgb(246 236 216 / 56%)),
+            linear-gradient(0deg, var(--ys-paper) 0%, transparent 52%);
     }
 
     .cinema-hero .carousel-item .container {

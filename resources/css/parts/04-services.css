@@ -6,8 +6,8 @@
 
 .catalog-filter .input-group-text {
     color: var(--ys-muted);
-    background: #fff;
-    border-color: #cfd8d0;
+    background: var(--ys-paper);
+    border-color: #d8cbb0;
     border-radius: 8px 0 0 8px;
 }
 
@@ -25,9 +25,9 @@
 .catalog-tabs a {
     flex: 0 0 auto;
     padding: .55rem 1rem;
-    color: #3c5348;
+    color: var(--ys-silver);
     text-decoration: none;
-    background: #fff;
+    background: var(--ys-paper);
     border: 1px solid rgb(59 107 87 / 21.6%);
     border-radius: 8px;
     font-size: .87rem;
@@ -36,7 +36,7 @@
 
 .catalog-tabs a:hover,
 .catalog-tabs a.active {
-    color: #22382f;
+    color: var(--ys-ink);
     background: rgb(165 66 63 / 10.2%);
     border-color: rgb(165 66 63 / 65%);
 }
@@ -59,7 +59,7 @@
     width: 2.6rem;
     height: 2.6rem;
     place-items: center;
-    color: #22382f;
+    color: var(--ys-ink);
     background: rgb(165 66 63 / 9.6%);
     border: 1px solid rgb(165 66 63 / 38%);
     border-radius: 8px;
@@ -73,7 +73,7 @@
     padding: 1.5rem 1.75rem;
     background:
         radial-gradient(ellipse at 86% 20%, rgb(165 66 63 / 9.6%), transparent 28rem),
-        #fff;
+        var(--ys-paper);
     border: 1px solid rgb(59 107 87 / 19.2%);
     border-radius: 8px;
 }
@@ -85,21 +85,21 @@
     align-items: center;
     justify-content: center;
     gap: .45rem;
-    color: #22382f;
+    color: var(--ys-ink);
     text-align: center;
     text-decoration: none;
-    background: #fff;
+    background: var(--ys-paper);
     border: 1px solid rgb(59 107 87 / 19.2%);
     border-radius: 8px;
 }
 
 .service-shortcut i {
-    color: #8f3636;
+    color: var(--ys-red-soft);
     font-size: 1.35rem;
 }
 
 .service-shortcut:hover {
-    color: #22382f;
+    color: var(--ys-ink);
     background: rgb(165 66 63 / 7.2%);
     border-color: rgb(165 66 63 / 45%);
     transform: translateY(-2px);
@@ -107,27 +107,27 @@
 
 .service-empty-state {
     padding: 1rem;
-    color: #3c5348;
+    color: var(--ys-silver);
     background: rgb(59 107 87 / 2.1%);
     border: 1px dashed rgb(59 107 87 / 36%);
     border-radius: 8px;
 }
 
 .service-faq .accordion-item {
-    color: #3c5348;
+    color: var(--ys-silver);
     background: transparent;
     border-color: rgb(59 107 87 / 24%);
 }
 
 .service-faq .accordion-button {
-    color: #22382f;
+    color: var(--ys-ink);
     background: transparent;
     box-shadow: none;
     font-weight: 650;
 }
 
 .service-faq .accordion-button:not(.collapsed) {
-    color: #8f3636;
+    color: var(--ys-red-soft);
 }
 
 .service-faq .accordion-body {

@@ -23,7 +23,7 @@
 }
 
 .seat-legend-item strong {
-    color: var(--ys-text);
+    color: var(--ys-ink);
 }
 
 .seat.seat-swatch {

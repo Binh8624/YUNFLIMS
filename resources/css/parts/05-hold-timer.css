@@ -8,7 +8,7 @@
 .hold-timer-panel {
     padding: 1.15rem 1.3rem;
     color: #fff;
-    background: linear-gradient(120deg, #fdeced, #fff 72%);
+    background: linear-gradient(120deg, #fdeced, var(--ys-paper) 72%);
     border: 1px solid rgb(165 66 63 / 62%);
     border-left: 5px solid var(--ys-thread);
     border-radius: 8px;
@@ -16,7 +16,7 @@
 }
 
 .hold-timer-label {
-    color: #8f3636;
+    color: var(--ys-red-soft);
     font-size: .73rem;
     font-weight: 800;
     letter-spacing: .12em;
@@ -25,7 +25,7 @@
 .hold-timer-clock {
     display: block;
     margin-top: .12rem;
-    color: #22382f;
+    color: var(--ys-ink);
     font-size: clamp(2rem, 6vw, 2.8rem);
     font-variant-numeric: tabular-nums;
     font-weight: 900;
@@ -34,14 +34,14 @@
 }
 
 .hold-timer-copy {
-    color: #3c5348;
+    color: var(--ys-silver);
     font-size: .9rem;
 }
 
 .hold-timer-track {
     height: .55rem;
     overflow: hidden;
-    background: #dfe5dd;
+    background: #ddd2b6;
     border-radius: 8px;
 }
 
@@ -56,16 +56,16 @@
 }
 
 .hold-timer-panel.is-warning .hold-timer-clock {
-    color: #8f3636;
+    color: var(--ys-red-soft);
 }
 
 .hold-timer-panel.is-expired {
-    border-color: #889f93;
+    border-color: #a08f6b;
     animation: none;
 }
 
 .hold-timer-expired {
-    color: #8f3636;
+    color: var(--ys-red-soft);
     font-size: .9rem;
 }
 
