@@ -153,6 +153,15 @@
     background: var(--ys-red);
 }
 
+.hero-no-showtime {
+    max-width: 550px;
+    margin: 0;
+    padding: .7rem 1rem;
+    background: #fff;
+    border-radius: 8px;
+    font-weight: 500;
+}
+
 /* Bên phải: ảnh ngang trong khung cửa sổ phủ tuyết, poster thật nằm nghiêng có buộc nơ. */
 .hero-stage {
     position: relative;
@@ -737,10 +746,25 @@
     }
 
     .home-page .cinema-hero :is(.carousel-control-prev, .carousel-control-next) {
-        top: 9rem;
+        top: var(--arrow-top);
         width: 40px;
         height: 40px;
-        margin: 0 .25rem;
+        margin: 0;
+    }
+
+    /* Hai mũi tên nằm cạnh nhau ngay dưới ảnh, không đè lên poster. */
+    .home-page .cinema-hero {
+        --arrow-side: max(1rem, calc((100vw - 640px) / 2));
+        --arrow-top: calc(min(100vw - 2rem, 640px) / 2 + 6rem);
+    }
+
+    .home-page .cinema-hero .carousel-control-prev {
+        right: calc(var(--arrow-side) + 50px);
+        left: auto;
+    }
+
+    .home-page .cinema-hero .carousel-control-next {
+        right: var(--arrow-side);
     }
 
     .quick-booking-wrap {

@@ -69,6 +69,9 @@
                                                     </a>
                                                 @endforeach
                                             </div>
+                                        @else
+                                            <h2>Chưa mở bán vé</h2>
+                                            <p class="hero-no-showtime">{{ $movie->status === 'coming_soon' ? $movie->releaseDateLabel().'.' : 'Rạp đang xếp lịch cho phim này.' }} Bạn xem trước thông tin phim, có suất chiếu là giờ hiện ngay tại đây.</p>
                                         @endif
                                     </div>
                                     <div class="hero-actions">
