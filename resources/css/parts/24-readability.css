@@ -2,7 +2,7 @@
 
 :root,
 [data-bs-theme="dark"] {
-    --bs-link-color: #ff9aa0;
+    --bs-link-color: #f0c4c7;
     --bs-link-color-rgb: 255, 154, 160;
     --bs-link-hover-color: #ffc2c6;
     --bs-link-hover-color-rgb: 255, 194, 198;
@@ -23,21 +23,21 @@
 }
 
 .alert-success {
-    --bs-alert-color: #c9f2da;
-    --bs-alert-bg: #12291d;
-    --bs-alert-border-color: #2a6a47;
+    --bs-alert-color: #d2e9de;
+    --bs-alert-bg: #17241e;
+    --bs-alert-border-color: #385c4a;
 }
 
 .alert-warning {
-    --bs-alert-color: #ffe6ad;
-    --bs-alert-bg: #2e2410;
-    --bs-alert-border-color: #7a5d1e;
+    --bs-alert-color: #edddbf;
+    --bs-alert-bg: #292215;
+    --bs-alert-border-color: #6c562c;
 }
 
 .alert-danger {
     --bs-alert-color: #ffd0d3;
     --bs-alert-bg: #331418;
-    --bs-alert-border-color: #8a2f38;
+    --bs-alert-border-color: #b3303d;
 }
 
 .alert-info {

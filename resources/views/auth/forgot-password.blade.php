@@ -6,7 +6,7 @@
 <div class="container account-shell">
     <div class="account-card">
         <div class="text-center mb-4">
-            <span class="hero-kicker">RẠP CHIẾU PHIM YUNFLIMS</span>
+            <span class="hero-kicker">Rạp chiếu phim YUNFLIMS</span>
             <h1 class="mt-2 mb-2">Quên mật khẩu</h1>
             <p class="text-secondary mb-0">Nhập email đã đăng ký, chúng tôi sẽ gửi vào hộp thư một đường dẫn để đặt lại mật khẩu.</p>
         </div>

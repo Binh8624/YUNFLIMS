@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
         <div>
-            <span class="hero-kicker">BẮP NƯỚC YUNFLIMS</span>
+            <span class="hero-kicker">Bắp nước YUNFLIMS</span>
             <h1 class="display-6 fw-bold mt-2 mb-1">Đồ ăn, thức uống và combo</h1>
             <p class="text-secondary mb-0">Đặt riêng để thanh toán, nhận hàng tại quầy hoặc thêm vào đơn vé đang chờ thanh toán.</p>
         </div>

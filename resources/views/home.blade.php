@@ -43,7 +43,7 @@
                         <div class="container">
                             <div class="hero-layout">
                                 <div class="hero-content">
-                                    <span class="hero-kicker">{{ mb_strtoupper($movie->statusLabel()) }}</span>
+                                    <span class="hero-kicker">{{ $movie->statusLabel() }}</span>
                                     <h1 @class(['is-medium' => mb_strlen($movie->title) > 14 && mb_strlen($movie->title) <= 26, 'is-long' => mb_strlen($movie->title) > 26])>{{ $movie->title }}</h1>
                                     {{-- Luôn giữ chỗ cho mô tả để các dòng dưới không bị lệch giữa các phim. --}}
                                     <p class="hero-description">{{ $movie->description }}</p>
@@ -58,11 +58,28 @@
                                             <span><i class="bi bi-badge-3d" aria-hidden="true"></i>{{ $movie->format->name }}</span>
                                         @endif
                                         <span><i class="bi bi-person-check" aria-hidden="true"></i>{{ $movie->ageRatingFullLabel() }}</span>
+                                        @if ($movie->is_dubbed)
+                                            <span><i class="bi bi-mic" aria-hidden="true"></i>Có lồng tiếng</span>
+                                        @endif
                                         @if ($movie->reviews_count > 0)
                                             <span class="hero-score"><i class="bi bi-star-fill" aria-hidden="true"></i>{{ number_format((float) $movie->reviews_avg_rating, 1, ',', '.') }}/5</span>
                                         @endif
                                         @if ($movie->status === 'coming_soon')
                                             <span><i class="bi bi-calendar3" aria-hidden="true"></i>{{ $movie->releaseDateLabel() }}</span>
+                                        @endif
+                                    </div>
+                                    <div class="hero-showtimes">
+                                        @if ($showtimes = $movieShowtimes->get($movie->id))
+                                            @php($manyCinemas = $showtimes->pluck('room.cinema_id')->unique()->count() > 1)
+                                            <h2>Suất {{ \App\Services\Booking\MovieSaleStatus::dayLabel($showtimes->first()->starts_at) }}, bấm giờ để chọn ghế</h2>
+                                            <div class="time-strip">
+                                                @foreach ($showtimes as $showtime)
+                                                    <a href="{{ route('bookings.seats', $showtime) }}" title="{{ $showtime->room->cinema->name }}">
+                                                        <strong>{{ $showtime->starts_at->format('H:i') }}</strong>
+                                                        <span>{{ $manyCinemas ? $showtime->room->cinema->name : $showtime->room->name }}</span>
+                                                    </a>
+                                                @endforeach
+                                            </div>
                                         @endif
                                     </div>
                                     <div class="hero-actions">
@@ -84,6 +101,7 @@
                                     </div>
                                 </div>
                                 <a href="{{ route('movies.show', $movie) }}" class="hero-poster" tabindex="-1" aria-hidden="true">
+                                    <span class="photo-pin"></span>
                                     <img src="{{ $movie->posterUrl(1000) }}" alt="" @unless ($loop->first) loading="lazy" @endunless>
                                 </a>
                             </div>
@@ -93,7 +111,7 @@
                     <div class="carousel-item active">
                         <div class="container">
                             <div class="hero-content">
-                                <span class="hero-kicker">RẠP CHIẾU PHIM YUNFLIMS</span>
+                                <span class="hero-kicker">Rạp chiếu phim YUNFLIMS</span>
                                 <h1>Sẵn sàng cho bộ phim tiếp theo?</h1>
                                 <p class="hero-description">Khám phá các phim đang chiếu và chọn suất phù hợp với bạn.</p>
                                 <div class="hero-actions">
@@ -105,6 +123,8 @@
                     </div>
                 @endforelse
             </div>
+
+            <div class="hero-fog" aria-hidden="true"></div>
 
             @if ($bannerMovies->count() > 1)
                 <button class="carousel-control-prev" type="button" data-bs-target="#featuredMovies" data-bs-slide="prev" aria-label="Phim trước">
@@ -190,52 +210,64 @@
                     @endforeach
                 </div>
             @endif
-            <div class="home-movies-grid" id="now-showing-grid">
+            {{-- Bảng ghim ảnh phim, các ảnh cùng hàng nối nhau bằng một sợi chỉ đỏ (vẽ trong app.js). --}}
+            <div class="pin-board" id="now-showing-grid" data-pin-board>
                 @foreach ($nowShowing as $movie)
-                    <div data-genres="{{ implode('|', $movie->genre_labels) }}">@include('partials.movie-card', ['movie' => $movie])</div>
+                    <div class="pin-board-item" data-genres="{{ implode('|', $movie->genre_labels) }}">@include('partials.pinned-movie', ['movie' => $movie, 'showtimes' => $movieShowtimes->get($movie->id, collect())])</div>
                 @endforeach
             </div>
             <p class="text-secondary small mt-3 d-none" data-genre-empty>Chưa có phim đang chiếu thuộc thể loại này. <a href="{{ route('movies.index') }}">Xem tất cả phim</a></p>
         @endif
     </section>
 
-    <section class="container home-section" id="coming-soon" aria-labelledby="coming-soon-title">
-        <div class="home-section-heading">
-            <h2 class="section-title mb-0" id="coming-soon-title">Phim sắp chiếu</h2>
-            <a href="{{ route('movies.index', ['status' => 'coming_soon']) }}" class="home-see-all">
-                Xem tất cả <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-            </a>
-        </div>
+    <section class="home-news" id="coming-soon" aria-labelledby="coming-soon-title">
+        <div class="container">
+            <div class="home-news-heading">
+                <h2 id="coming-soon-title">Tin sắp chiếu</h2>
+                <a href="{{ route('movies.index', ['status' => 'coming_soon']) }}" class="home-see-all">
+                    Xem tất cả <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                </a>
+            </div>
 
-        @if ($comingSoon->isEmpty())
-            <div class="cinema-panel home-empty-state">
-                <i class="bi bi-calendar-event" aria-hidden="true"></i>
-                <span>Hiện chưa có phim sắp chiếu.</span>
-                <a href="{{ route('movies.index') }}">Xem các phim</a>
-            </div>
-        @else
-            <div class="home-movies-grid">
-                @foreach ($comingSoon as $movie)
-                    <div>@include('partials.movie-card', ['movie' => $movie])</div>
-                @endforeach
-            </div>
-        @endif
+            @if ($comingSoon->isEmpty())
+                <p class="mb-0">Hiện chưa có phim sắp chiếu. <a href="{{ route('movies.index') }}">Xem các phim</a></p>
+            @else
+                <div class="home-news-grid">
+                    @foreach ($comingSoon as $movie)
+                        <article class="home-news-item">
+                            <div class="position-relative">
+                                <a href="{{ route('movies.show', $movie) }}" class="home-news-photo" tabindex="-1" aria-hidden="true">
+                                    <img src="{{ $movie->posterUrl() }}" alt="" loading="lazy">
+                                </a>
+                                @include('partials.favorite-button', ['movie' => $movie])
+                            </div>
+                            <p class="home-news-date">{{ $movie->releaseDateLabel() }}</p>
+                            <h3><a href="{{ route('movies.show', $movie) }}" title="{{ $movie->title }}">{{ $movie->title }}</a></h3>
+                            <p class="home-news-meta">{{ implode(' · ', array_slice($movie->genre_labels, 0, 2)) ?: 'Đang cập nhật' }}{{ $movie->is_dubbed ? ' · Có lồng tiếng' : '' }}</p>
+                            <div class="home-news-actions">
+                                @if ($movie->nextShowtimeAt())
+                                    <a href="{{ route('showtimes.index', ['movie_id' => $movie->id]) }}">Đặt vé sớm</a>
+                                @else
+                                    <a href="{{ route('movies.show', $movie) }}">Xem thông tin</a>
+                                @endif
+                                @if ($movie->trailer_url)
+                                    @include('partials.trailer-button', ['movie' => $movie, 'class' => 'home-news-trailer'])
+                                @endif
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+        </div>
     </section>
 
-    <section class="container home-section" id="promotions" aria-labelledby="promotions-title">
-        <h2 class="visually-hidden" id="promotions-title">Ưu đãi</h2>
-        <div class="home-promo-strip">
-            <div class="home-promo-icon" aria-hidden="true">
-                <i class="bi bi-gift"></i>
-            </div>
-            <div class="home-promo-copy">
-                <h3>Ưu đãi dành cho thành viên YUNFLIMS</h3>
-                <p>Mỗi vé đặt online đều được tích điểm. Đổi điểm lấy mã giảm giá, nhận quà sinh nhật và xem các khuyến mãi đang có.</p>
-            </div>
-            <a href="{{ route('services.vouchers') }}" class="btn btn-red">
-                Xem ưu đãi <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-            </a>
+    <section class="container home-invite" id="promotions" aria-labelledby="promotions-title">
+        @include('partials.wax-seal')
+        <div class="home-invite-copy">
+            <h2 id="promotions-title">Thư mời thành viên</h2>
+            <p>Mỗi vé đặt online đều được tích điểm. Đổi điểm lấy mã giảm giá, nhận quà sinh nhật và xem các khuyến mãi đang có.</p>
         </div>
+        <a href="{{ route('services.vouchers') }}" class="btn btn-paper">Xem ưu đãi</a>
     </section>
 </div>
 @endsection

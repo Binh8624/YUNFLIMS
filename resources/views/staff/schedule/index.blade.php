@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <span class="hero-kicker">LỊCH CHIẾU TẠI RẠP</span>
+            <span class="hero-kicker">Lịch chiếu tại rạp</span>
             <h1 class="h3 mt-2 mb-0">Lịch chiếu {{ $date->format('d/m/Y') }}</h1>
         </div>
     </div>

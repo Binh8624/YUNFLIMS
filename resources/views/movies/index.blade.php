@@ -5,7 +5,7 @@
 @section('content')
 <section class="catalog-heading">
     <div class="container py-5">
-        <span class="hero-kicker">MÀN ẢNH RỘNG ĐANG CHỜ BẠN</span>
+        <span class="hero-kicker">Màn ảnh rộng đang chờ bạn</span>
         <h1 class="display-5 fw-bold mt-2 mb-2">Khám phá phim</h1>
         <p class="text-secondary mb-0">Tìm phim theo tên, thể loại và phân loại độ tuổi đã được xác minh.</p>
     </div>

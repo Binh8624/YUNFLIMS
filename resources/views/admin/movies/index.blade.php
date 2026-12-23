@@ -8,7 +8,7 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold">QUẢN LÝ PHIM</h2>
+            <h2 class="fw-bold">Quản lý phim</h2>
             <p class="text-secondary mb-0">
                 Quản lý danh sách phim của YUNFLIMS
             </p>

@@ -7,14 +7,18 @@
 
 @section('content')
 @php($nextShowtime = $movie->nextShowtimeAt())
+@include('partials.film-backdrop', ['movie' => $movie])
 <div class="container py-5 movie-detail">
     <div class="row g-4 align-items-start movie-detail-layout">
         <div class="col-lg-4">
-            <img
-                src="{{ $movie->posterUrl(1000) }}"
-                alt="{{ $movie->title }}"
-                class="movie-poster movie-detail-poster"
-            >
+            <div class="movie-detail-photo">
+                <span class="photo-pin" aria-hidden="true"></span>
+                <img
+                    src="{{ $movie->posterUrl(1000) }}"
+                    alt="{{ $movie->title }}"
+                    class="movie-poster movie-detail-poster"
+                >
+            </div>
         </div>
 
         <div class="col-lg-8 movie-detail-copy">
@@ -368,7 +372,7 @@
         justify-content: space-between;
         gap: 1rem;
         padding: .75rem 0;
-        border-bottom: 1px solid #3a3a43;
+        border-bottom: 1px solid #394b54;
     }
 
     .movie-metadata-row:last-child {
@@ -376,7 +380,7 @@
     }
 
     .movie-metadata-row span {
-        color: #aaa;
+        color: #b0bcc0;
         flex-shrink: 0;
     }
 
@@ -390,7 +394,7 @@
         width: 100%;
         height: 180px;
         object-fit: cover;
-        border: 1px solid #3a3a43;
+        border: 1px solid #394b54;
         transition: transform .2s ease;
     }
 

@@ -8,15 +8,15 @@
 .hold-timer-panel {
     padding: 1.15rem 1.3rem;
     color: #fff;
-    background: linear-gradient(120deg, #260b0e, #171319 72%);
-    border: 1px solid rgb(229 9 20 / 62%);
-    border-left: 5px solid var(--ys-red);
-    border-radius: .9rem;
-    box-shadow: 0 .65rem 1.8rem rgb(0 0 0 / 28%), 0 0 1.2rem rgb(229 9 20 / 12%);
+    background: linear-gradient(120deg, #260b0e, #131d22 72%);
+    border: 1px solid rgb(179 48 61 / 62%);
+    border-left: 5px solid var(--ys-thread);
+    border-radius: 2px;
+    box-shadow: 0 .65rem 1.8rem rgb(0 0 0 / 28%), 0 0 1.2rem rgb(179 48 61 / 12%);
 }
 
 .hold-timer-label {
-    color: #ff9a9f;
+    color: #f0c4c7;
     font-size: .73rem;
     font-weight: 800;
     letter-spacing: .12em;
@@ -34,38 +34,38 @@
 }
 
 .hold-timer-copy {
-    color: #d3c9cc;
+    color: #ccd4d6;
     font-size: .9rem;
 }
 
 .hold-timer-track {
     height: .55rem;
     overflow: hidden;
-    background: #393037;
-    border-radius: 999px;
+    background: #31424a;
+    border-radius: 2px;
 }
 
 .hold-timer-track .progress-bar {
-    background: linear-gradient(90deg, #a50710, var(--ys-red), #ff5961);
+    background: linear-gradient(90deg, #6b1520, var(--ys-red), #8a1f2b);
     transition: width .25s linear;
 }
 
 .hold-timer-panel.is-warning {
-    border-color: #ff4d56;
+    border-color: #b3303d;
     animation: hold-timer-pulse 1.4s ease-in-out infinite;
 }
 
 .hold-timer-panel.is-warning .hold-timer-clock {
-    color: #ff6970;
+    color: #df9499;
 }
 
 .hold-timer-panel.is-expired {
-    border-color: #777;
+    border-color: #87979e;
     animation: none;
 }
 
 .hold-timer-expired {
-    color: #ffb6ba;
+    color: #f0c4c7;
     font-size: .9rem;
 }
 
@@ -76,7 +76,7 @@
 }
 
 @keyframes hold-timer-pulse {
-    50% { box-shadow: 0 .65rem 1.8rem rgb(0 0 0 / 28%), 0 0 1.25rem rgb(229 9 20 / 36%); }
+    50% { box-shadow: 0 .65rem 1.8rem rgb(0 0 0 / 28%), 0 0 1.25rem rgb(179 48 61 / 36%); }
 }
 
 @media (max-width: 575.98px) {

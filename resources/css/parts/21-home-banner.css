@@ -2,7 +2,7 @@
 
 .home-page .cinema-hero,
 .home-page .cinema-hero .carousel-item {
-    background: #101014;
+    background: #0e161b;
 }
 
 /* Khung ảnh giữ đúng tỉ lệ 21:9 của ảnh ngang, nằm sát phải và cao bằng banner.
@@ -29,8 +29,8 @@
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(90deg, #101014 0%, rgb(16 16 20 / 78%) 20%, rgb(16 16 20 / 45%) 42%, transparent 64%),
-        linear-gradient(0deg, #101014 0%, transparent 28%);
+        linear-gradient(90deg, #0e161b 0%, rgb(14 22 27 / 78%) 20%, rgb(14 22 27 / 45%) 42%, transparent 64%),
+        linear-gradient(0deg, #0e161b 0%, transparent 28%);
     content: "";
 }
 
@@ -38,10 +38,10 @@
     display: none;
 }
 
-/* Mọi phim dùng chung các hàng: nhãn, tên, mô tả, thông tin, nút. Mỗi hàng cao bằng phim dài nhất,
+/* Mọi phim dùng chung các hàng: nhãn, tên, mô tả, thông tin, giờ chiếu, nút. Mỗi hàng cao bằng phim dài nhất,
    nên khi chuyển phim từng dòng chữ và nút vẫn đứng yên một chỗ. */
 .home-page .cinema-hero .carousel-inner {
-    grid-template-rows: 1fr repeat(5, auto) 1fr;
+    grid-template-rows: 1fr repeat(6, auto) 1fr;
 }
 
 .home-page .cinema-hero .carousel-item,
@@ -68,7 +68,7 @@
 }
 
 .home-page .cinema-hero .hero-content {
-    grid-row: 2 / span 5;
+    grid-row: 2 / span 6;
     grid-column: 1;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
@@ -128,9 +128,9 @@
 
     .home-page .cinema-hero .hero-backdrop::after {
         background:
-            linear-gradient(90deg, #101014 0%, rgb(16 16 20 / 78%) 20%, rgb(16 16 20 / 45%) 42%, transparent 64%),
-            linear-gradient(270deg, #101014 0%, transparent 22%),
-            linear-gradient(0deg, #101014 0%, transparent 28%);
+            linear-gradient(90deg, #0e161b 0%, rgb(14 22 27 / 78%) 20%, rgb(14 22 27 / 45%) 42%, transparent 64%),
+            linear-gradient(270deg, #0e161b 0%, transparent 22%),
+            linear-gradient(0deg, #0e161b 0%, transparent 28%);
     }
 
     /* Màn hình rộng: poster dịch ra gần mép phải, chừa chỗ cho mũi tên chuyển phim. */
@@ -146,7 +146,7 @@
     }
 
     .home-page .cinema-hero .carousel-inner {
-        grid-template-rows: auto repeat(5, auto) auto;
+        grid-template-rows: auto repeat(6, auto) auto;
     }
 
     /* Mũi tên chuyển phim nằm trên ảnh, không đè lên chữ. */
@@ -164,7 +164,7 @@
     }
 
     .home-page .cinema-hero .hero-backdrop::after {
-        background: linear-gradient(0deg, #101014 0%, transparent 45%);
+        background: linear-gradient(0deg, #0e161b 0%, transparent 45%);
     }
 
     .home-page .cinema-hero .carousel-item:has(.hero-backdrop) .container {

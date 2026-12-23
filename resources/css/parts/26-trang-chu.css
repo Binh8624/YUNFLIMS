@@ -1,0 +1,662 @@
+/* ===== Trang chủ "Đêm sương mù" ===== */
+
+/* Phố đêm nằm trên ảnh phim đen trắng và dưới phần chữ, có ở từng phim nên không chớp khi chuyển. */
+.home-page .cinema-hero,
+.home-page .cinema-hero .carousel-item {
+    background: linear-gradient(#0d1519, #22323a 70%, #2f434c);
+}
+
+.home-page .cinema-hero .carousel-item::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: block;
+    width: auto;
+    height: auto;
+    background: url('../../images/pho-suong-mu.svg') center bottom / cover no-repeat;
+    content: "";
+    pointer-events: none;
+}
+
+.home-page .cinema-hero .carousel-item .container {
+    position: relative;
+    z-index: 2;
+    padding-top: 2.5rem;
+    padding-bottom: 7.5rem;
+}
+
+.home-page .cinema-hero .hero-backdrop {
+    right: 0;
+    width: 68%;
+    min-width: 0;
+    max-width: none;
+    aspect-ratio: auto;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
+    mask-image: linear-gradient(90deg, transparent, #000 45%);
+}
+
+.home-page .cinema-hero .hero-backdrop img {
+    filter: grayscale(1) contrast(1.12) brightness(.9);
+}
+
+.home-page .cinema-hero .hero-backdrop::after {
+    background: linear-gradient(rgb(13 21 25 / 45%), rgb(13 21 25 / 0%) 24%, rgb(38 55 63 / 0%) 50%, #2b3e47 90%);
+}
+
+.hero-fog {
+    position: absolute;
+    z-index: 2;
+    bottom: 10px;
+    left: -10%;
+    width: 120%;
+    height: 170px;
+    background:
+        radial-gradient(closest-side, rgb(160 178 186 / 34%), transparent) 0 40% / 46% 100% no-repeat,
+        radial-gradient(closest-side, rgb(160 178 186 / 26%), transparent) 90% 70% / 60% 90% no-repeat;
+    pointer-events: none;
+    animation: hero-fog 26s ease-in-out infinite alternate;
+}
+
+@keyframes hero-fog {
+    from { transform: translateX(-4%); }
+    to { transform: translateX(5%); }
+}
+
+.home-page .cinema-hero .hero-kicker::before {
+    display: none;
+}
+
+.home-page .cinema-hero .hero-kicker {
+    padding: 0;
+    color: var(--ys-silver);
+    background: none;
+    border: 0;
+    font-size: .95rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.home-page .cinema-hero .hero-description {
+    color: #e8ecec;
+    font-size: 1.05rem;
+}
+
+.home-page .cinema-hero .hero-meta,
+.home-page .cinema-hero .hero-meta i {
+    color: var(--ys-silver);
+}
+
+.home-page .cinema-hero h1 {
+    --title-row: clamp(3.6rem, 7vw, 6.4rem);
+    font-size: calc(var(--title-row) * .72);
+}
+
+.home-page .cinema-hero h1.is-medium {
+    font-size: calc(var(--title-row) * .48);
+}
+
+.hero-showtimes h2 {
+    margin: 1.25rem 0 .6rem;
+    font-family: inherit;
+    font-size: .95rem;
+    font-weight: 600;
+}
+
+/* Dải giấy ghi giờ chiếu, mỗi ô là một suất. */
+.time-strip {
+    display: inline-flex;
+    max-width: 100%;
+    background: var(--ys-paper);
+}
+
+.time-strip a {
+    min-width: 0;
+    padding: .65rem 1.5rem;
+    color: var(--ys-ink);
+    text-decoration: none;
+}
+
+.time-strip a + a {
+    border-left: 1px solid var(--ys-paper-line);
+}
+
+.time-strip a:hover {
+    color: #fff;
+    background: var(--ys-red);
+}
+
+.time-strip strong {
+    display: block;
+    font-family: var(--ys-font-title);
+    font-variant-numeric: lining-nums;
+    font-size: 1.65rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.time-strip span {
+    display: block;
+    font-size: .85rem;
+    white-space: nowrap;
+}
+
+/* Poster thật nằm nghiêng bên phải: ảnh màu trong khung giấy, ghim đỏ. */
+.home-page .cinema-hero .hero-poster {
+    position: relative;
+    overflow: visible;
+    aspect-ratio: auto;
+    padding: 9px;
+    background: var(--ys-paper);
+    border: 0;
+    border-radius: 0;
+    box-shadow: 0 24px 50px rgb(0 0 0 / 60%);
+    transform: rotate(3.5deg);
+}
+
+.home-page .cinema-hero .hero-poster:hover {
+    transform: rotate(1.5deg);
+}
+
+.hero-poster img {
+    height: auto;
+    aspect-ratio: 2 / 3;
+}
+
+.carousel-indicators [data-bs-target] {
+    border-radius: 0;
+}
+
+/* Đặt vé nhanh: tờ phiếu giấy. */
+.quick-booking-wrap {
+    margin-top: -2.4rem;
+}
+
+.quick-booking {
+    color: var(--ys-ink);
+    background: var(--ys-paper);
+    border: 0;
+    border-radius: 0;
+    box-shadow: 0 16px 40px rgb(0 0 0 / 45%);
+}
+
+.quick-booking-title {
+    font-size: 1.35rem;
+}
+
+.quick-booking-title i {
+    display: none;
+}
+
+.quick-booking-field label,
+.quick-booking-note {
+    color: #33434a;
+}
+
+.quick-booking .form-select {
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%230d1519' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    color: var(--ys-ink);
+    background-color: #f4f5f2;
+    border-color: #8b979a;
+    color-scheme: light;
+}
+
+.quick-booking .form-select:disabled {
+    color: #5f6d72;
+    background-color: #d5d8d4;
+    border-color: #b4bab8;
+}
+
+/* Bảng ghim ảnh phim đang chiếu. */
+.home-page .home-section {
+    padding-top: 4rem;
+}
+
+.pin-board {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3rem 2rem;
+    padding-top: .75rem;
+}
+
+.pin-thread {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.pin-thread path {
+    fill: none;
+    stroke: var(--ys-thread);
+    stroke-width: 2;
+}
+
+.pin-board-item,
+.pinned-movie {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.pin-board-item[hidden] {
+    display: none;
+}
+
+.pinned-movie {
+    flex: 1 1 auto;
+}
+
+/* Ảnh treo cao thấp khác nhau, nhưng phần giờ chiếu bên dưới vẫn thẳng hàng. */
+.pinned-photo-space {
+    --hang: 14px;
+    --tilt: -2.2deg;
+    padding: var(--hang) 0 calc(56px - var(--hang));
+}
+
+.pin-board-item:nth-child(5n + 2) .pinned-photo-space { --hang: 40px; --tilt: 1.8deg; }
+.pin-board-item:nth-child(5n + 3) .pinned-photo-space { --hang: 4px; --tilt: -1.2deg; }
+.pin-board-item:nth-child(5n + 4) .pinned-photo-space { --hang: 34px; --tilt: 2.4deg; }
+.pin-board-item:nth-child(5n) .pinned-photo-space { --hang: 18px; --tilt: -1.7deg; }
+
+.pinned-photo {
+    position: relative;
+    padding: 9px 9px 0;
+    background: var(--ys-paper);
+    box-shadow: var(--ys-photo-shadow);
+    transform: rotate(var(--tilt));
+    transition: transform .3s ease;
+}
+
+.pinned-photo:hover {
+    transform: rotate(0);
+}
+
+.pinned-photo-link {
+    display: block;
+    padding-bottom: .7rem;
+    color: var(--ys-ink);
+    text-align: center;
+    text-decoration: none;
+}
+
+.pinned-photo-link:hover {
+    color: var(--ys-red);
+}
+
+.pinned-photo h3 {
+    display: -webkit-box;
+    height: 2.5em;
+    margin: .6rem 0 0;
+    overflow: hidden;
+    font-family: var(--ys-font-title);
+    font-variant-numeric: lining-nums;
+    font-size: 1.12rem;
+    font-weight: 500;
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.pinned-photo .movie-age {
+    position: absolute;
+    top: auto;
+    bottom: 4.45rem;
+    left: 14px;
+    padding: .15rem .4rem;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.pinned-photo .movie-favorite {
+    margin: 4px;
+}
+
+.pinned-meta {
+    margin: 0 0 .5rem;
+    color: var(--ys-silver);
+    font-size: .85rem;
+    min-height: 3.2em;
+}
+
+.pinned-score {
+    color: #e6c98b;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.pinned-day {
+    margin: 0 0 .5rem;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.pinned-day.is-closed {
+    padding-top: .5rem;
+    color: var(--ys-muted);
+    border-top: 1px solid #46565d;
+    font-weight: 400;
+}
+
+.pinned-times {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.pinned-times a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .4rem 0;
+    color: #fff;
+    border-top: 1px solid #46565d;
+    text-decoration: none;
+}
+
+.pinned-times a:hover {
+    color: var(--ys-red-soft);
+    border-top-color: var(--ys-thread);
+}
+
+.pinned-times strong {
+    font-family: var(--ys-font-title);
+    font-variant-numeric: lining-nums;
+    font-size: 1.35rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.pinned-times span {
+    color: var(--ys-silver);
+    font-size: .85rem;
+}
+
+.pinned-actions {
+    display: flex;
+    gap: .5rem;
+    margin-top: auto;
+}
+
+.pinned-actions .btn:first-child {
+    flex: 1 1 auto;
+}
+
+/* Tin sắp chiếu: trang báo giấy. */
+.home-news {
+    margin-top: 4.5rem;
+    padding: 3.25rem 0 3.75rem;
+    color: var(--ys-ink);
+    background: var(--ys-paper);
+}
+
+.home-news a {
+    color: var(--ys-ink);
+}
+
+.home-news a:hover {
+    color: var(--ys-red);
+}
+
+.home-news-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem 1.5rem;
+    margin-bottom: 1.75rem;
+    padding-bottom: .9rem;
+    border-bottom: 3px double var(--ys-ink);
+}
+
+.home-news-heading h2 {
+    margin: 0;
+    font-size: clamp(2.1rem, 4vw, 3.3rem);
+    line-height: 1.15;
+}
+
+.home-news-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--news-columns, 5), minmax(0, 1fr));
+    gap: 2.25rem 2.5rem;
+    overflow: hidden;
+}
+
+.home-news-item {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+/* Vạch chia cột; vạch của cột đầu nằm ngoài khung nên không hiện. */
+.home-news-item::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1.25rem;
+    border-left: 1px solid #9ea4a3;
+    content: "";
+}
+
+.home-news-photo {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    background: #b9bfbd;
+}
+
+.home-news-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+    filter: grayscale(1) contrast(1.08);
+    transition: filter .4s ease;
+}
+
+.home-news-item:hover .home-news-photo img {
+    filter: none;
+}
+
+.home-news-date {
+    margin: .9rem 0 0;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.home-news-item h3 {
+    display: -webkit-box;
+    margin: .4rem 0 .5rem;
+    overflow: hidden;
+    font-family: var(--ys-font-title);
+    font-variant-numeric: lining-nums;
+    font-size: 1.4rem;
+    font-weight: 500;
+    line-height: 1.22;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.home-news-item h3 a {
+    text-decoration: none;
+}
+
+.home-news-meta {
+    margin: 0 0 .75rem;
+    color: #46565d;
+    font-size: .9rem;
+}
+
+.home-news-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem 1rem;
+    margin-top: auto;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+/* Thư mời thành viên với dấu sáp. */
+.home-page .home-invite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.75rem 2.5rem;
+    padding-top: 3.75rem;
+    padding-bottom: 3.75rem;
+}
+
+.wax-seal {
+    width: 124px;
+    height: 124px;
+    flex: none;
+}
+
+.home-invite-copy {
+    min-width: 0;
+    flex: 1 1 320px;
+}
+
+.home-invite h2 {
+    margin: 0;
+    font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+}
+
+.home-invite p {
+    max-width: 56ch;
+    margin: .75rem 0 0;
+    color: #e8ecec;
+    font-size: 1.05rem;
+}
+
+.home-invite .btn {
+    padding: .95rem 2rem;
+}
+
+@media (max-width: 1199.98px) {
+    .pin-board {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .home-news-grid {
+        --news-columns: 3;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .home-page .cinema-hero .hero-poster {
+        display: block;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .home-page .cinema-hero .hero-backdrop {
+        width: 100%;
+        aspect-ratio: 21 / 11;
+        -webkit-mask-image: linear-gradient(#000 55%, transparent);
+        mask-image: linear-gradient(#000 55%, transparent);
+    }
+
+    .home-page .cinema-hero .hero-backdrop::after {
+        background: none;
+    }
+
+    .home-page .cinema-hero .carousel-item::after {
+        inset: auto 0 0;
+        height: 300px;
+    }
+
+    .home-page .cinema-hero h1 {
+        --title-row: 3.4rem;
+    }
+
+    /* Điện thoại: poster nghiêng nhỏ nằm góc phải, đè lên ảnh ngang. */
+    .home-page .cinema-hero .hero-poster {
+        position: absolute;
+        top: -9.5rem;
+        right: .5rem;
+        width: 104px;
+        padding: 5px;
+    }
+
+    .home-page .cinema-hero .hero-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-page .cinema-hero .carousel-item:has(.hero-backdrop) .container,
+    .home-page .cinema-hero .carousel-item .container {
+        padding-top: 11.5rem;
+        padding-bottom: 8rem;
+    }
+
+    .time-strip {
+        display: flex;
+    }
+
+    .time-strip a {
+        flex: 1 1 0;
+        padding: .6rem .35rem;
+        text-align: center;
+    }
+
+    .time-strip strong {
+        font-size: 1.35rem;
+    }
+
+    .time-strip span {
+        font-size: .78rem;
+    }
+
+    .home-news-heading,
+    .home-section-heading {
+        align-items: baseline;
+        flex-direction: row;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .home-page .home-section {
+        padding-top: 3rem;
+    }
+
+    .pin-board {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem 1.25rem;
+    }
+
+    .home-news-grid {
+        --news-columns: 2;
+    }
+
+    .home-news-item h3 {
+        font-size: 1.15rem;
+    }
+
+    .wax-seal {
+        width: 92px;
+        height: 92px;
+    }
+
+    .home-invite .btn {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-fog {
+        animation: none;
+    }
+
+    .pinned-photo,
+    .home-page .cinema-hero .hero-poster {
+        transition: none;
+    }
+}

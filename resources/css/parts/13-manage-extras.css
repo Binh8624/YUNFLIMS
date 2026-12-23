@@ -1,12 +1,12 @@
 /* ---- Khung quản lý chung (layouts/manage): ô rạp đang làm, vai trò, bản in ---- */
-.admin-pro-cinema { display: flex; align-items: center; gap: .5rem; min-width: 0; max-width: 520px; flex: 1 1 auto; color: #b9b9c3; font-size: .85rem; font-weight: 600; }
+.admin-pro-cinema { display: flex; align-items: center; gap: .5rem; min-width: 0; max-width: 520px; flex: 1 1 auto; color: #bec8cb; font-size: .85rem; font-weight: 600; }
 .admin-pro-cinema span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .admin-pro-cinema { margin: 0 auto 0 1.5rem; }
 /* Ô chức năng lớn ở trang "Hôm nay tại rạp": chữ trắng, không dùng màu liên kết mặc định */
-.admin-pro-main a.cinema-panel { color: #eeeef2; }
+.admin-pro-main a.cinema-panel { color: #ebedeb; }
 .admin-pro-main a.cinema-panel h2 { color: #fff; }
-.admin-pro-main a.cinema-panel:hover { border-color: var(--ys-red, #e50914); }
-.admin-pro-account-name small { display: block; color: #8a8a95; font-size: .7rem; font-weight: 600; }
+.admin-pro-main a.cinema-panel:hover { border-color: var(--ys-red, #b3303d); }
+.admin-pro-account-name small { display: block; color: #9aa8ad; font-size: .7rem; font-weight: 600; }
 /* Điện thoại: menu trượt ra nằm dưới thanh trên cùng để không che mục đầu tiên */
 @media (max-width: 991.98px) {
     .admin-pro-sidebar { top: 62px; height: calc(100dvh - 62px); }
@@ -23,9 +23,9 @@
 
 /* Biểu đồ doanh thu xếp chồng vé + đồ ăn (admin/reports) */
 .admin-revenue-stack { display: flex; flex-direction: column; justify-content: flex-end; width: min(62%, 28px); min-height: 3px; }
-.admin-revenue-stack .seg-ticket { background: linear-gradient(180deg, #ff4d56, #b80710); }
-.admin-revenue-stack .seg-food { background: #ffc107; border-radius: .35rem .35rem 0 0; }
-.admin-revenue-stack .seg-ticket:first-child { border-radius: .35rem .35rem 0 0; }
+.admin-revenue-stack .seg-ticket { background: linear-gradient(180deg, #8a1f2b, #6b1520); }
+.admin-revenue-stack .seg-food { background: #ddbf88; border-radius: 2px 2px 0 0; }
+.admin-revenue-stack .seg-ticket:first-child { border-radius: 2px 2px 0 0; }
 .admin-legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 .admin-scroll-x { overflow-x: auto; }
 .admin-scroll-x .admin-revenue-chart { min-width: max(100%, calc(var(--bars, 7) * 26px)); }
@@ -40,14 +40,14 @@
     justify-content: space-between;
     gap: .75rem;
     margin-bottom: .3rem;
-    color: #e7e7ec;
+    color: #e6e9e8;
     font-size: .78rem;
 }
-.admin-hbar-value { flex-shrink: 0; color: #b4b4bc; font-variant-numeric: tabular-nums; }
-.admin-hbar-track { height: 8px; border-radius: 4px; background: rgb(255 255 255 / 6%); overflow: hidden; }
+.admin-hbar-value { flex-shrink: 0; color: #bac5c8; font-variant-numeric: tabular-nums; }
+.admin-hbar-track { height: 8px; border-radius: 2px; background: rgb(200 208 211 / 6%); overflow: hidden; }
 .admin-hbar-fill {
     display: block;
     height: 100%;
-    border-radius: 4px;
-    background: linear-gradient(90deg, #b80710, #ff4d56);
+    border-radius: 2px;
+    background: linear-gradient(90deg, #6b1520, #8a1f2b);
 }

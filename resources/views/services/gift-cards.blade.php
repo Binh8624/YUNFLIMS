@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="container py-5">
-    <span class="hero-kicker">MÓN QUÀ ĐIỆN ẢNH</span>
+    <span class="hero-kicker">Món quà điện ảnh</span>
     <h1 class="display-6 fw-bold mt-2">Thẻ quà tặng</h1>
     <div class="cinema-panel p-4 p-md-5 mt-4 text-center">
         <i class="bi bi-gift feature-icon" aria-hidden="true"></i>

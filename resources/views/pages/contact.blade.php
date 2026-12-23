@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="mx-auto ys-page-xwide">
         <div class="text-center mb-5">
-            <span class="hero-kicker">LIÊN HỆ</span>
+            <span class="hero-kicker">Liên hệ</span>
             <h1 class="fw-bold mt-2">Liên hệ với rạp</h1>
             <p class="text-secondary mx-auto mb-0 ys-page-medium">Đến quầy vé hoặc gọi cho rạp gần bạn. Khi hỏi về vé đã đặt, bạn mang theo mã đặt vé nhé.</p>
         </div>

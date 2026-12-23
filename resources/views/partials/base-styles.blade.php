@@ -1,11 +1,11 @@
 {{-- CSS dùng chung cho layout khách/admin và layout nhân viên. --}}
     <style>
         :root {
-            --ys-red: #e50914;
-            --ys-bg: #101014;
-            --ys-card: #1b1b22;
-            --ys-text: #f5f5f5;
-            --ys-cream: #fbfaf0;
+            --ys-red: #8a1f2b;
+            --ys-bg: #0e161b;
+            --ys-card: #1a262c;
+            --ys-text: #f2f4f2;
+            --ys-cream: #f5f6f5;
         }
 
         body {
@@ -15,24 +15,24 @@
         }
 
         .navbar {
-            background: #08080b;
-            border-bottom: 1px solid #292930;
+            background: #080d0f;
+            border-bottom: 1px solid #27363e;
         }
 
         .brand {
-            color: var(--ys-red) !important;
+            color: var(--ys-red-soft) !important;
             font-size: 27px;
             font-weight: 900;
             letter-spacing: 1px;
         }
 
         .nav-link {
-            color: #ddd !important;
+            color: #dbe0e0 !important;
             margin: 0 7px;
         }
 
         .nav-link:hover {
-            color: var(--ys-red) !important;
+            color: var(--ys-red-soft) !important;
         }
 
         .btn-red {
@@ -43,7 +43,7 @@
         }
 
         .btn-red:hover {
-            background: #bd0610;
+            background: #6b1520;
             color: white;
         }
 
@@ -52,7 +52,7 @@
             display: flex;
             align-items: center;
             background:
-                linear-gradient(90deg, #101014 0%, rgba(16,16,20,.93) 35%, rgba(16,16,20,.15) 100%),
+                linear-gradient(90deg, #0e161b 0%, rgb(14 22 27 / .93) 35%, rgb(14 22 27 / .15) 100%),
                 url('https://image.tmdb.org/t/p/w1280/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg')
                 center 30% / cover no-repeat;
         }
@@ -66,14 +66,14 @@
         .section-title {
             font-size: 27px;
             font-weight: 800;
-            border-left: 5px solid var(--ys-red);
+            border-left: 5px solid var(--ys-thread);
             padding-left: 12px;
         }
 
         .movie-card {
             height: 100%;
             background: var(--ys-card);
-            border-radius: 10px;
+            border-radius: 2px;
             overflow: hidden;
             transition: transform .25s ease;
         }
@@ -87,7 +87,7 @@
             aspect-ratio: 2 / 3;
             object-fit: cover;
             display: block;
-            background: #292930;
+            background: #27363e;
         }
 
         .movie-info {
@@ -102,7 +102,7 @@
 
         .movie-meta {
             font-size: 13px;
-            color: #aaa;
+            color: #b0bcc0;
         }
 
         .badge-red {
@@ -111,20 +111,20 @@
 
         .feature-box {
             background: var(--ys-card);
-            border: 1px solid #303039;
-            border-radius: 10px;
+            border: 1px solid #2f4048;
+            border-radius: 2px;
             padding: 24px;
             height: 100%;
         }
 
         .feature-icon {
-            color: var(--ys-red);
+            color: var(--ys-red-soft);
             font-size: 30px;
         }
 
         .events-section {
             background: var(--ys-cream);
-            color: #24231f;
+            color: #1f2c33;
             padding: 2.75rem 0 3rem;
         }
 
@@ -140,13 +140,13 @@
             content: '';
             height: 7px;
             flex: 1;
-            border-top: 2px solid #6f6d63;
-            border-bottom: 1px solid #6f6d63;
+            border-top: 2px solid #778990;
+            border-bottom: 1px solid #778990;
         }
 
         .events-heading h1 {
             margin: 0;
-            color: #23221e;
+            color: #1e2b31;
             font-size: clamp(2rem, 4vw, 3.2rem);
             font-weight: 900;
             letter-spacing: .12em;
@@ -182,7 +182,7 @@
             min-height: 170px;
             overflow: hidden;
             background: #d7d1b9;
-            border: 3px solid #282720;
+            border: 3px solid #222f36;
             color: white;
             text-decoration: none;
         }
@@ -191,12 +191,12 @@
             content: '';
             position: absolute;
             inset: 0;
-            background: linear-gradient(180deg, rgba(0, 0, 0, .03), rgba(0, 0, 0, .46));
+            background: linear-gradient(180deg, rgb(0 0 0 / .03), rgb(0 0 0 / .46));
             transition: background .2s ease;
         }
 
         .event-card:hover::after {
-            background: rgba(0, 0, 0, .08);
+            background: rgb(0 0 0 / .08);
         }
 
         .event-card img {
@@ -220,7 +220,7 @@
             left: .75rem;
             font-size: .95rem;
             font-weight: 800;
-            text-shadow: 0 1px 3px rgba(0, 0, 0, .75);
+            text-shadow: 0 1px 3px rgb(0 0 0 / .75);
         }
 
         .events-grid--featured {
@@ -239,7 +239,7 @@
         .events-divider {
             height: 2px;
             margin-top: 1.25rem;
-            background: #34332b;
+            background: #2d3d45;
         }
 
         @media (max-width: 767px) {
@@ -280,13 +280,13 @@
         }
 
         .admin-sidebar {
-            background: #0b0b0f;
-            border-right: 1px solid #292930;
+            background: #0a1014;
+            border-right: 1px solid #27363e;
             padding: 1.25rem .75rem;
         }
 
         .admin-sidebar .nav-link {
-            border-radius: .5rem;
+            border-radius: 2px;
             margin: .15rem 0;
             padding: .65rem .8rem;
         }
@@ -294,7 +294,7 @@
         .admin-sidebar .nav-link.active,
         .admin-sidebar .nav-link:hover {
             color: #fff !important;
-            background: #292930;
+            background: #27363e;
         }
 
         .admin-content {
@@ -302,13 +302,13 @@
         }
 
         footer {
-            background: #08080b;
-            border-top: 1px solid #292930;
-            color: #aaa;
+            background: #080d0f;
+            border-top: 1px solid #27363e;
+            color: #b0bcc0;
         }
 
         footer a {
-            color: #aaa;
+            color: #b0bcc0;
             text-decoration: none;
         }
 
@@ -323,7 +323,7 @@
 
             .admin-sidebar {
                 border-right: 0;
-                border-bottom: 1px solid #292930;
+                border-bottom: 1px solid #27363e;
                 padding: .5rem;
             }
 

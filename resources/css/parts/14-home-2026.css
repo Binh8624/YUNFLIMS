@@ -13,8 +13,8 @@
     width: clamp(180px, 19vw, 250px);
     aspect-ratio: 2 / 3;
     overflow: hidden;
-    border: 1px solid rgb(255 255 255 / 18%);
-    border-radius: 1rem;
+    border: 1px solid rgb(200 208 211 / 18%);
+    border-radius: 2px;
     box-shadow: 0 24px 60px rgb(0 0 0 / 55%);
     transform: rotate(1.5deg);
     transition: transform .3s ease;
@@ -80,10 +80,10 @@
     align-items: end;
     gap: .75rem;
     padding: 1rem 1.25rem;
-    background: #19191f;
-    border: 1px solid rgb(255 255 255 / 10%);
-    border-top: 3px solid var(--ys-red);
-    border-radius: 1rem;
+    background: #18242a;
+    border: 1px solid rgb(200 208 211 / 10%);
+    border-top: 3px solid var(--ys-thread);
+    border-radius: 2px;
     box-shadow: 0 20px 50px rgb(0 0 0 / 45%);
 }
 
@@ -104,7 +104,7 @@
 .quick-booking-field label {
     display: block;
     margin-bottom: .3rem;
-    color: #b4b4bc;
+    color: #bac5c8;
     font-size: .75rem;
     font-weight: 600;
 }
@@ -115,9 +115,9 @@
 }
 
 .quick-booking .form-select:disabled {
-    color: #7d7d86;
-    background-color: #131318;
-    border-color: #2a2a31;
+    color: #8e9ea4;
+    background-color: #121c21;
+    border-color: #28373f;
     opacity: 1;
     cursor: not-allowed;
 }
@@ -130,7 +130,7 @@
 .quick-booking-note {
     grid-column: 1 / -1;
     margin: 0;
-    color: #b4b4bc;
+    color: #bac5c8;
     font-size: .82rem;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .home-see-all {
-    color: #ff8a91;
+    color: #f0c4c7;
     font-size: .9rem;
     font-weight: 600;
     text-decoration: none;
@@ -185,14 +185,14 @@
 }
 
 .badge-soon {
-    color: #231a00;
+    color: #1e1505;
     background: var(--ys-gold);
 }
 
 .badge-highlight {
     color: #fff;
-    background: rgb(10 10 14 / 78%);
-    border: 1px solid rgb(255 255 255 / 30%);
+    background: rgb(9 15 18 / 78%);
+    border: 1px solid rgb(200 208 211 / 30%);
 }
 
 .movie-poster-score {
@@ -205,8 +205,8 @@
     gap: .3rem;
     padding: .2rem .5rem;
     color: var(--ys-gold);
-    background: rgb(10 10 14 / 78%);
-    border-radius: .45rem;
+    background: rgb(9 15 18 / 78%);
+    border-radius: 2px;
     font-size: .8rem;
     font-weight: 800;
 }
@@ -215,7 +215,7 @@
 .account-menu-toggle {
     gap: .4rem;
     padding: .2rem .6rem .2rem .25rem;
-    border-radius: 999px;
+    border-radius: 2px;
 }
 
 .account-avatar {
@@ -250,13 +250,13 @@
 }
 
 .account-menu-hello {
-    color: #9a9aa3;
+    color: #a6b3b7;
     font-size: .75rem;
 }
 
 .account-menu-head a {
     margin-top: .15rem;
-    color: #ff8a91;
+    color: #f0c4c7;
     font-size: .78rem;
     text-decoration: none;
 }

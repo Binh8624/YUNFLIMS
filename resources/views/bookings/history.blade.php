@@ -23,7 +23,7 @@
 <div class="container py-4 py-lg-5 ys-page-xwide">
     <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-3">
         <div>
-            <span class="hero-kicker">TÀI KHOẢN CỦA BẠN</span>
+            <span class="hero-kicker">Tài khoản của bạn</span>
             <h1 class="section-title mt-2 mb-0">Vé của tôi</h1>
         </div>
         <div class="d-flex flex-wrap gap-2">

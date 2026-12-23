@@ -124,7 +124,7 @@ class StaffOperationsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('seats.0.status', 'held')
             ->assertJsonPath('seats.2.status', 'available');
-        $this->actingAs($checker)->get(route('staff.schedule.seats', $showtime))->assertOk()->assertSee('CHỈ XEM');
+        $this->actingAs($checker)->get(route('staff.schedule.seats', $showtime))->assertOk()->assertSee('chỉ xem');
         $this->actingAs($checker)->get(route('staff.schedule.seats', $other->showtime))->assertForbidden();
     }
 

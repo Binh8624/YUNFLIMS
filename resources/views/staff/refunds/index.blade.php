@@ -6,7 +6,7 @@
 <div class="container-fluid py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
-            <span class="hero-kicker">TRẢ TIỀN CHO KHÁCH</span>
+            <span class="hero-kicker">Trả tiền cho khách</span>
             <h1 class="h2 mt-2 mb-0">Các khoản rạp cần trả lại khách</h1>
         </div>
         <a href="{{ route('staff.refunds.index') }}" class="btn btn-outline-light">

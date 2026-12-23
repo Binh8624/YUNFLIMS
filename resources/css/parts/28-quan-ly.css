@@ -1,0 +1,30 @@
+/* ===== Khu quản lý: cùng tông màu, giữ chữ dễ đọc và bố cục cũ ===== */
+.admin-pro-brand,
+.admin-pro-brand span {
+    color: #fff;
+}
+
+.admin-pro-brand {
+    font-family: var(--ys-font-title);
+    font-size: 1.2rem;
+    font-weight: 500;
+    letter-spacing: .04em;
+}
+
+.admin-pro-brand small {
+    font-family: "Be Vietnam Pro", sans-serif;
+    font-size: .75rem;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+/* Tiêu đề nhỏ trong bảng, thẻ số liệu dùng chữ không chân cho dễ đọc. */
+.admin-pro-main :is(h2, .h2, .h4, .h5, .h6):not(.section-title, .fw-bold) {
+    font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+    font-weight: 600;
+}
+
+.admin-pro-main .card,
+.admin-pro-main .cinema-panel {
+    box-shadow: none;
+}

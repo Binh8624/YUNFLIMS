@@ -5,7 +5,7 @@
 @section('content')
 <div class="container py-5">
     <section class="service-hero mb-5">
-        <span class="hero-kicker">ĐỒNG HÀNH CÙNG YUNFLIMS</span>
+        <span class="hero-kicker">Đồng hành cùng YUNFLIMS</span>
         <h1 class="display-6 fw-bold mt-2 mb-3">Dịch vụ điện ảnh</h1>
         <p class="text-secondary mb-0 ys-page-medium">
             Địa chỉ các rạp, loại phòng chiếu, bắp nước, quyền lợi thành viên và giải đáp khi đặt vé.
@@ -55,7 +55,7 @@
         <section class="col-12" id="cinema-formats">
             <div class="d-flex justify-content-between align-items-end gap-3 mb-3">
                 <div>
-                    <span class="hero-kicker">TRẢI NGHIỆM MÀN ẢNH</span>
+                    <span class="hero-kicker">Trải nghiệm màn ảnh</span>
                     <h2 class="section-title mt-2 mb-0">Định dạng phòng chiếu</h2>
                 </div>
                 <a href="{{ route('showtimes.index') }}" class="btn btn-red">Xem lịch chiếu</a>
@@ -80,7 +80,7 @@
         <section class="col-12">
             <div class="d-flex justify-content-between align-items-end gap-3 mb-3">
                 <div>
-                    <span class="hero-kicker">ĐỊA ĐIỂM</span>
+                    <span class="hero-kicker">Địa điểm</span>
                     <h2 class="section-title mt-2 mb-0">Cụm rạp YUNFLIMS</h2>
                 </div>
             </div>
@@ -106,7 +106,7 @@
 
         <section class="col-12" id="support">
             <div class="cinema-panel p-4 p-lg-5">
-                <span class="hero-kicker">CÂU HỎI THƯỜNG GẶP</span>
+                <span class="hero-kicker">Câu hỏi thường gặp</span>
                 <h2 class="section-title mt-2 mb-4">Hỗ trợ đặt vé</h2>
                 <div class="accordion accordion-flush service-faq" id="serviceFaq">
                     <div class="accordion-item">

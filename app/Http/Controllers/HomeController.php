@@ -77,7 +77,12 @@ class HomeController extends Controller
             ->orderBy('title')
             ->get(['id', 'title']);
 
-        return view('home', compact('bannerMovies', 'nowShowing', 'comingSoon', 'quickMovies'));
+        // Giờ chiếu của ngày gần nhất, bấm vào là tới thẳng trang chọn ghế.
+        $movieShowtimes = CustomerSchedule::nearestDay(
+            $bannerMovies->concat($nowShowing)->pluck('id')->unique()->values()
+        );
+
+        return view('home', compact('bannerMovies', 'nowShowing', 'comingSoon', 'quickMovies', 'movieShowtimes'));
     }
 
     /** Câu sắp xếp đưa phim đang bán vé lên trước. */

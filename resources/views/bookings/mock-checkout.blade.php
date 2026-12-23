@@ -8,7 +8,7 @@
         <div class="col-lg-6">
             <div class="card bg-dark text-white border-secondary cinema-panel">
                 <div class="card-body p-4">
-                    <span class="hero-kicker">CỔNG MÔ PHỎNG</span>
+                    <span class="hero-kicker">Cổng mô phỏng</span>
                     <h1 class="h4 mt-1 mb-3">Giả lập kết quả giao dịch</h1>
                     <p class="text-secondary">Môi trường demo thay cho cổng thật. Kết quả được máy chủ ký số rồi xử lý như một webhook thực tế.</p>
 

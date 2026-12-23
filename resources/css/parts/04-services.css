@@ -5,19 +5,19 @@
 }
 
 .catalog-heading {
-    background: linear-gradient(110deg, rgb(229 9 20 / 9%), transparent 58%);
-    border-bottom: 1px solid rgb(255 255 255 / 6%);
+    background: linear-gradient(110deg, rgb(179 48 61 / 9%), transparent 58%);
+    border-bottom: 1px solid rgb(200 208 211 / 6%);
 }
 
 .catalog-filter .input-group-text {
     color: var(--ys-muted);
-    background: #16161c;
-    border-color: #383840;
-    border-radius: .65rem 0 0 .65rem;
+    background: #152025;
+    border-color: #374952;
+    border-radius: 2px 0 0 2px;
 }
 
 .catalog-filter .input-group .form-control {
-    border-radius: 0 .65rem .65rem 0;
+    border-radius: 0 2px 2px 0;
 }
 
 .catalog-tabs {
@@ -30,11 +30,11 @@
 .catalog-tabs a {
     flex: 0 0 auto;
     padding: .55rem 1rem;
-    color: #c2c2cb;
+    color: #c6ced1;
     text-decoration: none;
-    background: #19191f;
-    border: 1px solid rgb(255 255 255 / 9%);
-    border-radius: 999px;
+    background: #18242a;
+    border: 1px solid rgb(200 208 211 / 9%);
+    border-radius: 2px;
     font-size: .87rem;
     font-weight: 650;
 }
@@ -42,8 +42,8 @@
 .catalog-tabs a:hover,
 .catalog-tabs a.active {
     color: #fff;
-    background: rgb(229 9 20 / 17%);
-    border-color: rgb(229 9 20 / 65%);
+    background: rgb(179 48 61 / 17%);
+    border-color: rgb(179 48 61 / 65%);
 }
 
 .schedule-filter {
@@ -55,7 +55,7 @@
 }
 
 .cinema-location-card:hover {
-    border-color: rgb(229 9 20 / 45%);
+    border-color: rgb(179 48 61 / 45%);
     transform: translateY(-3px);
 }
 
@@ -65,9 +65,9 @@
     height: 2.6rem;
     place-items: center;
     color: #fff;
-    background: rgb(229 9 20 / 16%);
-    border: 1px solid rgb(229 9 20 / 38%);
-    border-radius: .7rem;
+    background: rgb(179 48 61 / 16%);
+    border: 1px solid rgb(179 48 61 / 38%);
+    border-radius: 2px;
 }
 
 .promotion-empty {
@@ -77,10 +77,10 @@
     gap: 1.5rem;
     padding: 1.5rem 1.75rem;
     background:
-        radial-gradient(ellipse at 86% 20%, rgb(229 9 20 / 16%), transparent 28rem),
-        #17171d;
-    border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: .95rem;
+        radial-gradient(ellipse at 86% 20%, rgb(179 48 61 / 16%), transparent 28rem),
+        #162127;
+    border: 1px solid rgb(200 208 211 / 8%);
+    border-radius: 2px;
 }
 
 .service-hero {
@@ -88,10 +88,10 @@
     overflow: hidden;
     padding: clamp(2rem, 5vw, 3.5rem);
     background:
-        radial-gradient(ellipse at 82% 10%, rgb(229 9 20 / 23%), transparent 34rem),
-        linear-gradient(120deg, #1d171b, #15151a 70%);
-    border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: 1.1rem;
+        radial-gradient(ellipse at 82% 10%, rgb(179 48 61 / 23%), transparent 34rem),
+        linear-gradient(120deg, #172328, #141f24 70%);
+    border: 1px solid rgb(200 208 211 / 8%);
+    border-radius: 2px;
 }
 
 .service-shortcut {
@@ -101,49 +101,49 @@
     align-items: center;
     justify-content: center;
     gap: .45rem;
-    color: #e4e4e9;
+    color: #e3e6e6;
     text-align: center;
     text-decoration: none;
-    background: #19191f;
-    border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: .8rem;
+    background: #18242a;
+    border: 1px solid rgb(200 208 211 / 8%);
+    border-radius: 2px;
 }
 
 .service-shortcut i {
-    color: #ff4a54;
+    color: #df9499;
     font-size: 1.35rem;
 }
 
 .service-shortcut:hover {
     color: white;
-    background: rgb(229 9 20 / 12%);
-    border-color: rgb(229 9 20 / 45%);
+    background: rgb(179 48 61 / 12%);
+    border-color: rgb(179 48 61 / 45%);
     transform: translateY(-2px);
 }
 
 .service-empty-state {
     padding: 1rem;
-    color: #c1c1ca;
-    background: rgb(255 255 255 / 3%);
-    border: 1px dashed rgb(255 255 255 / 15%);
-    border-radius: .7rem;
+    color: #c5cdd0;
+    background: rgb(200 208 211 / 3%);
+    border: 1px dashed rgb(200 208 211 / 15%);
+    border-radius: 2px;
 }
 
 .service-faq .accordion-item {
-    color: #ddd;
+    color: #dbe0e0;
     background: transparent;
-    border-color: rgb(255 255 255 / 10%);
+    border-color: rgb(200 208 211 / 10%);
 }
 
 .service-faq .accordion-button {
-    color: #f3f3f5;
+    color: #f1f3f1;
     background: transparent;
     box-shadow: none;
     font-weight: 650;
 }
 
 .service-faq .accordion-button:not(.collapsed) {
-    color: #ff7b82;
+    color: #df9499;
 }
 
 .service-faq .accordion-button::after {

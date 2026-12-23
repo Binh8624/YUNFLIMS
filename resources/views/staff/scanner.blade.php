@@ -6,7 +6,7 @@
 <div class="container py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <span class="hero-kicker">KIỂM SOÁT VÉ VÀ NHẬN HÀNG</span>
+            <span class="hero-kicker">Kiểm soát vé và nhận hàng</span>
             <h1 class="h2 mt-2 mb-0">Soát mã QR</h1>
         </div>
     </div>

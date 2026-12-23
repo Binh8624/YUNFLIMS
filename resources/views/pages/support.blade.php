@@ -7,7 +7,7 @@
 <div class="container py-5">
     <div class="mx-auto ys-page-xwide">
         <div class="text-center mb-5">
-            <span class="hero-kicker">TRUNG TÂM HỖ TRỢ</span>
+            <span class="hero-kicker">Trung tâm hỗ trợ</span>
             <h1 class="text-white fw-bold">Trung tâm hỗ trợ</h1>
             <p class="text-secondary">Giải đáp những câu hỏi thường gặp khi sử dụng YUNFLIMS.</p>
         </div>

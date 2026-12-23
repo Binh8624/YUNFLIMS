@@ -6,7 +6,7 @@
 @section('content')
 <div class="container py-5">
     <div class="mx-auto ys-page-xwide">
-        <span class="hero-kicker">THÔNG TIN CHO KHÁCH</span>
+        <span class="hero-kicker">Thông tin cho khách</span>
         <h1 class="text-white fw-bold mb-3">Điều khoản sử dụng</h1>
         <p class="text-secondary mb-4">Vui lòng đọc kỹ các điều khoản trước khi sử dụng dịch vụ.</p>
 

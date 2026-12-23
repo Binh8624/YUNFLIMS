@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <span class="hero-kicker">QUẢN LÝ SẢN PHẨM</span>
+            <span class="hero-kicker">Quản lý sản phẩm</span>
             <h1 class="h2 mt-2 mb-0">Đồ ăn, thức uống và combo</h1>
         </div>
         <a href="{{ route('admin.concession-products.create') }}" class="btn btn-red">Thêm sản phẩm</a>

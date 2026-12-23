@@ -6,7 +6,7 @@
 <div class="container-fluid py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <span class="hero-kicker">QUẢN LÝ ĐƠN</span>
+            <span class="hero-kicker">Quản lý đơn</span>
             <h1 class="h2 mt-2 mb-0">Nhận vé, tra cứu và in lại vé</h1>
         </div>
     </div>

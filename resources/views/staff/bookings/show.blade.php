@@ -10,7 +10,7 @@
         <div class="card-body p-4">
             <div class="d-flex flex-wrap justify-content-between gap-3">
                 <div>
-                    <span class="hero-kicker">VÉ XEM PHIM</span>
+                    <span class="hero-kicker">Vé xem phim</span>
                     <h1 class="h3 mt-2">{{ $booking->booking_code }}</h1>
                     <p class="text-secondary">Tạo lúc {{ $booking->created_at->format('d/m/Y H:i') }} · Nhân viên: {{ $booking->seller?->name ?? 'Đặt trực tuyến' }}</p>
                 </div>
@@ -130,7 +130,7 @@
         body * { visibility: hidden; }
         #staff-ticket, #staff-ticket * { visibility: visible; }
         #staff-ticket { position: absolute; inset: 0; width: 100%; max-width: none !important; border: 0 !important; color: #000 !important; background: #fff !important; }
-        #staff-ticket .text-secondary { color: #444 !important; }
+        #staff-ticket .text-secondary { color: #41545d !important; }
         .no-print { display: none !important; }
     }
 </style>

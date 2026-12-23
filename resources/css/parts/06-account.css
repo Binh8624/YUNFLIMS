@@ -1,8 +1,8 @@
 .account-card {
     padding: clamp(1.5rem, 5vw, 2.75rem);
-    background: linear-gradient(145deg, #1e1e25, #15151a);
-    border: 1px solid rgb(255 255 255 / 9%);
-    border-radius: 1.1rem;
+    background: linear-gradient(145deg, #1d2a30, #141f24);
+    border: 1px solid rgb(200 208 211 / 9%);
+    border-radius: 2px;
     box-shadow: var(--ys-shadow);
 }
 
@@ -18,8 +18,8 @@
     flex: 0 0 auto;
     place-items: center;
     color: #fff;
-    background: linear-gradient(145deg, #ff4650, #9b0710);
-    border: 3px solid rgb(255 255 255 / 13%);
+    background: linear-gradient(145deg, #8a1f2b, #6b1520);
+    border: 3px solid rgb(200 208 211 / 13%);
     border-radius: 50%;
     font-size: 1.2rem;
     font-weight: 850;
@@ -51,13 +51,13 @@
 }
 
 .alert {
-    border-radius: .75rem;
+    border-radius: 2px;
 }
 
 .alert-secondary {
-    color: #ddd;
-    background: #1b1b22;
-    border: 1px solid #35353e;
+    color: #dbe0e0;
+    background: #1a262c;
+    border: 1px solid #34464e;
 }
 
 .pagination {
@@ -65,27 +65,27 @@
 }
 
 .pagination .page-link {
-    color: #ddd;
-    background: #1b1b22;
-    border-color: #363640;
-    border-radius: .45rem;
+    color: #dbe0e0;
+    background: #1a262c;
+    border-color: #35474f;
+    border-radius: 2px;
 }
 
 .pagination .active .page-link {
     color: #fff;
     background: var(--ys-red);
-    border-color: var(--ys-red);
+    border-color: var(--ys-thread);
 }
 
 footer {
     margin-top: 0 !important;
     padding-top: 3.5rem !important;
     padding-bottom: 1.5rem !important;
-    color: #a9a9b2;
+    color: #b2bdc1;
     background:
-        radial-gradient(ellipse at 15% 0%, rgb(229 9 20 / 8%), transparent 30rem),
-        #0b0b0f;
-    border-top: 1px solid rgb(255 255 255 / 8%);
+        radial-gradient(ellipse at 15% 0%, rgb(179 48 61 / 8%), transparent 30rem),
+        #0a1014;
+    border-top: 1px solid rgb(200 208 211 / 8%);
 }
 
 footer .brand {
@@ -106,7 +106,7 @@ footer p {
 }
 
 footer a {
-    color: #aaaab3;
+    color: #b3bec2;
     text-decoration: none;
 }
 

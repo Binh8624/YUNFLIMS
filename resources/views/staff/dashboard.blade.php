@@ -21,7 +21,7 @@
 <div class="container py-4 py-lg-5 staff-today">
     <header class="staff-today-head">
         <div>
-            <span class="hero-kicker">HÔM NAY TẠI RẠP</span>
+            <span class="hero-kicker">Hôm nay tại rạp</span>
             <h1 class="h2 fw-bold mt-2 mb-1">Xin chào, {{ $staffUser->name }}</h1>
             <p class="text-secondary mb-0">
                 {{ $staffUser->role_label }}

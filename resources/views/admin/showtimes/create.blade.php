@@ -5,7 +5,7 @@
 
 @section('content')
 <div class="container py-5 ys-page-medium">
-    <h2 class="fw-bold mb-4">THÊM SUẤT CHIẾU</h2>
+    <h2 class="fw-bold mb-4">Thêm suất chiếu</h2>
 
     @if ($errors->any())
         <div class="alert alert-danger">

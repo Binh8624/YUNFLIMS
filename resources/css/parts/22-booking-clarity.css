@@ -5,17 +5,17 @@
 }
 
 .movie-meta-row.is-on-sale i {
-    color: #ff6b73;
+    color: #df9499;
 }
 
 /* Màu nhãn độ tuổi giống nhãn trên ảnh phim. */
 .movie-age-badge {
-    color: #231a00;
+    color: #1e1505;
     background: var(--ys-gold);
 }
 
 .movie-age-badge.age-T16 {
-    background: #ff8a00;
+    background: #ddbf88;
 }
 
 .movie-age-badge.age-T18 {
@@ -24,7 +24,7 @@
 }
 
 .movie-schedule-empty a {
-    color: #ff8a91;
+    color: #f0c4c7;
 }
 
 /* Tiêu đề mục và "Xem tất cả" nằm cùng một dòng trên điện thoại. */

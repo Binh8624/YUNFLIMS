@@ -20,7 +20,7 @@
     color: var(--ys-text);
     background: var(--ys-card);
     border: 1px solid var(--ys-border);
-    border-radius: var(--ys-radius-sm);
+    border-radius: 2px;
     font-weight: 700;
     text-decoration: none;
     transition: border-color .15s ease, transform .15s ease, background-color .15s ease;
@@ -32,9 +32,9 @@
     height: 2.2rem;
     flex: 0 0 auto;
     place-items: center;
-    color: var(--ys-red);
-    background: rgb(229 9 20 / 12%);
-    border-radius: .6rem;
+    color: var(--ys-red-soft);
+    background: rgb(179 48 61 / 12%);
+    border-radius: 2px;
     font-size: 1.1rem;
 }
 
@@ -42,7 +42,7 @@
 .admin-quick-action:focus-visible {
     color: #fff;
     background: var(--ys-surface-2);
-    border-color: var(--ys-red);
+    border-color: var(--ys-thread);
     transform: translateY(-1px);
 }
 
@@ -53,9 +53,9 @@
     gap: .75rem 1rem;
     padding: .9rem 1.1rem;
     color: var(--ys-text-soft);
-    background: rgb(245 196 81 / 7%);
-    border: 1px dashed rgb(245 196 81 / 40%);
-    border-radius: var(--ys-radius-sm);
+    background: rgb(216 190 141 / 7%);
+    border: 1px dashed rgb(216 190 141 / 40%);
+    border-radius: 2px;
 }
 
 .admin-quiet-day > i {
@@ -70,7 +70,7 @@
 
 /* Ô số liệu đang bằng 0: làm nhạt để mắt tập trung vào ô có số. */
 .admin-stat-card.is-zero .admin-stat-value {
-    color: #6f6f7a;
+    color: #84949b;
 }
 
 .admin-stat-card.is-zero .admin-stat-icon {
@@ -96,7 +96,7 @@
     color: var(--ys-text);
     background: var(--ys-surface-2);
     border: 1px solid var(--ys-border);
-    border-radius: var(--ys-radius-sm);
+    border-radius: 2px;
     text-align: left;
     transition: border-color .15s ease, background-color .15s ease;
 }
@@ -127,8 +127,8 @@
 }
 
 .pos-showtime.active {
-    background: rgb(229 9 20 / 16%);
-    border-color: var(--ys-red);
+    background: rgb(179 48 61 / 16%);
+    border-color: var(--ys-thread);
     box-shadow: inset 0 0 0 1px var(--ys-red);
 }
 
@@ -137,12 +137,12 @@
     margin: 0 auto 1rem;
     padding-top: .5rem;
     color: var(--ys-muted);
-    border-top: 4px solid rgb(255 255 255 / 80%);
+    border-top: 4px solid rgb(200 208 211 / 80%);
     border-radius: 50% 50% 0 0 / 100% 100% 0 0;
     font-size: .7rem;
     letter-spacing: .3em;
     text-align: center;
-    filter: drop-shadow(0 -4px 10px rgb(229 9 20 / 60%));
+    filter: drop-shadow(0 -4px 10px rgb(179 48 61 / 60%));
 }
 
 .pos-seat-scroll {
@@ -194,7 +194,7 @@
     color: #fff;
     background: var(--ys-success);
     border-color: var(--ys-success-border);
-    box-shadow: 0 0 0 3px rgb(67 189 130 / 30%);
+    box-shadow: 0 0 0 3px rgb(94 162 128 / 30%);
 }
 
 .pos-seat-label.btn:has(.pos-seat:focus-visible) {
@@ -242,16 +242,16 @@
 }
 
 .scan-flash.is-ok {
-    background: rgb(17 122 70 / 96%);
+    background: rgb(41 98 70 / 96%);
 }
 
 .scan-flash.is-warn {
-    color: #1d1600;
-    background: rgb(240 180 30 / 97%);
+    color: #191204;
+    background: rgb(215 190 142 / 97%);
 }
 
 .scan-flash.is-error {
-    background: rgb(178 16 26 / 97%);
+    background: rgb(179 48 61 / 97%);
 }
 
 .scan-flash.is-info {
@@ -294,9 +294,9 @@
     display: inline-block;
     margin-top: 1rem;
     padding: .5rem 1rem;
-    color: #1d1600;
-    background: #ffe08a;
-    border-radius: .6rem;
+    color: #191204;
+    background: #e5cea4;
+    border-radius: 2px;
     font-size: clamp(1rem, 2.6vw, 1.3rem);
     font-weight: 800;
 }
@@ -346,7 +346,7 @@
 }
 
 .scan-history-item.is-error {
-    border-left-color: var(--ys-red);
+    border-left-color: var(--ys-thread);
 }
 
 .scan-history-item.is-info {

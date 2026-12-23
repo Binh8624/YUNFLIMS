@@ -5,6 +5,7 @@
 @section('hide_bottom_nav', '1')
 
 @section('content')
+@include('partials.film-backdrop', ['movie' => $showtime->movie])
 <div class="container py-4 py-md-5 seat-page">
     <x-booking.steps :current="2" />
 

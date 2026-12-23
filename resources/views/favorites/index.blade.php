@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="d-flex justify-content-between align-items-center gap-3 mb-4 flex-wrap">
         <div>
-            <div class="hero-kicker">TÀI KHOẢN</div>
+            <div class="hero-kicker">Tài khoản</div>
             <h1 class="section-title mt-2 mb-0">Phim yêu thích</h1>
         </div>
         <a href="{{ route('profile') }}" class="btn btn-outline-light">Quay lại hồ sơ</a>

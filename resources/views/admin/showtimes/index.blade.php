@@ -6,7 +6,7 @@
 <div class="container-fluid py-4 px-lg-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h2 class="fw-bold">QUẢN LÝ SUẤT CHIẾU</h2>
+            <h2 class="fw-bold">Quản lý suất chiếu</h2>
             <p class="text-secondary mb-0">
                 Lịch chiếu phim tại các rạp YUNFLIMS
             </p>

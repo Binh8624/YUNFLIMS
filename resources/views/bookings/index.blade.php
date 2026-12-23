@@ -6,7 +6,7 @@
 <div class="container py-5 schedule-page">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
         <div>
-            <span class="hero-kicker">LỊCH CHIẾU</span>
+            <span class="hero-kicker">Lịch chiếu</span>
             <h1 class="section-title mt-2 mb-1">Lịch chiếu tổng hợp</h1>
             <p class="text-secondary mb-0">Chọn ngày, rồi bấm vào giờ chiếu để chọn ghế.</p>
         </div>

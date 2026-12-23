@@ -48,6 +48,25 @@ class MovieSaleStatusTest extends TestCase
         ]);
     }
 
+    /** Trang chủ chỉ hiện giờ của ngày chiếu gần nhất, bấm vào là tới thẳng trang chọn ghế. */
+    public function test_home_links_each_showtime_of_the_nearest_day_to_its_seat_page(): void
+    {
+        $movie = $this->movie('Phim Bấm Giờ');
+        $first = $this->showtime($movie, now()->addDay()->setTime(10, 15));
+        $second = $this->showtime($movie, now()->addDay()->setTime(20, 45));
+        $dayAfter = $this->showtime($movie, now()->addDays(2)->setTime(9, 0));
+
+        $page = $this->get(route('home'))->assertOk();
+        $this->assertSame(
+            [$first->id, $second->id],
+            $page->viewData('movieShowtimes')->get($movie->id)->pluck('id')->all()
+        );
+        $page->assertSee('href="'.route('bookings.seats', $first).'"', false)
+            ->assertSee('href="'.route('bookings.seats', $second).'"', false)
+            ->assertDontSee('href="'.route('bookings.seats', $dayAfter).'"', false)
+            ->assertSee('Chiếu ngày mai');
+    }
+
     public function test_card_offers_booking_only_when_the_movie_has_showtimes(): void
     {
         $onSale = $this->movie('Phim Có Suất');

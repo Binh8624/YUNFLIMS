@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
-            <span class="hero-kicker">SƠ ĐỒ GHẾ (CHỈ XEM)</span>
+            <span class="hero-kicker">Sơ đồ ghế (chỉ xem)</span>
             <h1 class="h4 mt-2 mb-1">{{ $showtime->movie?->title }}</h1>
             <p class="text-secondary mb-0">
                 {{ $showtime->room?->cinema?->name }} · {{ $showtime->room?->name }} ·

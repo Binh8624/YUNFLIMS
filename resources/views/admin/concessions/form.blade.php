@@ -5,7 +5,7 @@
 @section('content')
 <div class="container py-5 ys-page-medium">
     <div class="mb-4">
-        <span class="hero-kicker">QUẢN LÝ BẮP NƯỚC</span>
+        <span class="hero-kicker">Quản lý bắp nước</span>
         <h1 class="h2 mt-2">{{ $product->exists ? 'Cập nhật sản phẩm' : 'Thêm sản phẩm' }}</h1>
     </div>
 

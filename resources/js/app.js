@@ -141,8 +141,8 @@ document.querySelectorAll('[data-schedule-city]').forEach((citySelect) => {
 // Ảnh poster/đồ ăn lỗi (link ngoài chết, chưa chạy storage:link, mất mạng) thì thay bằng khung YUNFLIMS nội bộ
 // để giao diện không hiện biểu tượng ảnh vỡ. Không gọi dịch vụ ngoài.
 const IMAGE_FALLBACK = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900"><rect width="600" height="900" fill="#1b1b22"/>'
-    + '<text x="300" y="460" font-family="Arial,sans-serif" font-size="64" font-weight="700" fill="#e50914" text-anchor="middle">YUNFLIMS</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900"><rect width="600" height="900" fill="#1a262c"/>'
+    + '<text x="300" y="460" font-family="Arial,sans-serif" font-size="64" font-weight="700" fill="#c8d0d3" text-anchor="middle">YUNFLIMS</text></svg>'
 );
 const useImageFallback = (img) => {
     if (!(img instanceof HTMLImageElement) || img.dataset.fallbackApplied || img.closest('[data-no-image-fallback]')) {
@@ -351,7 +351,44 @@ document.querySelectorAll('[data-genre-filter]').forEach((group) => {
             if (show) visible += 1;
         });
         emptyMessage?.classList.toggle('d-none', visible > 0);
+        grid.dispatchEvent(new Event('pins:moved'));
     });
+});
+
+// Bảng ghim ảnh phim ở trang chủ: nối các ghim cùng hàng bằng một sợi chỉ đỏ hơi chùng.
+// Vẽ lại khi đổi cỡ màn hình hoặc khi lọc thể loại. Chỉ để trang trí nên không có cũng không sao.
+document.querySelectorAll('[data-pin-board]').forEach((board) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'pin-thread');
+    svg.setAttribute('aria-hidden', 'true');
+    board.append(svg);
+
+    const draw = () => {
+        const origin = board.getBoundingClientRect();
+        const rows = new Map();
+
+        board.querySelectorAll('.pin-board-item:not([hidden])').forEach((item) => {
+            const pin = item.querySelector('.photo-pin').getBoundingClientRect();
+            const row = rows.get(item.offsetTop) ?? [];
+            row.push([pin.left + pin.width / 2 - origin.left, pin.top + pin.height / 2 - origin.top]);
+            rows.set(item.offsetTop, row);
+        });
+
+        svg.replaceChildren(...[...rows.values()].filter((row) => row.length > 1).map((row) => {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', row.map(([x, y], index) => {
+                if (index === 0) return `M${x} ${y}`;
+                const [fromX, fromY] = row[index - 1];
+
+                return `Q${(fromX + x) / 2} ${(fromY + y) / 2 + 16} ${x} ${y}`;
+            }).join(''));
+
+            return path;
+        }));
+    };
+
+    board.addEventListener('pins:moved', () => window.requestAnimationFrame(draw));
+    new ResizeObserver(draw).observe(board);
 });
 
 // Ảnh phim: hiện khung chờ lấp lánh cho tới khi ảnh tải xong (ảnh lỗi thì giữ nền tối).

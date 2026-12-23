@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="mx-auto ys-page-xwide">
         <div class="text-center mb-5">
-            <span class="hero-kicker">TUYỂN DỤNG</span>
+            <span class="hero-kicker">Tuyển dụng</span>
             <h1 class="fw-bold mt-2">Làm việc tại rạp YUNFLIMS</h1>
             <p class="text-secondary mx-auto mb-0 ys-page-medium">Những công việc hằng ngày giúp mỗi suất chiếu diễn ra trọn vẹn.</p>
         </div>

@@ -7,7 +7,7 @@
 <div class="container account-shell">
     <div class="account-card">
         <div class="text-center mb-4">
-            <span class="hero-kicker">THÀNH VIÊN YUNFLIMS</span>
+            <span class="hero-kicker">Thành viên YUNFLIMS</span>
             <h1 class="mt-2 mb-2">Tạo tài khoản</h1>
             <p class="text-secondary mb-0">Lưu lại vé và quản lý trải nghiệm xem phim của bạn.</p>
         </div>

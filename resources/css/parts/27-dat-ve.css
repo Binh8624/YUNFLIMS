@@ -1,0 +1,333 @@
+/* ===== Trang phim, lịch chiếu, chọn ghế, vé ===== */
+
+/* Trang phim: poster là tấm ảnh ghim nghiêng nhẹ. */
+.movie-detail-photo {
+    position: sticky;
+    top: 6.5rem;
+    max-width: 380px;
+    margin: .75rem auto 0;
+    padding: 10px;
+    background: var(--ys-paper);
+    box-shadow: 0 24px 50px rgb(0 0 0 / 55%);
+    transform: rotate(-2deg);
+}
+
+.movie-detail-poster {
+    position: static;
+    max-height: none;
+    border: 0;
+    box-shadow: none;
+}
+
+.movie-detail-copy h1 {
+    font-weight: 500 !important;
+    font-size: clamp(2.1rem, 4.4vw, 3.6rem);
+    letter-spacing: 0;
+}
+
+/* Ô giờ chiếu là mảnh giấy, giống dải giờ ở trang chủ. */
+.schedule-time {
+    min-width: 88px;
+    padding: .5rem .8rem;
+    color: var(--ys-ink);
+    background: var(--ys-paper);
+    border: 0;
+    border-radius: 0;
+}
+
+.schedule-time strong {
+    font-family: var(--ys-font-title);
+    font-variant-numeric: lining-nums;
+    font-size: 1.3rem;
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.schedule-time small {
+    color: #46565d;
+    font-size: .75rem;
+}
+
+.schedule-time.is-unavailable {
+    color: #82939a;
+    background: #18242a;
+    opacity: 1;
+}
+
+.schedule-time.is-unavailable strong {
+    text-decoration: line-through;
+}
+
+.schedule-time.is-unavailable small {
+    color: #a9b6ba;
+}
+
+/* Lịch chiếu tổng hợp: các phòng nằm cạnh nhau cho trang ngắn lại. */
+.schedule-movie-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 1rem 2rem;
+}
+
+.schedule-movie-heading {
+    flex: 1 0 100%;
+}
+
+.schedule-room + .schedule-room {
+    margin-top: 0;
+}
+
+.schedule-movie-heading h3 {
+    font-family: var(--ys-font-title);
+    font-variant-numeric: lining-nums;
+    font-size: 1.45rem;
+    font-weight: 500;
+}
+
+.schedule-movie > img {
+    padding: 4px;
+    background: var(--ys-paper);
+    border-radius: 0;
+}
+
+.schedule-cinema-card,
+.schedule-cinema-heading {
+    background: #131e23;
+    border-color: #2c3c44;
+    box-shadow: none;
+}
+
+/* Chọn ghế. */
+.seat-stage {
+    background: rgb(19 30 35 / 88%);
+    border-color: #2c3c44;
+}
+
+.seat-page .ys-showtime-card {
+    background: none;
+    border: 0;
+    padding-inline: 0;
+}
+
+.seat-page .ys-showtime-card .ys-showtime-title {
+    font-family: var(--ys-font-title);
+    font-variant-numeric: lining-nums;
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    font-weight: 500;
+}
+
+.seat-page .ys-showtime-poster {
+    padding: 4px;
+    background: var(--ys-paper);
+    border-radius: 0;
+}
+
+.seat-page .seat-screen::before {
+    border-top-width: 3px;
+    border-top-color: var(--ys-silver);
+    filter: drop-shadow(0 -4px 14px rgb(200 208 211 / 45%));
+}
+
+.seat-page .seat-screen-label {
+    font-size: .85rem;
+    letter-spacing: 0;
+}
+
+.seat {
+    background: #41545d;
+}
+
+.seat.vip {
+    background: #846d42;
+    outline: 0;
+}
+
+.seat.couple {
+    background: #7a1c27;
+}
+
+.seat.couple::before {
+    color: #e7b3b6;
+}
+
+.seat.held {
+    color: #ddd3ee;
+    background: #51446d;
+    border-color: #7d6da0;
+}
+
+.seat.booked,
+.seat-page .seat.booked {
+    color: #82939a;
+    background: #111b20;
+    border-color: #2c3c44;
+}
+
+.seat.inactive {
+    color: #82939a;
+    background: transparent;
+    border: 1px dashed #52666f;
+}
+
+.seat-checkbox:checked + .seat,
+.seat-page .seat-checkbox:checked + .seat,
+.seat.seat-swatch.selected {
+    color: var(--ys-ink);
+    background: #f1f2ee;
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgb(241 242 238 / 28%);
+    font-weight: 700;
+}
+
+.booking-total-bar {
+    border-radius: 0;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+}
+
+.booking-total-bar strong {
+    color: var(--ys-ink);
+    font-family: var(--ys-font-title);
+    font-variant-numeric: lining-nums;
+    font-size: 1.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.booking-bar-seats .ys-seat-chip {
+    color: #fff;
+    background: #41545d;
+    border-color: #41545d;
+}
+
+@media (max-width: 991.98px) {
+    .movie-detail-photo {
+        position: relative;
+        top: 0;
+        max-width: 260px;
+    }
+}
+
+@media (max-width: 389.98px) {
+    .seat-page .booking-total-bar strong {
+        font-size: 1.3rem;
+    }
+}
+
+/* Đồng hồ giữ ghế nằm trên thanh giấy. */
+.booking-total-bar .hold-timer-pill,
+.booking-total-bar .hold-timer-pill * {
+    color: var(--ys-ink);
+}
+
+.booking-total-bar .hold-timer-pill {
+    background: #f4f5f2;
+    border-color: #8b979a;
+}
+
+/* Vé điện tử in trên giấy. */
+.e-ticket {
+    --ys-muted: #46565d;
+    --ys-text: #0d1519;
+    --ys-text-soft: #22323a;
+    --ys-gold: #8a1f2b;
+    --ys-border: #a9afad;
+    --bs-link-color-rgb: 138, 31, 43;
+    --bs-link-hover-color-rgb: 13, 21, 25;
+    color: var(--ys-ink);
+    background: var(--ys-paper);
+    border: 0;
+    border-radius: 0;
+    box-shadow: 0 24px 50px rgb(0 0 0 / 50%);
+}
+
+.e-ticket-backdrop,
+.e-ticket-head::after {
+    display: none;
+}
+
+.e-ticket-poster {
+    box-shadow: 0 4px 10px rgb(0 0 0 / 30%);
+    transform: rotate(-2deg);
+}
+
+.e-ticket .ys-info-value {
+    color: var(--ys-ink);
+}
+
+.e-ticket .ys-info-value.is-big,
+.e-ticket-money strong {
+    color: var(--ys-red);
+    font-family: var(--ys-font-title);
+    font-variant-numeric: lining-nums;
+    font-weight: 500;
+}
+
+.e-ticket-status.is-confirmed {
+    color: #24503a;
+    background: #c6d6cb;
+}
+
+.e-ticket-status.is-pending {
+    color: #5c430f;
+    background: #ecd9ae;
+}
+
+.e-ticket-status.is-cancelled {
+    color: #6b1520;
+    background: #e8c9cb;
+}
+
+.e-ticket-title {
+    font-weight: 500;
+}
+
+.e-ticket-divider::before,
+.e-ticket-divider::after {
+    border: 0;
+}
+
+.e-ticket-money {
+    background: #d3d6d1;
+}
+
+.e-ticket .ys-seat-chip {
+    color: #fff;
+    background: #22323a;
+    border-color: #22323a;
+}
+
+.e-ticket .btn-outline-light {
+    --bs-btn-color: #0d1519;
+    --bs-btn-border-color: #7d8c92;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #0d1519;
+    --bs-btn-hover-border-color: #0d1519;
+}
+
+.e-ticket .btn-warning {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #8a1f2b;
+    --bs-btn-border-color: #8a1f2b;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #a12a37;
+    --bs-btn-hover-border-color: #a12a37;
+}
+
+.e-ticket :is(.text-warning, .text-danger) {
+    color: #8a1f2b !important;
+}
+
+.e-ticket .text-light {
+    color: var(--ys-ink) !important;
+}
+
+/* Tấm mã QR chuyển khoản nền trắng. */
+.vietqr-card .text-muted {
+    color: #46565d !important;
+}
+
+.e-ticket .btn-link {
+    --bs-btn-color: #8a1f2b;
+    --bs-btn-hover-color: #0d1519;
+}

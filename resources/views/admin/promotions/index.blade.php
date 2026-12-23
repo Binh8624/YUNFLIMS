@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <span class="hero-kicker">KHUYẾN MÃI</span>
+            <span class="hero-kicker">Khuyến mãi</span>
             <h1 class="h2 mt-2 mb-0">Mã giảm giá và voucher</h1>
         </div>
         <a href="{{ route('admin.promotions.create') }}" class="btn btn-red">Tạo mã giảm giá</a>

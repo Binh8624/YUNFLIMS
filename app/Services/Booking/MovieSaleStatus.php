@@ -40,7 +40,13 @@ class MovieSaleStatus
     /** Ví dụ "19:30 hôm nay", "09:00 ngày mai", "14:00 Thứ bảy, 26/12". */
     public static function label(Carbon $startsAt): string
     {
-        return $startsAt->format('H:i').' '.match (true) {
+        return $startsAt->format('H:i').' '.self::dayLabel($startsAt);
+    }
+
+    /** Ví dụ "hôm nay", "ngày mai", "Thứ bảy, 26/12". */
+    public static function dayLabel(Carbon $startsAt): string
+    {
+        return match (true) {
             $startsAt->isToday() => 'hôm nay',
             $startsAt->isTomorrow() => 'ngày mai',
             default => \Illuminate\Support\Str::ucfirst($startsAt->copy()->locale('vi')->isoFormat('dddd')).', '.$startsAt->format('d/m'),

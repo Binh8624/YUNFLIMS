@@ -9,7 +9,7 @@
         <div class="card-body p-4">
             <div class="d-flex flex-wrap justify-content-between gap-3">
                 <div>
-                    <span class="hero-kicker">ĐƠN ĐỒ ĂN</span>
+                    <span class="hero-kicker">Đơn đồ ăn</span>
                     <h1 class="h3 mt-2">{{ $order->order_code }}</h1>
                     <p class="text-secondary">Tạo lúc {{ $order->created_at->format('d/m/Y H:i') }}</p>
                 </div>

@@ -8,7 +8,7 @@
     padding: .6rem 1rem;
     color: #fff;
     background: var(--ys-red);
-    border-radius: 0 0 .5rem .5rem;
+    border-radius: 0 0 2px 2px;
 }
 
 .skip-link:focus {
@@ -54,5 +54,5 @@
 
 .feature-box a,
 .cinema-panel p a {
-    color: #ff8a91;
+    color: #f0c4c7;
 }

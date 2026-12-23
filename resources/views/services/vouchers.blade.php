@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="container py-5">
-    <span class="hero-kicker">ƯU ĐÃI YUNFLIMS</span>
+    <span class="hero-kicker">Ưu đãi YUNFLIMS</span>
     <h1 class="display-6 fw-bold mt-2">Khuyến mãi &amp; voucher</h1>
     @if ($promotions->isEmpty())
         <div class="cinema-panel p-4 p-md-5 mt-4 text-center">

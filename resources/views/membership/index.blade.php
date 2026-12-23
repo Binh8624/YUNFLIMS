@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="container py-5">
-    <span class="hero-kicker">THÀNH VIÊN</span>
+    <span class="hero-kicker">Thành viên</span>
     <h1 class="h2 mt-2 mb-4">Điểm thưởng và ưu đãi</h1>
 
     @if ($errors->any())

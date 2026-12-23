@@ -5,6 +5,7 @@ namespace App\Services\Booking;
 use App\Models\Showtime;
 use App\Support\MovieGenres;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Các suất chiếu khách được phép thấy và đặt: suất còn trong tương lai, phim đang
@@ -61,5 +62,30 @@ class CustomerSchedule
                             );
                     });
             });
+    }
+
+    /**
+     * Các suất trong ngày chiếu gần nhất của từng phim, để khách bấm thẳng vào giờ chiếu.
+     *
+     * @param  Collection<int, int>  $movieIds
+     * @return Collection<int, Collection<int, Showtime>> [mã phim => các suất theo giờ]
+     */
+    public static function nearestDay(Collection $movieIds, int $perMovie = 4): Collection
+    {
+        if ($movieIds->isEmpty()) {
+            return collect();
+        }
+
+        return self::query()
+            ->whereIn('movie_id', $movieIds->all())
+            ->where('starts_at', '<', now()->addDays(14)->endOfDay())
+            ->with('room.cinema')
+            ->orderBy('starts_at')
+            ->get()
+            ->groupBy('movie_id')
+            ->map(fn (Collection $showtimes) => $showtimes
+                ->filter(fn (Showtime $showtime) => $showtime->starts_at->isSameDay($showtimes->first()->starts_at))
+                ->take($perMovie)
+                ->values());
     }
 }

@@ -37,7 +37,7 @@
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
     <div class="container">
         <a class="navbar-brand brand" href="{{ route('home') }}">
-            YUNFLIMS<span class="text-white">.</span>
+            YUNFLIMS<span class="brand-dot">.</span>
         </a>
 
         <button class="navbar-toggler" type="button"
@@ -132,7 +132,7 @@
     <div class="container">
         <div class="row g-4">
             <div class="col-12 col-lg-4">
-                <a class="brand text-decoration-none" href="{{ route('home') }}">YUNFLIMS<span class="text-white">.</span></a>
+                <a class="brand text-decoration-none" href="{{ route('home') }}">YUNFLIMS<span class="brand-dot">.</span></a>
                 <p class="small">
                     Trải nghiệm điện ảnh theo cách của bạn.
                     Khám phá phim hay và tận hưởng những khoảnh khắc đáng nhớ.

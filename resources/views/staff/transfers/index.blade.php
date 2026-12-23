@@ -6,7 +6,7 @@
 <div class="container-fluid py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
-            <span class="hero-kicker">CHUYỂN KHOẢN NGÂN HÀNG</span>
+            <span class="hero-kicker">Chuyển khoản ngân hàng</span>
             <h1 class="h2 mt-2 mb-0">Xác nhận khách đã chuyển khoản</h1>
         </div>
         <a href="{{ route('staff.transfers.index', request()->query()) }}" class="btn btn-outline-light">

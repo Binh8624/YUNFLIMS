@@ -5,7 +5,7 @@
 @section('content')
 @php($vnd = fn ($v) => number_format((float) $v, 0, ',', '.').' đ')
 <div class="container py-4">
-    <span class="hero-kicker">CA LÀM VIỆC</span>
+    <span class="hero-kicker">Ca làm việc</span>
     <h1 class="h2 mt-2 mb-4">Mở ca, đóng ca và bàn giao tiền</h1>
 
     @if ($staleShifts->isNotEmpty())

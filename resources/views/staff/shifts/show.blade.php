@@ -14,7 +14,7 @@
 <div class="container py-4 ys-page-wide">
     <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
         <div>
-            <span class="hero-kicker">PHIẾU BÀN GIAO CA</span>
+            <span class="hero-kicker">Phiếu bàn giao ca</span>
             <h1 class="h3 mt-2 mb-1">{{ $shift->cinema->name }}</h1>
             <p class="text-secondary mb-0">{{ $shift->user->name }} · {{ $shift->opened_at->format('d/m/Y H:i') }} → {{ $shift->closed_at?->format('d/m/Y H:i') ?? 'đang mở' }}</p>
         </div>

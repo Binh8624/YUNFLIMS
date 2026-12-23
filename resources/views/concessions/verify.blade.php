@@ -6,7 +6,7 @@
 <div class="container py-5">
     <div class="card bg-dark text-white border-secondary mx-auto cinema-panel ys-page-medium">
         <div class="card-body p-4">
-            <span class="hero-kicker">XÁC MINH ĐƠN ĐỒ ĂN</span>
+            <span class="hero-kicker">Xác minh đơn đồ ăn</span>
             <h1 class="h3 mt-2">{{ $order->order_code }}</h1>
             <p>
                 <span class="badge {{ $order->status === 'paid' ? 'bg-success' : ($order->status === 'cancelled' ? 'bg-danger' : 'bg-warning text-dark') }}">
