@@ -12,7 +12,7 @@
     <div class="row g-4 align-items-start movie-detail-layout">
         <div class="col-lg-4">
             <div class="movie-detail-photo">
-                <span class="photo-pin" aria-hidden="true"></span>
+                <span class="photo-bow" aria-hidden="true"></span>
                 <img
                     src="{{ $movie->posterUrl(1000) }}"
                     alt="{{ $movie->title }}"
@@ -372,7 +372,7 @@
         justify-content: space-between;
         gap: 1rem;
         padding: .75rem 0;
-        border-bottom: 1px solid #394b54;
+        border-bottom: 1px solid #b5cfc5;
     }
 
     .movie-metadata-row:last-child {
@@ -380,13 +380,13 @@
     }
 
     .movie-metadata-row span {
-        color: #b0bcc0;
+        color: #3f5f51;
         flex-shrink: 0;
     }
 
     .movie-metadata-row strong {
         text-align: right;
-        color: #fff;
+        color: #0e3323;
         overflow-wrap: anywhere;
     }
 
@@ -394,7 +394,7 @@
         width: 100%;
         height: 180px;
         object-fit: cover;
-        border: 1px solid #394b54;
+        border: 1px solid #b5cfc5;
         transition: transform .2s ease;
     }
 

@@ -8,15 +8,15 @@
 .hold-timer-panel {
     padding: 1.15rem 1.3rem;
     color: #fff;
-    background: linear-gradient(120deg, #260b0e, #131d22 72%);
-    border: 1px solid rgb(179 48 61 / 62%);
+    background: linear-gradient(120deg, #fdeced, #fff 72%);
+    border: 1px solid rgb(192 31 46 / 62%);
     border-left: 5px solid var(--ys-thread);
-    border-radius: 2px;
-    box-shadow: 0 .65rem 1.8rem rgb(0 0 0 / 28%), 0 0 1.2rem rgb(179 48 61 / 12%);
+    border-radius: 8px;
+    box-shadow: 0 .65rem 1.8rem rgb(30 80 90 / 12.6%), 0 0 1.2rem rgb(192 31 46 / 12%);
 }
 
 .hold-timer-label {
-    color: #f0c4c7;
+    color: #a31624;
     font-size: .73rem;
     font-weight: 800;
     letter-spacing: .12em;
@@ -25,7 +25,7 @@
 .hold-timer-clock {
     display: block;
     margin-top: .12rem;
-    color: #fff;
+    color: #0e3323;
     font-size: clamp(2rem, 6vw, 2.8rem);
     font-variant-numeric: tabular-nums;
     font-weight: 900;
@@ -34,38 +34,38 @@
 }
 
 .hold-timer-copy {
-    color: #ccd4d6;
+    color: #2b4b3d;
     font-size: .9rem;
 }
 
 .hold-timer-track {
     height: .55rem;
     overflow: hidden;
-    background: #31424a;
-    border-radius: 2px;
+    background: #d3e4dd;
+    border-radius: 8px;
 }
 
 .hold-timer-track .progress-bar {
-    background: linear-gradient(90deg, #6b1520, var(--ys-red), #8a1f2b);
+    background: linear-gradient(90deg, #96121f, var(--ys-red), #c01f2e);
     transition: width .25s linear;
 }
 
 .hold-timer-panel.is-warning {
-    border-color: #b3303d;
+    border-color: #c01f2e;
     animation: hold-timer-pulse 1.4s ease-in-out infinite;
 }
 
 .hold-timer-panel.is-warning .hold-timer-clock {
-    color: #df9499;
+    color: #a31624;
 }
 
 .hold-timer-panel.is-expired {
-    border-color: #87979e;
+    border-color: #7fa294;
     animation: none;
 }
 
 .hold-timer-expired {
-    color: #f0c4c7;
+    color: #a31624;
     font-size: .9rem;
 }
 
@@ -76,7 +76,7 @@
 }
 
 @keyframes hold-timer-pulse {
-    50% { box-shadow: 0 .65rem 1.8rem rgb(0 0 0 / 28%), 0 0 1.25rem rgb(179 48 61 / 36%); }
+    50% { box-shadow: 0 .65rem 1.8rem rgb(30 80 90 / 12.6%), 0 0 1.25rem rgb(192 31 46 / 36%); }
 }
 
 @media (max-width: 575.98px) {

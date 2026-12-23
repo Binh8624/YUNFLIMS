@@ -119,9 +119,9 @@
                                 <span><i class="bi bi-square text-success me-1"></i>Còn trống</span>
                                 <span><i class="bi bi-square-fill text-success me-1"></i>Đang chọn</span>
                                 <span><i class="bi bi-square-fill text-secondary me-1"></i>Đã đặt</span>
-                                <span><i class="bi bi-square-fill text-warning me-1"></i>Đang giữ</span>
-                                <span><i class="bi bi-square-fill text-dark me-1"></i>Ngừng sử dụng</span>
-                                <span><i class="bi bi-square me-1" style="color: var(--ys-gold)"></i>Ghế VIP (viền vàng)</span>
+                                <span><i class="bi bi-square-fill me-1" style="color: #f3b73e"></i>Đang giữ</span>
+                                <span><i class="bi bi-square-fill me-1" style="color: #c3cfca"></i>Ngừng sử dụng</span>
+                                <span><i class="bi bi-square me-1" style="color: #d99a1c"></i>Ghế VIP (viền vàng)</span>
                                 <span><i class="bi bi-square me-1"></i>Ghế đôi (ô rộng)</span>
                             </div>
                         </section>

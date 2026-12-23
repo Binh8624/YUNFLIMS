@@ -4,7 +4,7 @@
     min-height: clamp(430px, 55vw, 650px);
     overflow: hidden;
     isolation: isolate;
-    background: #162127;
+    background: #fff;
 }
 
 .cinema-hero .carousel,
@@ -35,8 +35,8 @@
     z-index: 0;
     inset: 0;
     background:
-        linear-gradient(90deg, #0e161b 0%, rgb(14 22 27 / 92%) 31%, rgb(14 22 27 / 56%) 67%, rgb(14 22 27 / 28%) 100%),
-        linear-gradient(0deg, #0e161b 0%, transparent 36%);
+        linear-gradient(90deg, #f3f9f8 0%, rgb(255 255 255 / 92%) 31%, rgb(255 255 255 / 56%) 67%, rgb(255 255 255 / 28%) 100%),
+        linear-gradient(0deg, #f3f9f8 0%, transparent 36%);
     content: "";
     pointer-events: none;
 }
@@ -54,21 +54,13 @@
     width: 1.5rem;
     height: 3px;
     border: 0;
-    border-radius: 2px;
+    border-radius: 8px;
 }
 
 .cinema-hero .carousel-control-prev,
 .cinema-hero .carousel-control-next {
     z-index: 3;
     width: 5%;
-}
-
-.cinema-hero::before,
-.cinema-hero::after {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    content: "";
 }
 
 .cinema-hero .hero-backdrop {
@@ -81,22 +73,12 @@
     object-position: center 32%;
 }
 
-.cinema-hero::before {
-    background: radial-gradient(circle at 76% 34%, rgb(179 48 61 / 12%), transparent 42%);
-    transform: scale(1.02);
-    width: min(100%, 660px);
-}
-
 .movie-filter .form-control {
     flex: 1 1 220px;
 }
 
 .movie-filter .form-select {
     flex: 0 1 190px;
-}
-
-.cinema-hero::after {
-    background: none;
 }
 
 .cinema-hero .carousel-item .container {
@@ -117,7 +99,7 @@
     display: inline-flex;
     align-items: center;
     gap: .55rem;
-    color: #f0c4c7;
+    color: #a31624;
     font-size: .75rem;
     font-weight: 800;
     letter-spacing: .18em;
@@ -143,7 +125,7 @@
 .cinema-hero .hero-description {
     display: -webkit-box;
     max-width: 52ch;
-    color: #cfd6d8;
+    color: #2b4b3d;
     font-size: clamp(1rem, 1.7vw, 1.15rem);
     overflow: hidden;
     -webkit-box-orient: vertical;
@@ -154,7 +136,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: .65rem 1.25rem;
-    color: #dee2e2;
+    color: #2b4b3d;
     font-size: .9rem;
 }
 
@@ -189,7 +171,7 @@
     height: 1.15em;
     margin-right: .75rem;
     background: var(--ys-red);
-    border-radius: 2px;
+    border-radius: 8px;
     content: "";
     vertical-align: -.12em;
 }
@@ -199,16 +181,16 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: linear-gradient(180deg, #1d2a30, #162127);
-    border: 1px solid rgb(200 208 211 / 7%);
-    border-radius: 2px;
-    box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / 14%);
+    background: linear-gradient(180deg, #fff, #fff);
+    border: 1px solid rgb(29 97 67 / 16.8%);
+    border-radius: 8px;
+    box-shadow: 0 .5rem 1.5rem rgb(30 80 90 / 6.3%);
     transition: transform .28s ease, border-color .28s ease, box-shadow .28s ease;
 }
 
 .movie-card:hover {
-    border-color: rgb(179 48 61 / 58%);
-    box-shadow: 0 1rem 2rem rgb(0 0 0 / 27%);
+    border-color: rgb(192 31 46 / 58%);
+    box-shadow: 0 1rem 2rem rgb(30 80 90 / 12.2%);
     transform: translateY(-5px);
 }
 
@@ -216,7 +198,7 @@
     display: block;
     width: 100%;
     aspect-ratio: 2 / 3;
-    background: #24333a;
+    background: #e6f1ee;
     object-fit: cover;
 }
 
@@ -232,15 +214,7 @@
     position: relative;
     display: block;
     overflow: hidden;
-    background: #1f2c33;
-}
-
-.movie-poster-link::after {
-    position: absolute;
-    inset: 38% 0 0;
-    background: linear-gradient(0deg, rgb(11 18 21 / 74%), transparent);
-    content: "";
-    pointer-events: none;
+    background: #e6f1ee;
 }
 
 .movie-poster-link .badge {
@@ -261,10 +235,10 @@
     min-height: 2rem;
     padding: .25rem .4rem;
     place-items: center;
-    color: white;
-    background: rgb(9 15 18 / 78%);
-    border: 1px solid rgb(200 208 211 / 36%);
-    border-radius: 2px;
+    color: #0e3323;
+    background: rgb(255 255 255 / 78%);
+    border: 1px solid rgb(29 97 67 / 86.4%);
+    border-radius: 8px;
     font-size: .75rem;
     font-weight: 800;
     backdrop-filter: blur(8px);
@@ -295,7 +269,7 @@
 }
 
 .movie-title a:hover {
-    color: #df9499 !important;
+    color: #a31624 !important;
 }
 
 .movie-meta {
@@ -353,32 +327,32 @@
 .form-control,
 .form-select {
     min-height: 46px;
-    color: #eff0ef;
-    background-color: #152025;
-    border-color: #374952;
-    border-radius: 2px;
+    color: #0e3323;
+    background-color: #fff;
+    border-color: #b5cfc5;
+    border-radius: 8px;
 }
 
 .form-control::placeholder {
-    color: #95a4a9;
+    color: #3f5f51;
 }
 
 .form-control:focus,
 .form-select:focus {
-    color: #fff;
-    background-color: #18242a;
-    border-color: rgb(179 48 61 / 78%);
-    box-shadow: 0 0 0 .22rem rgb(179 48 61 / 14%);
+    color: #0e3323;
+    background-color: #fff;
+    border-color: rgb(192 31 46 / 78%);
+    box-shadow: 0 0 0 .22rem rgb(192 31 46 / 14%);
 }
 
 .form-select option {
-    color: #fff;
-    background: #162127;
+    color: #0e3323;
+    background: #fff;
 }
 
 .form-check-input {
-    background-color: #162127;
-    border-color: #76878f;
+    background-color: #fff;
+    border-color: #7fa294;
 }
 
 .form-check-input:checked {
@@ -387,7 +361,7 @@
 }
 
 .form-label {
-    color: #e6e9e8;
+    color: #0e3323;
     font-size: .9rem;
     font-weight: 650;
 }
@@ -397,10 +371,10 @@
 .card.bg-dark,
 .voucher-note {
     color: var(--ys-text);
-    background: linear-gradient(145deg, #1b272e, #152025) !important;
-    border: 1px solid rgb(200 208 211 / 8%) !important;
-    border-radius: 2px;
-    box-shadow: 0 .8rem 2rem rgb(0 0 0 / 12%);
+    background: linear-gradient(145deg, #fff, #fff) !important;
+    border: 1px solid rgb(29 97 67 / 19.2%) !important;
+    border-radius: 8px;
+    box-shadow: 0 .8rem 2rem rgb(30 80 90 / 5.4%);
 }
 
 .feature-box {
@@ -410,19 +384,19 @@
 
 .feature-box:hover,
 .service-card:hover {
-    border-color: rgb(179 48 61 / 45%) !important;
+    border-color: rgb(192 31 46 / 45%) !important;
     transform: translateY(-4px);
 }
 
 .feature-icon {
-    color: #df9499;
+    color: #a31624;
     font-size: 2rem;
 }
 
 .cinema-panel {
-    background: linear-gradient(145deg, #1b272e, #141f24);
-    border: 1px solid rgb(200 208 211 / 8%);
-    border-radius: 2px;
+    background: linear-gradient(145deg, #fff, #fff);
+    border: 1px solid rgb(29 97 67 / 19.2%);
+    border-radius: 8px;
     box-shadow: var(--ys-shadow);
 }
 
@@ -434,9 +408,9 @@
     position: sticky;
     top: 6.5rem;
     max-height: 620px;
-    border: 1px solid rgb(200 208 211 / 12%);
-    border-radius: 2px;
-    box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 40%);
+    border: 1px solid rgb(29 97 67 / 28.8%);
+    border-radius: 8px;
+    box-shadow: 0 1.5rem 4rem rgb(30 80 90 / 18%);
 }
 
 .movie-detail-copy {
@@ -450,7 +424,7 @@
 }
 
 .movie-facts {
-    color: #c5cdd0;
+    color: #2b4b3d;
 }
 
 .movie-facts span {
@@ -467,16 +441,16 @@
 
 .show-date-option {
     min-height: 78px;
-    color: #dbe0e0;
-    background: #141f24;
-    border: 1px solid #374952;
-    border-radius: 2px;
+    color: #2b4b3d;
+    background: #fff;
+    border: 1px solid #b5cfc5;
+    border-radius: 8px;
     transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
 }
 
 .show-date-option span,
 .show-date-option small {
-    color: #b0bcc0;
+    color: #3f5f51;
     font-size: .72rem;
 }
 
@@ -496,12 +470,12 @@
 .show-date-option.active small,
 .show-date-option:hover span,
 .show-date-option:hover small {
-    color: #fff;
+    color: #0e3323;
 }
 
 .showtime-cinema {
     padding: 1.25rem 0;
-    border-top: 1px solid rgb(200 208 211 / 9%);
+    border-top: 1px solid rgb(29 97 67 / 21.6%);
 }
 
 .showtime-city {
@@ -533,11 +507,11 @@
     flex-direction: column;
     align-items: center;
     padding: .55rem .8rem;
-    color: #fff;
+    color: #0e3323;
     text-decoration: none;
-    background: #162127;
-    border: 1px solid rgb(179 48 61 / 52%);
-    border-radius: 2px;
+    background: #fff;
+    border: 1px solid rgb(192 31 46 / 52%);
+    border-radius: 8px;
 }
 
 .showtime-time:hover,
@@ -548,13 +522,13 @@
 }
 
 .showtime-time small {
-    color: #c1cacd;
+    color: #2b4b3d;
     font-size: .7rem;
 }
 
 .showtime-time:hover small,
 .showtime-time:focus-visible small {
-    color: #fff;
+    color: #0e3323;
 }
 
 .showtime-card {
@@ -563,21 +537,21 @@
     align-items: center;
     gap: 1.35rem;
     padding: 1rem;
-    background: linear-gradient(135deg, #1b272e, #141f24);
-    border: 1px solid rgb(200 208 211 / 8%);
-    border-radius: 2px;
+    background: linear-gradient(135deg, #fff, #fff);
+    border: 1px solid rgb(29 97 67 / 19.2%);
+    border-radius: 8px;
     transition: border-color .2s ease, transform .2s ease;
 }
 
 .showtime-card:hover {
-    border-color: rgb(179 48 61 / 48%);
+    border-color: rgb(192 31 46 / 48%);
     transform: translateY(-2px);
 }
 
 .showtime-card-poster {
     width: 100%;
     aspect-ratio: 2 / 3;
-    border-radius: 2px;
+    border-radius: 8px;
     object-fit: cover;
 }
 
@@ -590,7 +564,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: .45rem 1rem;
-    color: #c5cdd0;
+    color: #2b4b3d;
     font-size: .9rem;
 }
 
@@ -603,7 +577,7 @@
     gap: .55rem;
     overflow-x: auto;
     padding: .2rem .1rem .75rem;
-    scrollbar-color: #495d66 transparent;
+    scrollbar-color: #3f5f51 transparent;
 }
 
 .schedule-date-option {
@@ -614,11 +588,11 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: #eaeceb;
+    color: #0e3323;
     text-decoration: none;
     background: var(--ys-card);
     border: 1px solid var(--ys-border);
-    border-radius: 2px;
+    border-radius: 8px;
     transition: background-color .18s ease, border-color .18s ease;
 }
 
@@ -653,16 +627,16 @@
     justify-content: space-between;
     gap: 1rem;
     padding: .75rem 1rem;
-    background: rgb(179 48 61 / 10%);
-    border: 1px solid rgb(179 48 61 / 30%);
-    border-radius: 2px;
+    background: rgb(192 31 46 / 6%);
+    border: 1px solid rgb(192 31 46 / 30%);
+    border-radius: 8px;
 }
 
 .schedule-cinema-card {
     overflow: hidden;
-    background: linear-gradient(135deg, #1d2a30, #141f24);
-    border: 1px solid rgb(200 208 211 / 9%);
-    border-radius: 2px;
+    background: linear-gradient(135deg, #fff, #fff);
+    border: 1px solid rgb(29 97 67 / 21.6%);
+    border-radius: 8px;
 }
 
 .schedule-cinema-heading {
@@ -670,8 +644,8 @@
     align-items: center;
     gap: .9rem;
     padding: 1.1rem 1.25rem;
-    background: rgb(200 208 211 / 3%);
-    border-bottom: 1px solid rgb(200 208 211 / 8%);
+    background: rgb(29 97 67 / 2.1%);
+    border-bottom: 1px solid rgb(29 97 67 / 19.2%);
 }
 
 .schedule-cinema-icon {
@@ -680,9 +654,9 @@
     height: 2.8rem;
     flex: 0 0 auto;
     place-items: center;
-    color: #fff;
-    background: rgb(179 48 61 / 17%);
-    border-radius: 2px;
+    color: #0e3323;
+    background: rgb(192 31 46 / 10.2%);
+    border-radius: 8px;
     font-size: 1.2rem;
 }
 
@@ -705,15 +679,15 @@
 }
 
 .schedule-movie + .schedule-movie {
-    border-top: 1px solid rgb(200 208 211 / 8%);
+    border-top: 1px solid rgb(29 97 67 / 19.2%);
 }
 
 .schedule-movie > img {
     width: 90px;
     aspect-ratio: 2 / 3;
-    border-radius: 2px;
+    border-radius: 8px;
     object-fit: cover;
-    background: #233239;
+    background: #e6f1ee;
 }
 
 .schedule-movie-content {
@@ -735,12 +709,12 @@
 }
 
 .schedule-movie-heading h3 a {
-    color: #fff;
+    color: #0e3323;
     text-decoration: none;
 }
 
 .schedule-movie-heading h3 a:hover {
-    color: #df9499;
+    color: #a31624;
 }
 
 .schedule-movie-meta {
@@ -761,7 +735,7 @@
     align-items: center;
     gap: .6rem;
     margin-bottom: .45rem;
-    color: #d7ddde;
+    color: #2b4b3d;
     font-size: .8rem;
 }
 
@@ -781,11 +755,11 @@
     flex-direction: column;
     align-items: center;
     padding: .42rem .65rem;
-    color: #fff;
+    color: #0e3323;
     text-decoration: none;
-    background: #162127;
-    border: 1px solid rgb(179 48 61 / 55%);
-    border-radius: 2px;
+    background: #fff;
+    border: 1px solid rgb(192 31 46 / 55%);
+    border-radius: 8px;
     transition: background-color .18s ease, border-color .18s ease;
 }
 
@@ -797,23 +771,23 @@
 }
 
 .schedule-time small {
-    color: #c1cacd;
+    color: #2b4b3d;
     font-size: .68rem;
 }
 
 .schedule-time:hover small,
 .schedule-time:focus-visible small {
-    color: #fff;
+    color: #0e3323;
 }
 
 .schedule-time.is-unavailable {
-    color: #9fadb2;
-    background: #121c21;
-    border-color: #374952;
+    color: #3f5f51;
+    background: #fff;
+    border-color: #b5cfc5;
     cursor: not-allowed;
     opacity: .7;
 }
 
 .schedule-time.is-unavailable small {
-    color: #aebabe;
+    color: #3f5f51;
 }

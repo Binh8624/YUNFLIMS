@@ -1,21 +1,21 @@
 /* ===== Đợt 12/2026: báo rõ phim nào đang bán vé, trang phim gọn hơn trên điện thoại ===== */
 
 .movie-meta-row.is-on-sale {
-    color: #ffc2c5;
+    color: #a31624;
 }
 
 .movie-meta-row.is-on-sale i {
-    color: #df9499;
+    color: #a31624;
 }
 
 /* Màu nhãn độ tuổi giống nhãn trên ảnh phim. */
 .movie-age-badge {
-    color: #1e1505;
-    background: var(--ys-gold);
+    color: #0e3323;
+    background: #f3b73e;
 }
 
 .movie-age-badge.age-T16 {
-    background: #ddbf88;
+    background: #f3b73e;
 }
 
 .movie-age-badge.age-T18 {
@@ -24,7 +24,7 @@
 }
 
 .movie-schedule-empty a {
-    color: #f0c4c7;
+    color: #a31624;
 }
 
 /* Tiêu đề mục và "Xem tất cả" nằm cùng một dòng trên điện thoại. */

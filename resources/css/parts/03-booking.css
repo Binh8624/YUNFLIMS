@@ -13,14 +13,14 @@
     place-items: center;
     color: #fff;
     background: var(--ys-red);
-    border-radius: 2px;
+    border-radius: 8px;
     font-weight: 800;
 }
 
 .seat-map-scroll {
     overflow-x: auto;
     padding: 0 0 1rem;
-    scrollbar-color: #5d7079 #19252b;
+    scrollbar-color: #3f5f51 #0e3323;
 }
 
 .seat-map {
@@ -32,10 +32,10 @@
     max-width: 620px;
     margin: 0 auto;
     padding: 1.25rem 1rem .75rem;
-    color: #0e161b;
-    background: linear-gradient(180deg, #fff, #dfe4e3);
-    border-radius: 2px 2px 2px 2px;
-    box-shadow: 0 14px 40px rgb(179 48 61 / 19%);
+    color: #0e3323;
+    background: linear-gradient(180deg, #fff, #fff);
+    border-radius: 8px 8px 8px 8px;
+    box-shadow: 0 14px 40px rgb(192 31 46 / 19%);
     transform: perspective(350px) rotateX(-4deg);
 }
 
@@ -47,13 +47,13 @@
 }
 
 .seat-screen-logo span {
-    color: #0e161b;
+    color: #0e3323;
 }
 
 .seat-screen-label {
     margin-top: .35rem;
     padding-top: .4rem;
-    border-top: 1px solid #c9d1d4;
+    border-top: 1px solid #b5cfc5;
     font-size: .72rem;
     font-weight: 800;
     letter-spacing: .22em;
@@ -99,7 +99,7 @@
 }
 
 .seat-checkbox:focus-visible + .seat {
-    outline: 3px solid white;
+    outline: 3px solid #123d2b;
     outline-offset: 3px;
 }
 
@@ -110,10 +110,10 @@
     align-items: center;
     justify-content: center;
     padding: 0 .35rem;
-    color: #fff;
-    background: #4d616a;
-    border: 1px solid rgb(200 208 211 / 12%);
-    border-radius: 2px 2px 2px 2px;
+    color: #0e3323;
+    background: #d3e4dd;
+    border: 1px solid rgb(29 97 67 / 28.8%);
+    border-radius: 8px 8px 8px 8px;
     font-size: .68rem;
     transition: background-color .15s ease, transform .15s ease;
 }
@@ -123,19 +123,19 @@
 }
 
 .seat-checkbox:checked + .seat {
-    background: #326e50;
-    border-color: #5ea280;
+    background: #1d6143;
+    border-color: #1d6143;
 }
 
 .seat.booked {
-    background: #6b1520;
-    border-color: #b3303d;
+    background: #96121f;
+    border-color: #c01f2e;
 }
 
 .seat.inactive {
-    color: #95a4a9;
-    background: #233239;
-    border: 1px dashed #71838b;
+    color: #3f5f51;
+    background: #e6f1ee;
+    border: 1px dashed #7fa294;
 }
 
 .seat-map-scroll[aria-busy="true"] {
@@ -149,7 +149,7 @@
 
 .seat.couple {
     min-width: 62px;
-    border-radius: 2px;
+    border-radius: 8px;
 }
 
 .booking-total-bar {
@@ -162,10 +162,10 @@
     gap: 1rem;
     margin-top: 1.5rem;
     padding: 1rem 1.2rem;
-    background: rgb(23 35 40 / 96%);
-    border: 1px solid rgb(200 208 211 / 10%);
-    border-radius: 2px;
-    box-shadow: 0 12px 32px rgb(0 0 0 / 32%);
+    background: rgb(255 255 255 / 96%);
+    border: 1px solid rgb(29 97 67 / 24%);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgb(30 80 90 / 14.4%);
     backdrop-filter: blur(14px);
 }
 
@@ -182,12 +182,12 @@
 
 .payment-option {
     min-height: 74px;
-    background: #162127;
-    border-radius: 2px !important;
+    background: #fff;
+    border-radius: 8px !important;
     transition: border-color .2s ease, background-color .2s ease;
 }
 
 .payment-option:has(input:checked) {
-    background: rgb(179 48 61 / 9%) !important;
-    border-color: rgb(179 48 61 / 68%) !important;
+    background: rgb(192 31 46 / 5.4%) !important;
+    border-color: rgb(192 31 46 / 68%) !important;
 }

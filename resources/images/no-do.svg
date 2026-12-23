@@ -1,0 +1,2 @@
+<!-- Nơ đỏ buộc trên ảnh phim, hình tự vẽ. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 58"><path d="M36 26L20 56L30 52L36 58L42 30ZM44 26L60 56L50 52L44 58L38 30Z" fill="#96121f"/><path d="M40 22C28 2 6 0 5 12C4 26 6 34 14 34C26 34 34 28 40 22ZM40 22C52 2 74 0 75 12C76 26 74 34 66 34C54 34 46 28 40 22Z" fill="#c01f2e"/><path d="M40 22C32 14 20 9 14 14M40 22C48 14 60 9 66 14" stroke="#96121f" stroke-width="2" fill="none"/><rect x="32" y="14" width="16" height="17" rx="5" fill="#d93544"/></svg>

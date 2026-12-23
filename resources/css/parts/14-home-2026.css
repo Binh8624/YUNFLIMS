@@ -13,9 +13,9 @@
     width: clamp(180px, 19vw, 250px);
     aspect-ratio: 2 / 3;
     overflow: hidden;
-    border: 1px solid rgb(200 208 211 / 18%);
-    border-radius: 2px;
-    box-shadow: 0 24px 60px rgb(0 0 0 / 55%);
+    border: 1px solid rgb(29 97 67 / 43.2%);
+    border-radius: 8px;
+    box-shadow: 0 24px 60px rgb(30 80 90 / 24.8%);
     transform: rotate(1.5deg);
     transition: transform .3s ease;
 }
@@ -80,11 +80,11 @@
     align-items: end;
     gap: .75rem;
     padding: 1rem 1.25rem;
-    background: #18242a;
-    border: 1px solid rgb(200 208 211 / 10%);
+    background: #fff;
+    border: 1px solid rgb(29 97 67 / 24%);
     border-top: 3px solid var(--ys-thread);
-    border-radius: 2px;
-    box-shadow: 0 20px 50px rgb(0 0 0 / 45%);
+    border-radius: 8px;
+    box-shadow: 0 20px 50px rgb(30 80 90 / 20.3%);
 }
 
 .quick-booking-title {
@@ -104,7 +104,7 @@
 .quick-booking-field label {
     display: block;
     margin-bottom: .3rem;
-    color: #bac5c8;
+    color: #2b4b3d;
     font-size: .75rem;
     font-weight: 600;
 }
@@ -115,9 +115,9 @@
 }
 
 .quick-booking .form-select:disabled {
-    color: #8e9ea4;
-    background-color: #121c21;
-    border-color: #28373f;
+    color: #3f5f51;
+    background-color: #fff;
+    border-color: #b5cfc5;
     opacity: 1;
     cursor: not-allowed;
 }
@@ -130,7 +130,7 @@
 .quick-booking-note {
     grid-column: 1 / -1;
     margin: 0;
-    color: #bac5c8;
+    color: #2b4b3d;
     font-size: .82rem;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .home-see-all {
-    color: #f0c4c7;
+    color: #a31624;
     font-size: .9rem;
     font-weight: 600;
     text-decoration: none;
@@ -164,7 +164,7 @@
 }
 
 .home-see-all:hover {
-    color: #fff;
+    color: #0e3323;
 }
 
 /* Thẻ phim: nhãn trạng thái + nhãn nổi bật, độ tuổi và điểm sao trên poster. */
@@ -185,14 +185,14 @@
 }
 
 .badge-soon {
-    color: #1e1505;
-    background: var(--ys-gold);
+    color: #0e3323;
+    background: #f3b73e;
 }
 
 .badge-highlight {
-    color: #fff;
-    background: rgb(9 15 18 / 78%);
-    border: 1px solid rgb(200 208 211 / 30%);
+    color: #0e3323;
+    background: rgb(255 255 255 / 78%);
+    border: 1px solid rgb(29 97 67 / 72%);
 }
 
 .movie-poster-score {
@@ -205,8 +205,8 @@
     gap: .3rem;
     padding: .2rem .5rem;
     color: var(--ys-gold);
-    background: rgb(9 15 18 / 78%);
-    border-radius: 2px;
+    background: rgb(255 255 255 / 78%);
+    border-radius: 8px;
     font-size: .8rem;
     font-weight: 800;
 }
@@ -215,7 +215,7 @@
 .account-menu-toggle {
     gap: .4rem;
     padding: .2rem .6rem .2rem .25rem;
-    border-radius: 2px;
+    border-radius: 8px;
 }
 
 .account-avatar {
@@ -244,19 +244,19 @@
 
 .account-menu-head strong {
     overflow: hidden;
-    color: #fff;
+    color: #0e3323;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .account-menu-hello {
-    color: #a6b3b7;
+    color: #3f5f51;
     font-size: .75rem;
 }
 
 .account-menu-head a {
     margin-top: .15rem;
-    color: #f0c4c7;
+    color: #a31624;
     font-size: .78rem;
     text-decoration: none;
 }

@@ -1,16 +1,16 @@
 :root {
     color-scheme: dark;
-    --ys-red: #8a1f2b;
-    --ys-red-dark: #6b1520;
-    --ys-bg: #0e161b;
-    --ys-surface: #172328;
-    --ys-card: #1a262c;
-    --ys-border: #2f4048;
-    --ys-text: #f4f5f4;
-    --ys-muted: #aebabe;
-    --ys-gold: #d8be8d;
+    --ys-red: #c01f2e;
+    --ys-red-dark: #96121f;
+    --ys-bg: #f3f9f8;
+    --ys-surface: #fff;
+    --ys-card: #fff;
+    --ys-border: #b5cfc5;
+    --ys-text: #0e3323;
+    --ys-muted: #3f5f51;
+    --ys-gold: #f3b73e;
     --ys-radius: 1rem;
-    --ys-shadow: 0 1.25rem 3.5rem rgb(0 0 0 / 28%);
+    --ys-shadow: 0 1.25rem 3.5rem rgb(30 80 90 / 12.6%);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
 }
@@ -23,7 +23,7 @@ html {
 body {
     min-width: 320px;
     background:
-        radial-gradient(ellipse at 50% -18rem, rgb(179 48 61 / 10%), transparent 58rem),
+        radial-gradient(ellipse at 50% -18rem, rgb(192 31 46 / 6%), transparent 58rem),
         var(--ys-bg);
     color: var(--ys-text);
     font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
@@ -47,9 +47,9 @@ a {
 
 .navbar {
     min-height: 76px;
-    background: rgb(11 18 21 / 92%);
-    border-bottom: 1px solid rgb(200 208 211 / 7%);
-    box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
+    background: rgb(255 255 255 / 92%);
+    border-bottom: 1px solid rgb(29 97 67 / 16.8%);
+    box-shadow: 0 10px 30px rgb(30 80 90 / 5.4%);
     backdrop-filter: blur(18px);
 }
 
@@ -69,7 +69,7 @@ a {
     position: relative;
     margin: 0 .25rem;
     padding: .65rem .8rem !important;
-    color: #d4dadb !important;
+    color: #2b4b3d !important;
     font-size: .9rem;
     font-weight: 600;
 }
@@ -93,7 +93,7 @@ a {
 }
 
 .navbar .nav-link.active {
-    color: #fff !important;
+    color: #0e3323 !important;
 }
 
 .navbar .nav-link.active::after {
@@ -101,7 +101,7 @@ a {
 }
 
 .navbar .navbar-toggler {
-    border-color: rgb(200 208 211 / 18%);
+    border-color: rgb(29 97 67 / 43.2%);
 }
 
 .navbar .navbar-collapse > .navbar-tools {
@@ -128,11 +128,11 @@ a {
     width: 2.4rem;
     place-items: center;
     padding: 0;
-    color: #c1cacd;
+    color: #2b4b3d;
 }
 
 .navbar-search .btn:hover {
-    color: #fff;
+    color: #0e3323;
     transform: none;
 }
 
@@ -141,15 +141,15 @@ a {
     align-items: center;
     gap: .5rem;
     padding: .2rem .55rem .2rem .2rem;
-    color: #fff;
+    color: #0e3323;
     background: transparent;
-    border: 1px solid rgb(200 208 211 / 18%);
+    border: 1px solid rgb(29 97 67 / 43.2%);
 }
 
 .account-menu-toggle:hover,
 .account-menu-toggle:focus-visible {
-    color: #fff;
-    background: rgb(200 208 211 / 6%);
+    color: #0e3323;
+    background: rgb(29 97 67 / 4.2%);
 }
 
 .profile-avatar--small {
@@ -170,21 +170,21 @@ a {
 .navbar .dropdown-menu {
     min-width: 220px;
     padding: .5rem;
-    background: #18242a;
-    border-color: rgb(200 208 211 / 10%);
-    border-radius: 2px;
+    background: #fff;
+    border-color: rgb(29 97 67 / 24%);
+    border-radius: 8px;
     box-shadow: var(--ys-shadow);
 }
 
 .navbar .dropdown-item {
     padding: .6rem .75rem;
-    border-radius: 2px;
+    border-radius: 8px;
 }
 
 .navbar .dropdown-item:hover,
 .navbar .dropdown-item:focus {
-    color: #fff;
-    background: rgb(179 48 61 / 18%);
+    color: #0e3323;
+    background: rgb(192 31 46 / 10.8%);
 }
 
 .btn {
@@ -202,7 +202,7 @@ a {
     color: #fff;
     background: var(--ys-red);
     border-color: var(--ys-thread);
-    box-shadow: 0 7px 20px rgb(179 48 61 / 17%);
+    box-shadow: 0 7px 20px rgb(192 31 46 / 17%);
 }
 
 .btn-red:hover,
@@ -215,9 +215,9 @@ a {
 }
 
 .btn-outline-light {
-    border-color: rgb(200 208 211 / 28%);
+    border-color: rgb(29 97 67 / 67.2%);
 }
 
 .btn-outline-light:hover {
-    color: #0e161b;
+    color: #0e3323;
 }

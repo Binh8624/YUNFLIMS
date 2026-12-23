@@ -1,6 +1,6 @@
-/* ===== Chữ: Playfair Display (tiêu đề) + Be Vietnam Pro (nội dung) ===== */
+/* ===== Chữ: Yeseva One (tiêu đề) + Be Vietnam Pro (nội dung) ===== */
 :root {
-    --ys-font-title: "Playfair Display", Georgia, "Times New Roman", serif;
+    --ys-font-title: "Yeseva One", Georgia, "Times New Roman", serif;
 }
 
 h1, h2,
@@ -12,7 +12,7 @@ h1, h2,
 .seat-screen-logo {
     font-family: var(--ys-font-title);
     font-variant-numeric: lining-nums;
-    font-weight: 500;
+    font-weight: 400;
     letter-spacing: 0;
 }
 

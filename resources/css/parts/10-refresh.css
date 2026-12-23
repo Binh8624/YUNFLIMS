@@ -3,13 +3,13 @@
 .movie-age.age-P,
 .movie-age.age-K,
 .movie-age.age-T13 {
-    background: var(--ys-gold);
-    color: #1e1505;
+    background: #f3b73e;
+    color: #0e3323;
 }
 
 .movie-age.age-T16 {
-    background: #ddbf88;
-    color: #1e1505;
+    background: #f3b73e;
+    color: #0e3323;
 }
 
 .movie-age.age-T18,
@@ -20,7 +20,7 @@
 
 .movie-age.age-unverified {
     color: var(--ys-muted);
-    outline: 1px dashed rgb(216 190 141 / .7);
+    outline: 1px dashed rgb(243 183 62 / 100%);
     outline-offset: 1px;
 }
 
@@ -43,8 +43,8 @@
 .payment-sandbox {
     padding: 1.25rem 1.35rem;
     border: 1px solid var(--ys-border);
-    border-radius: 2px;
-    background: linear-gradient(145deg, #162127, #131d22);
+    border-radius: 8px;
+    background: linear-gradient(145deg, #fff, #fff);
 }
 
 .payment-sandbox-head {
@@ -72,16 +72,16 @@
     gap: 1.25rem;
     padding: 1.5rem 1.75rem;
     border: 1px solid var(--ys-border);
-    border-radius: 2px;
-    background: linear-gradient(100deg, #181309, #20190c 55%, var(--ys-card));
+    border-radius: 8px;
+    background: linear-gradient(100deg, #f3f9f8, #fff 55%, var(--ys-card));
 }
 
 .home-promo-icon {
     width: 54px;
     height: 54px;
-    border-radius: 2px;
-    background: var(--ys-gold);
-    color: #1e1505;
+    border-radius: 8px;
+    background: #f3b73e;
+    color: #0e3323;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -98,7 +98,7 @@
     margin: 0 0 .25rem;
     font-size: 1.15rem;
     font-weight: 700;
-    color: #f2f4f2;
+    color: #0e3323;
 }
 
 .home-promo-copy p {

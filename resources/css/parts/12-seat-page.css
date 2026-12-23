@@ -39,8 +39,8 @@
 }
 
 .seat.seat-swatch.selected {
-    background: #326e50;
-    border-color: #5ea280;
+    background: #1d6143;
+    border-color: #1d6143;
 }
 
 form:has(> .booking-total-bar) {

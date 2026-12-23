@@ -1,48 +1,33 @@
-/* Dễ đọc hơn trên nền tối: màu đường dẫn, khung thông báo, mã đơn dài. */
-
-:root,
-[data-bs-theme="dark"] {
-    --bs-link-color: #f0c4c7;
-    --bs-link-color-rgb: 255, 154, 160;
-    --bs-link-hover-color: #ffc2c6;
-    --bs-link-hover-color-rgb: 255, 194, 198;
-}
-
-/* Vùng nền sáng cần đường dẫn đậm màu. */
-.bg-white,
-.bg-light {
-    --bs-link-color-rgb: 176, 22, 32;
-    --bs-link-hover-color-rgb: 125, 12, 20;
-}
+/* Dễ đọc hơn: khung thông báo, mã đơn dài. */
 
 .alert-success,
 .alert-warning,
 .alert-danger,
 .alert-info {
-    --bs-alert-link-color: #fff;
+    --bs-alert-link-color: #0e3323;
 }
 
 .alert-success {
-    --bs-alert-color: #d2e9de;
-    --bs-alert-bg: #17241e;
-    --bs-alert-border-color: #385c4a;
+    --bs-alert-color: #17603d;
+    --bs-alert-bg: #e0f2e8;
+    --bs-alert-border-color: #1d6143;
 }
 
 .alert-warning {
-    --bs-alert-color: #edddbf;
-    --bs-alert-bg: #292215;
-    --bs-alert-border-color: #6c562c;
+    --bs-alert-color: #5c3d00;
+    --bs-alert-bg: #fff3d6;
+    --bs-alert-border-color: #d99a1c;
 }
 
 .alert-danger {
-    --bs-alert-color: #ffd0d3;
-    --bs-alert-bg: #331418;
-    --bs-alert-border-color: #b3303d;
+    --bs-alert-color: #a31624;
+    --bs-alert-bg: #fdeced;
+    --bs-alert-border-color: #c01f2e;
 }
 
 .alert-info {
-    --bs-alert-color: #cfe6fb;
-    --bs-alert-bg: #132534;
+    --bs-alert-color: #0e3323;
+    --bs-alert-bg: #e3f1f7;
     --bs-alert-border-color: #2f5b7d;
 }
 

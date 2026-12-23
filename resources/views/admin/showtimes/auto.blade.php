@@ -206,10 +206,10 @@
     .schedule-time {
         display: block;
         padding: .7rem .9rem;
-        color: #dbe0e0;
-        background: #1a262c;
-        border: 1px solid #2f4048;
-        border-radius: 2px;
+        color: #2b4b3d;
+        background: #fff;
+        border: 1px solid #b5cfc5;
+        border-radius: 8px;
         transition: border-color .15s ease, background-color .15s ease, color .15s ease;
     }
 
@@ -227,16 +227,16 @@
         color: #fff;
         background: var(--ys-red);
         border-color: var(--ys-thread);
-        box-shadow: 0 0 0 2px rgb(179 48 61 / 20%);
+        box-shadow: 0 0 0 2px rgb(192 31 46 / 20%);
     }
 
     .schedule-choice-input:checked + .schedule-choice-card .text-warning {
-        color: #fff !important;
+        color: #0e3323 !important;
     }
 
     .schedule-choice-input:focus-visible + .schedule-choice-card,
     .schedule-choice-input:focus-visible + .schedule-time {
-        outline: 3px solid #fff;
+        outline: 3px solid #123d2b;
         outline-offset: 2px;
     }
 </style>

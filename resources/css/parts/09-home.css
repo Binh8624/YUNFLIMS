@@ -54,7 +54,7 @@
 
 .home-release-date {
     align-items: flex-start;
-    color: #c8d0d3;
+    color: #2b4b3d;
 }
 
 .home-release-date i {
@@ -69,10 +69,10 @@
     gap: 1.25rem;
     padding: 1.35rem 1.5rem;
     background:
-        radial-gradient(ellipse at 86% 20%, rgb(179 48 61 / 15%), transparent 26rem),
-        linear-gradient(110deg, #1a262c, #141f24);
-    border: 1px solid rgb(200 208 211 / 8%);
-    border-radius: 2px;
+        radial-gradient(ellipse at 86% 20%, rgb(192 31 46 / 9%), transparent 26rem),
+        linear-gradient(110deg, #fff, #fff);
+    border: 1px solid rgb(29 97 67 / 19.2%);
+    border-radius: 8px;
 }
 
 .home-promotion-icon {
@@ -81,10 +81,10 @@
     height: 3.25rem;
     flex: 0 0 auto;
     place-items: center;
-    color: #fff;
-    background: rgb(179 48 61 / 17%);
-    border: 1px solid rgb(179 48 61 / 35%);
-    border-radius: 2px;
+    color: #0e3323;
+    background: rgb(192 31 46 / 10.2%);
+    border: 1px solid rgb(192 31 46 / 35%);
+    border-radius: 8px;
     font-size: 1.35rem;
 }
 
@@ -150,7 +150,7 @@
 }
 
 .home-search .btn:hover {
-    color: #fff;
+    color: #0e3323;
     transform: none;
 }
 
@@ -164,13 +164,13 @@
     min-width: 0;
     overflow: hidden;
     background: var(--ys-card);
-    border: 1px solid rgb(200 208 211 / 7%);
-    border-radius: 2px;
+    border: 1px solid rgb(29 97 67 / 16.8%);
+    border-radius: 8px;
     transition: border-color .2s ease, transform .2s ease;
 }
 
 .home-movie-card:hover {
-    border-color: rgb(179 48 61 / 48%);
+    border-color: rgb(192 31 46 / 48%);
     transform: translateY(-3px);
 }
 
@@ -179,7 +179,7 @@
     display: block;
     overflow: hidden;
     aspect-ratio: 2 / 3;
-    background: #233239;
+    background: #e6f1ee;
 }
 
 .home-movie-poster img {
@@ -198,10 +198,10 @@
     top: .65rem;
     left: .65rem;
     padding: .2rem .45rem;
-    color: #fff;
-    background: rgb(14 22 27 / 82%);
-    border: 1px solid rgb(200 208 211 / 20%);
-    border-radius: 2px;
+    color: #0e3323;
+    background: rgb(255 255 255 / 82%);
+    border: 1px solid rgb(29 97 67 / 48%);
+    border-radius: 8px;
     font-size: .72rem;
     font-weight: 800;
 }
@@ -226,12 +226,12 @@
 }
 
 .home-movie-title a {
-    color: #f4f5f4;
+    color: #0e3323;
     text-decoration: none;
 }
 
 .home-movie-title a:hover {
-    color: #df9499;
+    color: #a31624;
 }
 
 .home-movie-meta {
@@ -275,7 +275,7 @@
 
 .home-empty-state a {
     margin-left: auto;
-    color: #fff;
+    color: #0e3323;
 }
 
 @media (max-width: 991.98px) {

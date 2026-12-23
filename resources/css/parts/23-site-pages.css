@@ -8,12 +8,12 @@
     padding: .6rem 1rem;
     color: #fff;
     background: var(--ys-red);
-    border-radius: 0 0 2px 2px;
+    border-radius: 0 0 8px 8px;
 }
 
 .skip-link:focus {
     top: 0;
-    color: #fff;
+    color: #0e3323;
 }
 
 #noi-dung:focus {
@@ -22,7 +22,7 @@
 
 .footer-title {
     margin-bottom: .8rem;
-    color: #fff;
+    color: #0e3323;
     font-size: .95rem;
     font-weight: 700;
 }
@@ -54,5 +54,5 @@
 
 .feature-box a,
 .cinema-panel p a {
-    color: #f0c4c7;
+    color: #a31624;
 }
