@@ -51,7 +51,7 @@ class FinalRetestFixesTest extends TestCase
         Promotion::create(['name' => 'Đã hết lượt', 'code' => 'HETLUOT', 'usage_limit' => 1, 'usage_count' => 1] + $base);
         Promotion::create(['name' => 'Chương trình cũ', 'code' => 'CTCU2025', 'ends_at' => now()->subDay()] + $base);
 
-        $this->get(route('services.vouchers'))->assertOk()
+        $this->get(route('news.index'))->assertOk()
             ->assertSee('Giảm tuần lễ phim Việt')->assertSee('PHIMVIET20')
             ->assertDontSee('RIENG1')->assertDontSee('HETLUOT')->assertDontSee('CTCU2025');
     }

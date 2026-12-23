@@ -5,9 +5,9 @@
 
 :root {
     --ys-surface-2: #fff;
-    --ys-success: #1d6143;
-    --ys-success-border: #1d6143;
-    --ys-text-soft: #2b4b3d;
+    --ys-success: #3b6b57;
+    --ys-success-border: #3b6b57;
+    --ys-text-soft: #3c5348;
     --ys-radius-sm: .65rem;
     --ys-bar-height: 4.75rem;
 }
@@ -146,7 +146,7 @@
     color: #fff;
     background: var(--ys-red);
     border-color: var(--ys-thread);
-    box-shadow: 0 0 0 5px rgb(192 31 46 / 20%);
+    box-shadow: 0 0 0 5px rgb(165 66 63 / 20%);
 }
 
 /* Thẻ tóm tắt suất chiếu */
@@ -243,7 +243,7 @@
 .seat-stage {
     padding: 1.25rem 0 .75rem;
     background:
-        radial-gradient(ellipse 70% 50% at 50% 0, rgb(192 31 46 / 5.4%), transparent 70%),
+        radial-gradient(ellipse 70% 50% at 50% 0, rgb(165 66 63 / 5.4%), transparent 70%),
         var(--ys-surface);
     border: 1px solid var(--ys-border);
     border-radius: 8px;
@@ -295,7 +295,7 @@
 }
 
 .seat-zoom button:disabled {
-    color: #4f6a5e;
+    color: #5d7166;
 }
 
 /* Màn hình: một vệt cong phát sáng thay cho khối trắng lớn. */
@@ -312,9 +312,9 @@
 .seat-page .seat-screen::before {
     display: block;
     height: 26px;
-    border-top: 4px solid rgb(29 97 67 / 100%);
+    border-top: 4px solid rgb(59 107 87 / 100%);
     border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-    filter: drop-shadow(0 -4px 12px rgb(192 31 46 / 75%));
+    filter: drop-shadow(0 -4px 12px rgb(165 66 63 / 75%));
     content: "";
 }
 
@@ -352,11 +352,11 @@
 .seat-page .seat-checkbox:checked + .seat {
     background: var(--ys-success);
     border-color: var(--ys-success-border);
-    box-shadow: 0 0 0 3px rgb(30 80 90 / 11.3%);
+    box-shadow: 0 0 0 3px rgb(62 76 70 / 11.3%);
 }
 
 .seat-page .seat.booked {
-    color: rgb(14 51 35 / 55%);
+    color: rgb(34 56 47 / 55%);
 }
 
 .seat-page .seat-legend-bar {
@@ -406,8 +406,8 @@
     min-width: 4.75rem;
     padding: .35rem .6rem;
     color: var(--ys-gold);
-    background: rgb(243 183 62 / 16%);
-    border: 1px solid rgb(243 183 62 / 56%);
+    background: rgb(224 181 101 / 16%);
+    border: 1px solid rgb(224 181 101 / 56%);
     border-radius: 8px;
     line-height: 1.1;
 }
@@ -433,17 +433,17 @@
     width: 100%;
     height: 3px;
     margin-top: .3rem;
-    background: rgb(29 97 67 / 8.4%);
+    background: rgb(59 107 87 / 8.4%);
 }
 
 .hold-timer-pill .progress-bar {
-    background: #f3b73e;
+    background: #e0b565;
 }
 
 .hold-timer-pill.is-warning {
-    color: #a31624;
-    background: rgb(192 31 46 / 8.4%);
-    border-color: rgb(192 31 46 / 50%);
+    color: #8f3636;
+    background: rgb(165 66 63 / 8.4%);
+    border-color: rgb(165 66 63 / 50%);
     animation: hold-timer-pulse 1s ease-in-out infinite alternate;
 }
 
@@ -453,7 +453,7 @@
 
 .hold-timer-pill .hold-timer-expired {
     max-width: 9rem;
-    color: #a31624;
+    color: #8f3636;
     font-size: .7rem;
     text-align: center;
 }
@@ -494,7 +494,7 @@
 }
 
 .checkout-lines .is-discount {
-    color: #17603d;
+    color: #2f6149;
 }
 
 .checkout-total {
@@ -551,7 +551,7 @@
 
 .pay-method:hover,
 .pay-method:focus-visible {
-    background: #e6f1ee;
+    background: #eceee6;
     border-color: var(--ys-gold);
     transform: translateY(-1px);
 }
@@ -568,7 +568,7 @@
     flex: 0 0 auto;
     place-items: center;
     color: var(--ys-gold);
-    background: rgb(243 183 62 / 19.2%);
+    background: rgb(224 181 101 / 19.2%);
     border-radius: 50%;
     font-size: 1.15rem;
 }
@@ -710,7 +710,7 @@
     object-fit: cover;
     background: var(--ys-surface-2);
     border-radius: 8px;
-    box-shadow: 0 10px 24px rgb(30 80 90 / 20.3%);
+    box-shadow: 0 10px 24px rgb(62 76 70 / 20.3%);
 }
 
 .e-ticket-status {
@@ -725,18 +725,18 @@
 }
 
 .e-ticket-status.is-confirmed {
-    color: #17603d;
-    background: rgb(29 97 67 / 16%);
+    color: #2f6149;
+    background: rgb(59 107 87 / 16%);
 }
 
 .e-ticket-status.is-pending {
     color: var(--ys-gold);
-    background: rgb(243 183 62 / 22.4%);
+    background: rgb(224 181 101 / 22.4%);
 }
 
 .e-ticket-status.is-cancelled {
-    color: #a31624;
-    background: rgb(192 31 46 / 8.4%);
+    color: #8f3636;
+    background: rgb(165 66 63 / 8.4%);
 }
 
 .e-ticket-title {
@@ -822,7 +822,7 @@
 .e-ticket-qr {
     flex: 0 0 auto;
     padding: .75rem .75rem .6rem;
-    color: #0e3323;
+    color: #22382f;
     background: #fff;
     border-radius: 8px;
     text-align: center;
@@ -844,7 +844,7 @@
 
 .e-ticket-qr-seat small {
     display: block;
-    color: #4f6a5e;
+    color: #5d7166;
     font-size: .72rem;
     font-weight: 600;
     letter-spacing: 0;
@@ -1043,9 +1043,9 @@
     gap: .75rem;
     padding: .7rem .9rem calc(.7rem + env(safe-area-inset-bottom));
     background: rgb(255 255 255 / 97%);
-    border-top: 1px solid rgb(29 97 67 / 24%);
+    border-top: 1px solid rgb(59 107 87 / 24%);
     border-radius: 8px 8px 0 0;
-    box-shadow: 0 -12px 32px rgb(30 80 90 / 15.8%);
+    box-shadow: 0 -12px 32px rgb(62 76 70 / 15.8%);
     backdrop-filter: blur(14px);
 }
 

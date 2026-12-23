@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -33,10 +34,13 @@ class Promotion extends Model
     ];
 
     public const TYPE_PERCENTAGE = 'percentage';
+
     public const TYPE_FIXED = 'fixed';
 
     public const CHANNEL_ALL = 'all';
+
     public const CHANNEL_ONLINE = 'online';
+
     public const CHANNEL_POS = 'pos';
 
     public static function typeOptions(): array
@@ -52,6 +56,17 @@ class Promotion extends Model
     public static function channelOptions(): array
     {
         return [self::CHANNEL_ALL => 'Website và quầy', self::CHANNEL_ONLINE => 'Chỉ website', self::CHANNEL_POS => 'Chỉ tại quầy'];
+    }
+
+    /** Mã chung ai cũng dùng được lúc này, sắp hết hạn đứng trước. */
+    public function scopeOpenToEveryone(Builder $query): void
+    {
+        $query->where('is_active', true)
+            ->whereNull('owner_user_id')
+            ->where(fn (Builder $query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+            ->where(fn (Builder $query) => $query->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
+            ->where(fn (Builder $query) => $query->whereNull('usage_limit')->orWhereColumn('usage_count', '<', 'usage_limit'))
+            ->orderByRaw('ends_at IS NULL, ends_at');
     }
 
     public static function normalizeCode(?string $code): string

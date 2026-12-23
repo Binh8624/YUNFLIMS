@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Cinema;
 use App\Models\ConcessionOrder;
-use App\Models\ConcessionProduct;
 use App\Models\Payment;
+use App\Models\Promotion;
+use App\Models\User;
+use App\Services\Booking\BookingReleaser;
 use App\Services\ConcessionOrderPricing;
 use App\Services\Payment\PaymentService;
+use App\Services\Promotion\PromotionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -17,26 +20,6 @@ use Illuminate\Validation\ValidationException;
 
 class ConcessionOrderController extends Controller
 {
-    public function index(Request $request)
-    {
-        $filters = $this->lenientFilters($request, [
-            'category' => ['nullable', 'in:food,drink,combo'],
-        ]);
-        $products = ConcessionProduct::query()
-            ->where('is_active', true)
-            ->when(
-                ! empty($filters['category']),
-                fn ($query) => $query->where('category', $filters['category'])
-            )
-            ->orderBy('category')
-            ->orderBy('name')
-            ->paginate(24)
-            ->withQueryString();
-        $cinemas = Cinema::query()->where('is_active', true)->orderBy('name')->get();
-
-        return view('concessions.index', compact('products', 'filters', 'cinemas'));
-    }
-
     public function store(Request $request, ConcessionOrderPricing $pricing)
     {
         $validated = $request->validate([
@@ -58,7 +41,7 @@ class ConcessionOrderController extends Controller
         [$order, $reused] = DB::transaction(function () use ($quantities, $request, $cinema, $pricing) {
             // Khóa theo khách để hai lần bấm cùng lúc (mạng chậm, hai thẻ trình duyệt) không tạo hai đơn
             // và không vượt giới hạn đơn chưa trả.
-            \App\Models\User::query()->whereKey($request->user()->id)->lockForUpdate()->first();
+            User::query()->whereKey($request->user()->id)->lockForUpdate()->first();
             $pending = ConcessionOrder::query()
                 ->with('items')
                 ->where('user_id', $request->user()->id)
@@ -181,8 +164,8 @@ class ConcessionOrderController extends Controller
         });
 
         // Đồ ăn thay đổi thì tính lại voucher (mã giảm theo % hoặc theo sản phẩm).
-        $promotionNotice = app(\App\Services\Promotion\PromotionService::class)
-            ->recalculate($booking, $request->user(), \App\Models\Promotion::CHANNEL_ONLINE);
+        $promotionNotice = app(PromotionService::class)
+            ->recalculate($booking, $request->user(), Promotion::CHANNEL_ONLINE);
 
         return redirect()->route('bookings.payment', $booking)
             ->with('success', $order
@@ -278,7 +261,7 @@ class ConcessionOrderController extends Controller
                 'cancelled_at' => now(),
                 'cancellation_reason' => 'Khách tự hủy đơn khi chưa thanh toán.',
             ]);
-            app(\App\Services\Booking\BookingReleaser::class)
+            app(BookingReleaser::class)
                 ->closePendingPayments(Payment::where('concession_order_id', $order->id));
         });
 
@@ -322,5 +305,4 @@ class ConcessionOrderController extends Controller
 
         return $quantities;
     }
-
 }

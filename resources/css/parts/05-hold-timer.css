@@ -9,14 +9,14 @@
     padding: 1.15rem 1.3rem;
     color: #fff;
     background: linear-gradient(120deg, #fdeced, #fff 72%);
-    border: 1px solid rgb(192 31 46 / 62%);
+    border: 1px solid rgb(165 66 63 / 62%);
     border-left: 5px solid var(--ys-thread);
     border-radius: 8px;
-    box-shadow: 0 .65rem 1.8rem rgb(30 80 90 / 12.6%), 0 0 1.2rem rgb(192 31 46 / 12%);
+    box-shadow: 0 .65rem 1.8rem rgb(62 76 70 / 12.6%), 0 0 1.2rem rgb(165 66 63 / 12%);
 }
 
 .hold-timer-label {
-    color: #a31624;
+    color: #8f3636;
     font-size: .73rem;
     font-weight: 800;
     letter-spacing: .12em;
@@ -25,7 +25,7 @@
 .hold-timer-clock {
     display: block;
     margin-top: .12rem;
-    color: #0e3323;
+    color: #22382f;
     font-size: clamp(2rem, 6vw, 2.8rem);
     font-variant-numeric: tabular-nums;
     font-weight: 900;
@@ -34,38 +34,38 @@
 }
 
 .hold-timer-copy {
-    color: #2b4b3d;
+    color: #3c5348;
     font-size: .9rem;
 }
 
 .hold-timer-track {
     height: .55rem;
     overflow: hidden;
-    background: #d3e4dd;
+    background: #dfe5dd;
     border-radius: 8px;
 }
 
 .hold-timer-track .progress-bar {
-    background: linear-gradient(90deg, #96121f, var(--ys-red), #c01f2e);
+    background: linear-gradient(90deg, #7d2f2f, var(--ys-red), #a5423f);
     transition: width .25s linear;
 }
 
 .hold-timer-panel.is-warning {
-    border-color: #c01f2e;
+    border-color: #a5423f;
     animation: hold-timer-pulse 1.4s ease-in-out infinite;
 }
 
 .hold-timer-panel.is-warning .hold-timer-clock {
-    color: #a31624;
+    color: #8f3636;
 }
 
 .hold-timer-panel.is-expired {
-    border-color: #7fa294;
+    border-color: #889f93;
     animation: none;
 }
 
 .hold-timer-expired {
-    color: #a31624;
+    color: #8f3636;
     font-size: .9rem;
 }
 
@@ -76,7 +76,7 @@
 }
 
 @keyframes hold-timer-pulse {
-    50% { box-shadow: 0 .65rem 1.8rem rgb(30 80 90 / 12.6%), 0 0 1.25rem rgb(192 31 46 / 36%); }
+    50% { box-shadow: 0 .65rem 1.8rem rgb(62 76 70 / 12.6%), 0 0 1.25rem rgb(165 66 63 / 36%); }
 }
 
 @media (max-width: 575.98px) {

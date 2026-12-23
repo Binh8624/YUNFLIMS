@@ -1,7 +1,7 @@
 .account-card {
     padding: clamp(1.5rem, 5vw, 2.75rem);
     background: linear-gradient(145deg, #fff, #fff);
-    border: 1px solid rgb(29 97 67 / 21.6%);
+    border: 1px solid rgb(59 107 87 / 21.6%);
     border-radius: 8px;
     box-shadow: var(--ys-shadow);
 }
@@ -18,8 +18,8 @@
     flex: 0 0 auto;
     place-items: center;
     color: #fff;
-    background: linear-gradient(145deg, #c01f2e, #96121f);
-    border: 3px solid rgb(29 97 67 / 31.2%);
+    background: linear-gradient(145deg, #a5423f, #7d2f2f);
+    border: 3px solid rgb(59 107 87 / 31.2%);
     border-radius: 50%;
     font-size: 1.2rem;
     font-weight: 850;
@@ -55,9 +55,9 @@
 }
 
 .alert-secondary {
-    color: #2b4b3d;
+    color: #3c5348;
     background: #fff;
-    border: 1px solid #b5cfc5;
+    border: 1px solid #cfd8d0;
 }
 
 .pagination {
@@ -65,9 +65,9 @@
 }
 
 .pagination .page-link {
-    color: #2b4b3d;
+    color: #3c5348;
     background: #fff;
-    border-color: #b5cfc5;
+    border-color: #cfd8d0;
     border-radius: 8px;
 }
 
@@ -81,11 +81,11 @@ footer {
     margin-top: 0 !important;
     padding-top: 3.5rem !important;
     padding-bottom: 1.5rem !important;
-    color: #3f5f51;
+    color: #53685e;
     background:
-        radial-gradient(ellipse at 15% 0%, rgb(192 31 46 / 4.8%), transparent 30rem),
-        #f3f9f8;
-    border-top: 1px solid rgb(29 97 67 / 19.2%);
+        radial-gradient(ellipse at 15% 0%, rgb(165 66 63 / 4.8%), transparent 30rem),
+        #f7f5f0;
+    border-top: 1px solid rgb(59 107 87 / 19.2%);
 }
 
 footer .brand {
@@ -106,12 +106,12 @@ footer p {
 }
 
 footer a {
-    color: #3f5f51;
+    color: #53685e;
     text-decoration: none;
 }
 
 footer a:hover {
-    color: #0e3323;
+    color: #22382f;
 }
 
 @keyframes hero-enter {

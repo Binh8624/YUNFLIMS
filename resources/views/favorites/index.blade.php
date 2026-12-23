@@ -4,13 +4,9 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="d-flex justify-content-between align-items-center gap-3 mb-4 flex-wrap">
-        <div>
-            <div class="hero-kicker">Tài khoản</div>
-            <h1 class="section-title mt-2 mb-0">Phim yêu thích</h1>
-        </div>
+    <x-page-heading kicker="Tài khoản của bạn" title="Phim yêu thích">
         <a href="{{ route('profile') }}" class="btn btn-outline-light">Quay lại hồ sơ</a>
-    </div>
+    </x-page-heading>
 
     @if ($favorites->isEmpty())
         <div class="cinema-panel p-5 text-center">

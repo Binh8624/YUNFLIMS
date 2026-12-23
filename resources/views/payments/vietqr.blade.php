@@ -4,17 +4,17 @@
 
 @push('styles')
 <style>
-    .vietqr-card { background: #fff; color: #0e3323; border-radius: 8px; max-width: 460px; margin: 0 auto; }
+    .vietqr-card { background: #fff; color: #22382f; border-radius: 8px; max-width: 460px; margin: 0 auto; }
     .vietqr-brand { font-weight: 800; letter-spacing: .5px; font-size: 1.6rem; }
-    .vietqr-brand .v { color: #a31624; }
+    .vietqr-brand .v { color: #8f3636; }
     .vietqr-brand .q { color: #0c4a8c; }
     .vietqr-code { border: 3px solid #0c4a8c; border-radius: 8px; padding: 6px; display: inline-block; background: #fff; }
     .vietqr-code svg { width: 260px; height: 260px; display: block; }
-    .vietqr-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .55rem 0; border-top: 1px solid #b5cfc5; text-align: left; }
-    .vietqr-row .k { color: #3f5f51; font-size: .9rem; }
+    .vietqr-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .55rem 0; border-top: 1px solid #cfd8d0; text-align: left; }
+    .vietqr-row .k { color: #53685e; font-size: .9rem; }
     .vietqr-row .v { font-weight: 700; color: #0c2f63; word-break: break-all; }
-    .vietqr-copy { border: 1px solid #b5cfc5; background: #fff; color: #0c2f63; border-radius: 8px; font-size: .8rem; padding: .15rem .55rem; white-space: nowrap; }
-    .vietqr-amount { color: #a31624; font-size: 1.35rem; }
+    .vietqr-copy { border: 1px solid #cfd8d0; background: #fff; color: #0c2f63; border-radius: 8px; font-size: .8rem; padding: .15rem .55rem; white-space: nowrap; }
+    .vietqr-amount { color: #8f3636; font-size: 1.35rem; }
     .vietqr-wait { color: #0c4a8c; }
 </style>
 @endpush

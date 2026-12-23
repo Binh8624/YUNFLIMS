@@ -4,29 +4,29 @@
 .alert-warning,
 .alert-danger,
 .alert-info {
-    --bs-alert-link-color: #0e3323;
+    --bs-alert-link-color: #22382f;
 }
 
 .alert-success {
-    --bs-alert-color: #17603d;
+    --bs-alert-color: #2f6149;
     --bs-alert-bg: #e0f2e8;
-    --bs-alert-border-color: #1d6143;
+    --bs-alert-border-color: #3b6b57;
 }
 
 .alert-warning {
     --bs-alert-color: #5c3d00;
     --bs-alert-bg: #fff3d6;
-    --bs-alert-border-color: #d99a1c;
+    --bs-alert-border-color: #c2924a;
 }
 
 .alert-danger {
-    --bs-alert-color: #a31624;
+    --bs-alert-color: #8f3636;
     --bs-alert-bg: #fdeced;
-    --bs-alert-border-color: #c01f2e;
+    --bs-alert-border-color: #a5423f;
 }
 
 .alert-info {
-    --bs-alert-color: #0e3323;
+    --bs-alert-color: #22382f;
     --bs-alert-bg: #e3f1f7;
     --bs-alert-border-color: #2f5b7d;
 }

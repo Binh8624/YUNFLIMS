@@ -372,7 +372,7 @@
         justify-content: space-between;
         gap: 1rem;
         padding: .75rem 0;
-        border-bottom: 1px solid #b5cfc5;
+        border-bottom: 1px solid #cfd8d0;
     }
 
     .movie-metadata-row:last-child {
@@ -380,13 +380,13 @@
     }
 
     .movie-metadata-row span {
-        color: #3f5f51;
+        color: #53685e;
         flex-shrink: 0;
     }
 
     .movie-metadata-row strong {
         text-align: right;
-        color: #0e3323;
+        color: #22382f;
         overflow-wrap: anywhere;
     }
 
@@ -394,7 +394,7 @@
         width: 100%;
         height: 180px;
         object-fit: cover;
-        border: 1px solid #b5cfc5;
+        border: 1px solid #cfd8d0;
         transition: transform .2s ease;
     }
 

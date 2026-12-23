@@ -1,7 +1,7 @@
 /* ===== Khu quản lý: cùng tông màu, giữ chữ dễ đọc và bố cục cũ ===== */
 .admin-pro-brand,
 .admin-pro-brand span {
-    color: #0e3323;
+    color: #22382f;
 }
 
 .admin-pro-brand {
@@ -31,11 +31,11 @@
 
 /* Quầy bán vé: ghế VIP viền vàng, ghế ngừng sử dụng viền đứt nền xám để không lẫn với ghế trống. */
 .pos-seat-label.pos-seat-vip {
-    box-shadow: inset 0 0 0 2px #d99a1c;
+    box-shadow: inset 0 0 0 2px #c2924a;
 }
 
 .pos-seat-label.btn-dark {
     color: #5a6963;
     background: #e6eaea;
-    border: 1px dashed #7fa294;
+    border: 1px dashed #889f93;
 }

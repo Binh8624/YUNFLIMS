@@ -13,9 +13,9 @@
     width: clamp(180px, 19vw, 250px);
     aspect-ratio: 2 / 3;
     overflow: hidden;
-    border: 1px solid rgb(29 97 67 / 43.2%);
+    border: 1px solid rgb(59 107 87 / 43.2%);
     border-radius: 8px;
-    box-shadow: 0 24px 60px rgb(30 80 90 / 24.8%);
+    box-shadow: 0 24px 60px rgb(62 76 70 / 24.8%);
     transform: rotate(1.5deg);
     transition: transform .3s ease;
 }
@@ -81,10 +81,10 @@
     gap: .75rem;
     padding: 1rem 1.25rem;
     background: #fff;
-    border: 1px solid rgb(29 97 67 / 24%);
+    border: 1px solid rgb(59 107 87 / 24%);
     border-top: 3px solid var(--ys-thread);
     border-radius: 8px;
-    box-shadow: 0 20px 50px rgb(30 80 90 / 20.3%);
+    box-shadow: 0 20px 50px rgb(62 76 70 / 20.3%);
 }
 
 .quick-booking-title {
@@ -104,7 +104,7 @@
 .quick-booking-field label {
     display: block;
     margin-bottom: .3rem;
-    color: #2b4b3d;
+    color: #3c5348;
     font-size: .75rem;
     font-weight: 600;
 }
@@ -115,9 +115,9 @@
 }
 
 .quick-booking .form-select:disabled {
-    color: #3f5f51;
+    color: #53685e;
     background-color: #fff;
-    border-color: #b5cfc5;
+    border-color: #cfd8d0;
     opacity: 1;
     cursor: not-allowed;
 }
@@ -130,7 +130,7 @@
 .quick-booking-note {
     grid-column: 1 / -1;
     margin: 0;
-    color: #2b4b3d;
+    color: #3c5348;
     font-size: .82rem;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .home-see-all {
-    color: #a31624;
+    color: #8f3636;
     font-size: .9rem;
     font-weight: 600;
     text-decoration: none;
@@ -164,7 +164,7 @@
 }
 
 .home-see-all:hover {
-    color: #0e3323;
+    color: #22382f;
 }
 
 /* Thẻ phim: nhãn trạng thái + nhãn nổi bật, độ tuổi và điểm sao trên poster. */
@@ -185,14 +185,14 @@
 }
 
 .badge-soon {
-    color: #0e3323;
-    background: #f3b73e;
+    color: #22382f;
+    background: #e0b565;
 }
 
 .badge-highlight {
-    color: #0e3323;
+    color: #22382f;
     background: rgb(255 255 255 / 78%);
-    border: 1px solid rgb(29 97 67 / 72%);
+    border: 1px solid rgb(59 107 87 / 72%);
 }
 
 .movie-poster-score {
@@ -244,19 +244,19 @@
 
 .account-menu-head strong {
     overflow: hidden;
-    color: #0e3323;
+    color: #22382f;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .account-menu-hello {
-    color: #3f5f51;
+    color: #53685e;
     font-size: .75rem;
 }
 
 .account-menu-head a {
     margin-top: .15rem;
-    color: #a31624;
+    color: #8f3636;
     font-size: .78rem;
     text-decoration: none;
 }

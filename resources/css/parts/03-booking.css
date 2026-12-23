@@ -20,7 +20,7 @@
 .seat-map-scroll {
     overflow-x: auto;
     padding: 0 0 1rem;
-    scrollbar-color: #3f5f51 #0e3323;
+    scrollbar-color: #53685e #22382f;
 }
 
 .seat-map {
@@ -32,10 +32,10 @@
     max-width: 620px;
     margin: 0 auto;
     padding: 1.25rem 1rem .75rem;
-    color: #0e3323;
+    color: #22382f;
     background: linear-gradient(180deg, #fff, #fff);
     border-radius: 8px 8px 8px 8px;
-    box-shadow: 0 14px 40px rgb(192 31 46 / 19%);
+    box-shadow: 0 14px 40px rgb(165 66 63 / 19%);
     transform: perspective(350px) rotateX(-4deg);
 }
 
@@ -47,13 +47,13 @@
 }
 
 .seat-screen-logo span {
-    color: #0e3323;
+    color: #22382f;
 }
 
 .seat-screen-label {
     margin-top: .35rem;
     padding-top: .4rem;
-    border-top: 1px solid #b5cfc5;
+    border-top: 1px solid #cfd8d0;
     font-size: .72rem;
     font-weight: 800;
     letter-spacing: .22em;
@@ -99,7 +99,7 @@
 }
 
 .seat-checkbox:focus-visible + .seat {
-    outline: 3px solid #123d2b;
+    outline: 3px solid #27493c;
     outline-offset: 3px;
 }
 
@@ -110,9 +110,9 @@
     align-items: center;
     justify-content: center;
     padding: 0 .35rem;
-    color: #0e3323;
-    background: #d3e4dd;
-    border: 1px solid rgb(29 97 67 / 28.8%);
+    color: #22382f;
+    background: #dfe5dd;
+    border: 1px solid rgb(59 107 87 / 28.8%);
     border-radius: 8px 8px 8px 8px;
     font-size: .68rem;
     transition: background-color .15s ease, transform .15s ease;
@@ -123,19 +123,19 @@
 }
 
 .seat-checkbox:checked + .seat {
-    background: #1d6143;
-    border-color: #1d6143;
+    background: #3b6b57;
+    border-color: #3b6b57;
 }
 
 .seat.booked {
-    background: #96121f;
-    border-color: #c01f2e;
+    background: #7d2f2f;
+    border-color: #a5423f;
 }
 
 .seat.inactive {
-    color: #3f5f51;
-    background: #e6f1ee;
-    border: 1px dashed #7fa294;
+    color: #53685e;
+    background: #eceee6;
+    border: 1px dashed #889f93;
 }
 
 .seat-map-scroll[aria-busy="true"] {
@@ -163,9 +163,9 @@
     margin-top: 1.5rem;
     padding: 1rem 1.2rem;
     background: rgb(255 255 255 / 96%);
-    border: 1px solid rgb(29 97 67 / 24%);
+    border: 1px solid rgb(59 107 87 / 24%);
     border-radius: 8px;
-    box-shadow: 0 12px 32px rgb(30 80 90 / 14.4%);
+    box-shadow: 0 12px 32px rgb(62 76 70 / 14.4%);
     backdrop-filter: blur(14px);
 }
 
@@ -188,6 +188,6 @@
 }
 
 .payment-option:has(input:checked) {
-    background: rgb(192 31 46 / 5.4%) !important;
-    border-color: rgb(192 31 46 / 68%) !important;
+    background: rgb(165 66 63 / 5.4%) !important;
+    border-color: rgb(165 66 63 / 68%) !important;
 }

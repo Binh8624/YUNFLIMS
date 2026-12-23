@@ -1,11 +1,11 @@
 {{-- CSS dùng chung cho layout khách/admin và layout nhân viên. --}}
     <style>
         :root {
-            --ys-red: #c01f2e;
-            --ys-bg: #f3f9f8;
+            --ys-red: #a5423f;
+            --ys-bg: #f7f5f0;
             --ys-card: #fff;
-            --ys-text: #0e3323;
-            --ys-cream: #0e3323;
+            --ys-text: #22382f;
+            --ys-cream: #22382f;
         }
 
         body {
@@ -15,8 +15,8 @@
         }
 
         .navbar {
-            background: #f3f9f8;
-            border-bottom: 1px solid #b5cfc5;
+            background: #f7f5f0;
+            border-bottom: 1px solid #cfd8d0;
         }
 
         .brand {
@@ -27,7 +27,7 @@
         }
 
         .nav-link {
-            color: #2b4b3d !important;
+            color: #3c5348 !important;
             margin: 0 7px;
         }
 
@@ -43,7 +43,7 @@
         }
 
         .btn-red:hover {
-            background: #96121f;
+            background: #7d2f2f;
             color: #fff;
         }
 
@@ -52,7 +52,7 @@
             display: flex;
             align-items: center;
             background:
-                linear-gradient(90deg, #f3f9f8 0%, rgb(255 255 255 / 93%) 35%, rgb(255 255 255 / 15%) 100%),
+                linear-gradient(90deg, #f7f5f0 0%, rgb(255 255 255 / 93%) 35%, rgb(255 255 255 / 15%) 100%),
                 url('https://image.tmdb.org/t/p/w1280/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg')
                 center 30% / cover no-repeat;
         }
@@ -87,7 +87,7 @@
             aspect-ratio: 2 / 3;
             object-fit: cover;
             display: block;
-            background: #e6f1ee;
+            background: #eceee6;
         }
 
         .movie-info {
@@ -102,7 +102,7 @@
 
         .movie-meta {
             font-size: 13px;
-            color: #3f5f51;
+            color: #53685e;
         }
 
         .badge-red {
@@ -111,7 +111,7 @@
 
         .feature-box {
             background: var(--ys-card);
-            border: 1px solid #b5cfc5;
+            border: 1px solid #cfd8d0;
             border-radius: 8px;
             padding: 24px;
             height: 100%;
@@ -124,7 +124,7 @@
 
         .events-section {
             background: var(--ys-cream);
-            color: #0e3323;
+            color: #22382f;
             padding: 2.75rem 0 3rem;
         }
 
@@ -140,13 +140,13 @@
             content: '';
             height: 7px;
             flex: 1;
-            border-top: 2px solid #7fa294;
-            border-bottom: 1px solid #7fa294;
+            border-top: 2px solid #889f93;
+            border-bottom: 1px solid #889f93;
         }
 
         .events-heading h1 {
             margin: 0;
-            color: #0e3323;
+            color: #22382f;
             font-size: clamp(2rem, 4vw, 3.2rem);
             font-weight: 900;
             letter-spacing: .12em;
@@ -181,9 +181,9 @@
             display: block;
             min-height: 170px;
             overflow: hidden;
-            background: #f3b73e;
-            border: 3px solid #b5cfc5;
-            color: #0e3323;
+            background: #e0b565;
+            border: 3px solid #cfd8d0;
+            color: #22382f;
             text-decoration: none;
         }
 
@@ -220,7 +220,7 @@
             left: .75rem;
             font-size: .95rem;
             font-weight: 800;
-            text-shadow: 0 1px 3px rgb(30 80 90 / 33.8%);
+            text-shadow: 0 1px 3px rgb(62 76 70 / 33.8%);
         }
 
         .events-grid--featured {
@@ -239,7 +239,7 @@
         .events-divider {
             height: 2px;
             margin-top: 1.25rem;
-            background: #e6f1ee;
+            background: #eceee6;
         }
 
         @media (max-width: 767px) {
@@ -280,8 +280,8 @@
         }
 
         .admin-sidebar {
-            background: #f3f9f8;
-            border-right: 1px solid #b5cfc5;
+            background: #f7f5f0;
+            border-right: 1px solid #cfd8d0;
             padding: 1.25rem .75rem;
         }
 
@@ -293,8 +293,8 @@
 
         .admin-sidebar .nav-link.active,
         .admin-sidebar .nav-link:hover {
-            color: #0e3323 !important;
-            background: #e6f1ee;
+            color: #22382f !important;
+            background: #eceee6;
         }
 
         .admin-content {
@@ -302,18 +302,18 @@
         }
 
         footer {
-            background: #f3f9f8;
-            border-top: 1px solid #b5cfc5;
-            color: #3f5f51;
+            background: #f7f5f0;
+            border-top: 1px solid #cfd8d0;
+            color: #53685e;
         }
 
         footer a {
-            color: #3f5f51;
+            color: #53685e;
             text-decoration: none;
         }
 
         footer a:hover {
-            color: #0e3323;
+            color: #22382f;
         }
 
         @media (max-width: 767px) {
@@ -323,7 +323,7 @@
 
             .admin-sidebar {
                 border-right: 0;
-                border-bottom: 1px solid #b5cfc5;
+                border-bottom: 1px solid #cfd8d0;
                 padding: .5rem;
             }
 

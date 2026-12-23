@@ -7,35 +7,47 @@ use App\Http\Controllers\Admin\ConcessionProductController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FormatController;
 use App\Http\Controllers\Admin\MovieController;
+use App\Http\Controllers\Admin\NewsPostController;
 use App\Http\Controllers\Admin\PricingRuleController;
+use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\RoomController;
+use App\Http\Controllers\Admin\RoomShowtimeCancellationController;
 use App\Http\Controllers\Admin\ScheduleGeneratorController;
 use App\Http\Controllers\Admin\SeatController;
-use App\Http\Controllers\Admin\RoomShowtimeCancellationController;
 use App\Http\Controllers\Admin\ShowtimeController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BankTransferController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\BookingPaymentCheckController;
+use App\Http\Controllers\BookingPromotionController;
+use App\Http\Controllers\BookingTicketTypeController;
 use App\Http\Controllers\ConcessionOrderController;
+use App\Http\Controllers\DiscountProofController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\FavoriteController;
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\QuickBookingController;
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MembershipController;
+use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PaymentHistoryController;
+use App\Http\Controllers\QuickBookingController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\Staff\BookingController as StaffBookingController;
 use App\Http\Controllers\Staff\ConcessionOrderController as StaffConcessionOrderController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\PosController as StaffPosController;
+use App\Http\Controllers\Staff\RefundPayoutController;
 use App\Http\Controllers\Staff\ReportController as StaffReportController;
-use App\Http\Controllers\Staff\ShiftController as StaffShiftController;
 use App\Http\Controllers\Staff\ScanController as StaffScanController;
 use App\Http\Controllers\Staff\ScheduleController as StaffScheduleController;
+use App\Http\Controllers\Staff\ShiftController as StaffShiftController;
+use App\Http\Controllers\Staff\TicketIssueController;
 use App\Http\Controllers\TicketVerificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,11 +70,14 @@ Route::get('/quick-booking/options', [QuickBookingController::class, 'options'])
     ->middleware('throttle:120,1,quick-booking.options')
     ->name('quick-booking.options');
 
+Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+Route::get('/news/{newsPost}', [NewsController::class, 'show'])->whereNumber('newsPost')->name('news.show');
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
-Route::get('/services/vouchers', [ServiceController::class, 'vouchers'])->name('services.vouchers');
+Route::redirect('/services/vouchers', '/news');
 Route::get('/services/gift-cards', [ServiceController::class, 'giftCards'])->name('services.gift-cards');
 
-Route::get('/concessions', [ConcessionOrderController::class, 'index'])->name('concessions.index');
+// Trang bắp nước riêng đã bỏ: khách thêm đồ ăn ở bước thanh toán vé hoặc mua tại quầy.
+Route::redirect('/concessions', '/showtimes');
 Route::get('/concession-orders/{orderCode}/verify', [ConcessionOrderController::class, 'verify'])
     ->middleware('throttle:30,1,concession-orders.verify')
     ->name('concession-orders.verify');
@@ -147,30 +162,30 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 Route::middleware(['auth', 'active'])->group(function () {
     // Xác minh email khi tự đăng ký
-    Route::get('/email/verify', [\App\Http\Controllers\EmailVerificationController::class, 'notice'])->name('verification.notice');
-    Route::get('/email/verify/{id}/{hash}', [\App\Http\Controllers\EmailVerificationController::class, 'verify'])
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
         ->middleware(['signed', 'throttle:6,1,verification.verify'])
         ->where(['id' => '[0-9]+'])
         ->name('verification.verify');
-    Route::post('/email/verification-notification', [\App\Http\Controllers\EmailVerificationController::class, 'send'])
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
         ->middleware('throttle:3,1,verification.send')
         ->name('verification.send');
 
     // Hồ sơ, phim yêu thích, đánh giá
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
-    Route::get('/profile/discount-proof', [\App\Http\Controllers\DiscountProofController::class, 'show'])->name('profile.discount-proof');
-    Route::post('/profile/discount-proof', [\App\Http\Controllers\DiscountProofController::class, 'store'])
+    Route::get('/profile/discount-proof', [DiscountProofController::class, 'show'])->name('profile.discount-proof');
+    Route::post('/profile/discount-proof', [DiscountProofController::class, 'store'])
         ->middleware('throttle:10,1,profile.discount-proof')
         ->name('profile.discount-proof.store');
-    Route::delete('/profile/discount-proof', [\App\Http\Controllers\DiscountProofController::class, 'destroy'])->name('profile.discount-proof.destroy');
+    Route::delete('/profile/discount-proof', [DiscountProofController::class, 'destroy'])->name('profile.discount-proof.destroy');
     Route::put('/profile/password', [AuthController::class, 'updatePassword'])
         ->middleware('throttle:5,1,profile.password')
         ->name('profile.password');
 
     Route::get('/favorites', [FavoriteController::class, 'index'])->name('favorites.index');
-    Route::get('/membership', [\App\Http\Controllers\MembershipController::class, 'index'])->name('membership.index');
-    Route::post('/membership/redeem', [\App\Http\Controllers\MembershipController::class, 'redeem'])
+    Route::get('/membership', [MembershipController::class, 'index'])->name('membership.index');
+    Route::post('/membership/redeem', [MembershipController::class, 'redeem'])
         ->middleware('throttle:5,1,membership.redeem')
         ->name('membership.redeem');
     Route::post('/movies/{movie}/favorite', [FavoriteController::class, 'toggle'])->name('movies.favorite');
@@ -201,20 +216,20 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name('bookings.calendar');
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
         Route::get('/bookings/{booking}/payment', [BookingController::class, 'payment'])->name('bookings.payment');
-        Route::post('/bookings/{booking}/ticket-types', [\App\Http\Controllers\BookingTicketTypeController::class, 'update'])
+        Route::post('/bookings/{booking}/ticket-types', [BookingTicketTypeController::class, 'update'])
             ->middleware('throttle:20,1,bookings.ticket-types')
             ->name('bookings.ticket-types');
-        Route::get('/bookings/{booking}/seats/{bookingSeat}/proof', [\App\Http\Controllers\BookingTicketTypeController::class, 'proof'])
+        Route::get('/bookings/{booking}/seats/{bookingSeat}/proof', [BookingTicketTypeController::class, 'proof'])
             ->name('bookings.proof');
-        Route::post('/bookings/{booking}/promotion', [\App\Http\Controllers\BookingPromotionController::class, 'store'])
+        Route::post('/bookings/{booking}/promotion', [BookingPromotionController::class, 'store'])
             ->middleware('throttle:10,1,bookings.promotion.store')
             ->name('bookings.promotion.store');
-        Route::delete('/bookings/{booking}/promotion', [\App\Http\Controllers\BookingPromotionController::class, 'destroy'])
+        Route::delete('/bookings/{booking}/promotion', [BookingPromotionController::class, 'destroy'])
             ->name('bookings.promotion.destroy');
         Route::post('/bookings/{booking}/payment', [BookingController::class, 'processPayment'])
             ->middleware('throttle:10,1,bookings.payment.process')
             ->name('bookings.payment.process');
-        Route::post('/bookings/{booking}/payment/check', \App\Http\Controllers\BookingPaymentCheckController::class)
+        Route::post('/bookings/{booking}/payment/check', BookingPaymentCheckController::class)
             ->middleware('throttle:6,1,bookings.payment.check')
             ->name('bookings.payment.check');
         Route::post('/bookings/{booking}/confirmation-email', [BookingController::class, 'resendConfirmationEmail'])
@@ -222,12 +237,12 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name('bookings.confirmation-email.resend');
 
         // Chuyển khoản ngân hàng bằng mã QR (VietQR)
-        Route::get('/payment/vietqr/{payment}', [\App\Http\Controllers\BankTransferController::class, 'show'])
+        Route::get('/payment/vietqr/{payment}', [BankTransferController::class, 'show'])
             ->name('payment.vietqr.show');
-        Route::post('/payment/vietqr/{payment}/abandon', [\App\Http\Controllers\BankTransferController::class, 'abandon'])
+        Route::post('/payment/vietqr/{payment}/abandon', [BankTransferController::class, 'abandon'])
             ->middleware('throttle:10,1,payment.vietqr.abandon')
             ->name('payment.vietqr.abandon');
-        Route::get('/payment/vietqr/{payment}/status', [\App\Http\Controllers\BankTransferController::class, 'status'])
+        Route::get('/payment/vietqr/{payment}/status', [BankTransferController::class, 'status'])
             ->middleware('throttle:40,1,payment.vietqr.status')
             ->name('payment.vietqr.status');
 
@@ -294,30 +309,30 @@ Route::prefix('staff')
                 ->middleware('throttle:20,1,bookings.reprint')
                 ->name('bookings.reprint');
             // Quầy vé: quét mã QR chung của đơn, kiểm tra giấy tờ vé ưu đãi, in vé giấy từng ghế.
-            Route::post('/tickets/lookup', [\App\Http\Controllers\Staff\TicketIssueController::class, 'lookup'])
+            Route::post('/tickets/lookup', [TicketIssueController::class, 'lookup'])
                 ->middleware('throttle:60,1,staff.tickets.lookup')
                 ->name('tickets.lookup');
-            Route::get('/bookings/{booking}/issue', [\App\Http\Controllers\Staff\TicketIssueController::class, 'show'])
+            Route::get('/bookings/{booking}/issue', [TicketIssueController::class, 'show'])
                 ->name('bookings.issue');
-            Route::post('/bookings/{booking}/issue', [\App\Http\Controllers\Staff\TicketIssueController::class, 'store'])
+            Route::post('/bookings/{booking}/issue', [TicketIssueController::class, 'store'])
                 ->middleware('throttle:30,1,staff.bookings.issue')
                 ->name('bookings.issue.store');
-            Route::get('/bookings/{booking}/paper-tickets', [\App\Http\Controllers\Staff\TicketIssueController::class, 'tickets'])
+            Route::get('/bookings/{booking}/paper-tickets', [TicketIssueController::class, 'tickets'])
                 ->name('bookings.tickets');
-            Route::get('/bookings/{booking}/seats/{bookingSeat}/proof', [\App\Http\Controllers\Staff\TicketIssueController::class, 'proof'])
+            Route::get('/bookings/{booking}/seats/{bookingSeat}/proof', [TicketIssueController::class, 'proof'])
                 ->name('bookings.proof');
         });
 
         // Xác nhận tay tiền chuyển khoản (quyền theo loại đơn và rạp được kiểm tra trong controller).
         Route::middleware('can:handle-cash')->group(function () {
-            Route::get('/transfers', [\App\Http\Controllers\Staff\BankTransferController::class, 'index'])
+            Route::get('/transfers', [App\Http\Controllers\Staff\BankTransferController::class, 'index'])
                 ->name('transfers.index');
-            Route::post('/transfers/{payment}/confirm', [\App\Http\Controllers\Staff\BankTransferController::class, 'confirm'])
+            Route::post('/transfers/{payment}/confirm', [App\Http\Controllers\Staff\BankTransferController::class, 'confirm'])
                 ->middleware('throttle:30,1,staff.transfers.confirm')
                 ->name('transfers.confirm');
-            Route::get('/refunds', [\App\Http\Controllers\Staff\RefundPayoutController::class, 'index'])
+            Route::get('/refunds', [RefundPayoutController::class, 'index'])
                 ->name('refunds.index');
-            Route::post('/refunds/{refund}/paid', [\App\Http\Controllers\Staff\RefundPayoutController::class, 'paid'])
+            Route::post('/refunds/{refund}/paid', [RefundPayoutController::class, 'paid'])
                 ->middleware('throttle:30,1,staff.refunds.paid')
                 ->name('refunds.paid');
         });
@@ -440,6 +455,9 @@ Route::prefix('admin')
             Route::resource('movies', MovieController::class)->except(['show']);
             Route::resource('concession-products', ConcessionProductController::class)->except(['show', 'destroy']);
 
+            Route::resource('news-posts', NewsPostController::class)->parameters(['news-posts' => 'newsPost'])->except(['show', 'destroy']);
+            Route::post('/news-posts/{newsPost}/toggle', [NewsPostController::class, 'toggle'])->name('news-posts.toggle');
+
             Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
             Route::delete('/reviews/{review}', [AdminReviewController::class, 'destroy'])->name('reviews.destroy');
 
@@ -452,7 +470,7 @@ Route::prefix('admin')
 
         // Giá vé và mã giảm giá: admin và quản lý chi nhánh.
         Route::middleware('can:manage-pricing')->group(function () {
-            Route::resource('promotions', \App\Http\Controllers\Admin\PromotionController::class)->except(['show', 'destroy']);
+            Route::resource('promotions', PromotionController::class)->except(['show', 'destroy']);
 
             Route::get('/pricing', [PricingRuleController::class, 'index'])->name('pricing.index');
             Route::post('/pricing', [PricingRuleController::class, 'store'])->name('pricing.store');

@@ -47,6 +47,7 @@
         ],
         'NỘI DUNG & CẤU HÌNH' => [
             ['route' => 'admin.movies.index', 'match' => 'admin.movies.*', 'icon' => 'bi-film', 'label' => 'Phim', 'show' => $manageUser->can('manage-content')],
+            ['route' => 'admin.news-posts.index', 'match' => 'admin.news-posts.*', 'icon' => 'bi-megaphone', 'label' => 'Tin tức & sự kiện', 'show' => $manageUser->can('manage-content')],
             ['route' => 'admin.concession-products.index', 'match' => 'admin.concession-products.*', 'icon' => 'bi-basket', 'label' => 'Bắp nước', 'show' => $manageUser->can('manage-content')],
             ['route' => 'admin.promotions.index', 'match' => 'admin.promotions.*', 'icon' => 'bi-percent', 'label' => 'Mã giảm giá', 'show' => $manageUser->can('manage-pricing')],
             ['route' => 'admin.formats.index', 'match' => 'admin.formats.*', 'icon' => 'bi-badge-3d', 'label' => 'Định dạng', 'show' => $manageUser->can('manage-content')],

@@ -39,12 +39,7 @@
     padding-bottom: 3.5rem;
 }
 
-.home-promotions-section {
-    padding-bottom: 3.5rem;
-}
-
-.home-upcoming-section .home-section-heading,
-.home-promotions-section .home-section-heading {
+.home-upcoming-section .home-section-heading {
     margin-bottom: 1.25rem;
 }
 
@@ -54,55 +49,12 @@
 
 .home-release-date {
     align-items: flex-start;
-    color: #2b4b3d;
+    color: #3c5348;
 }
 
 .home-release-date i {
     flex: 0 0 auto;
     color: var(--ys-red-soft);
-}
-
-.home-promotion-empty {
-    display: flex;
-    min-height: 132px;
-    align-items: center;
-    gap: 1.25rem;
-    padding: 1.35rem 1.5rem;
-    background:
-        radial-gradient(ellipse at 86% 20%, rgb(192 31 46 / 9%), transparent 26rem),
-        linear-gradient(110deg, #fff, #fff);
-    border: 1px solid rgb(29 97 67 / 19.2%);
-    border-radius: 8px;
-}
-
-.home-promotion-icon {
-    display: grid;
-    width: 3.25rem;
-    height: 3.25rem;
-    flex: 0 0 auto;
-    place-items: center;
-    color: #0e3323;
-    background: rgb(192 31 46 / 10.2%);
-    border: 1px solid rgb(192 31 46 / 35%);
-    border-radius: 8px;
-    font-size: 1.35rem;
-}
-
-.home-promotion-copy {
-    flex: 1 1 auto;
-}
-
-.home-promotion-copy h3 {
-    margin-bottom: .35rem;
-    font-size: 1.05rem;
-    font-weight: 750;
-}
-
-.home-promotion-copy p {
-    max-width: 62ch;
-    margin-bottom: 0;
-    color: var(--ys-muted);
-    font-size: .9rem;
 }
 
 .home-section-heading,
@@ -150,7 +102,7 @@
 }
 
 .home-search .btn:hover {
-    color: #0e3323;
+    color: #22382f;
     transform: none;
 }
 
@@ -164,13 +116,13 @@
     min-width: 0;
     overflow: hidden;
     background: var(--ys-card);
-    border: 1px solid rgb(29 97 67 / 16.8%);
+    border: 1px solid rgb(59 107 87 / 16.8%);
     border-radius: 8px;
     transition: border-color .2s ease, transform .2s ease;
 }
 
 .home-movie-card:hover {
-    border-color: rgb(192 31 46 / 48%);
+    border-color: rgb(165 66 63 / 48%);
     transform: translateY(-3px);
 }
 
@@ -179,7 +131,7 @@
     display: block;
     overflow: hidden;
     aspect-ratio: 2 / 3;
-    background: #e6f1ee;
+    background: #eceee6;
 }
 
 .home-movie-poster img {
@@ -198,9 +150,9 @@
     top: .65rem;
     left: .65rem;
     padding: .2rem .45rem;
-    color: #0e3323;
+    color: #22382f;
     background: rgb(255 255 255 / 82%);
-    border: 1px solid rgb(29 97 67 / 48%);
+    border: 1px solid rgb(59 107 87 / 48%);
     border-radius: 8px;
     font-size: .72rem;
     font-weight: 800;
@@ -226,12 +178,12 @@
 }
 
 .home-movie-title a {
-    color: #0e3323;
+    color: #22382f;
     text-decoration: none;
 }
 
 .home-movie-title a:hover {
-    color: #a31624;
+    color: #8f3636;
 }
 
 .home-movie-meta {
@@ -275,7 +227,7 @@
 
 .home-empty-state a {
     margin-left: auto;
-    color: #0e3323;
+    color: #22382f;
 }
 
 @media (max-width: 991.98px) {
@@ -404,21 +356,6 @@
 
     .home-upcoming-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .home-promotion-empty {
-        align-items: flex-start;
-        flex-wrap: wrap;
-        gap: .9rem;
-        padding: 1rem;
-    }
-
-    .home-promotion-copy {
-        flex-basis: calc(100% - 4.2rem);
-    }
-
-    .home-promotion-empty > .btn {
-        width: 100%;
     }
 
     .home-movie-info {

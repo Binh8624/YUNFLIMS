@@ -1,0 +1,238 @@
+/* ===== Đầu trang dùng chung, trạng thái phim và tin tức ===== */
+:root {
+    --ys-sage: #dfe8dc;
+    --ys-sage-ink: #2f5a47;
+    --ys-butter: #f3e6c8;
+    --ys-butter-ink: #6b4e1c;
+    --ys-powder: #d9e4ea;
+    --ys-powder-ink: #35546a;
+    --ys-rose: #f0dcd8;
+    --ys-rose-ink: #8a3b39;
+}
+
+/* Đầu trang: mọi trang cùng lề trái, cùng cỡ chữ, không đóng khung. */
+.page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-bottom: 2rem;
+}
+
+.page-heading-copy {
+    min-width: 0;
+    flex: 1 1 320px;
+}
+
+.page-heading h1 {
+    margin: .35rem 0 0;
+    color: var(--ys-ink);
+    font-size: clamp(2rem, 3.6vw, 2.75rem);
+    line-height: 1.2;
+}
+
+.page-heading p {
+    max-width: 90ch;
+    margin: .5rem 0 0;
+    color: var(--ys-muted);
+}
+
+.page-heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+/* Trang chữ dài: thẻ rộng bằng các trang khác, dòng chữ vẫn vừa mắt. */
+.ys-info-card .card-body:not(.text-center, .text-center > *) > :is(p, ul, ol) {
+    max-width: 90ch;
+}
+
+/* Trạng thái phim: xanh lá nhạt cho đang chiếu, vàng bơ cho sắp chiếu. */
+.badge-showing {
+    color: var(--ys-sage-ink);
+    background: var(--ys-sage);
+}
+
+.badge-soon {
+    color: var(--ys-butter-ink);
+    background: var(--ys-butter);
+}
+
+.catalog-tabs a.active {
+    color: #fff;
+    background: var(--ys-pine);
+    border-color: var(--ys-pine);
+}
+
+/* Ô giờ chiếu chỉ còn giờ. */
+.schedule-time {
+    justify-content: center;
+}
+
+/* Tin tức ở trang chủ. */
+.home-news {
+    margin-top: 4.5rem;
+    padding: 3.5rem 0 4rem;
+    background: #ece9df;
+}
+
+.news-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 1.5rem;
+}
+
+.news-card {
+    --news-tint: var(--ys-powder);
+    --news-ink: var(--ys-powder-ink);
+    display: flex;
+    min-width: 0;
+    overflow: hidden;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid var(--ys-paper-line);
+    border-radius: 12px;
+}
+
+.news-card.is-promotion {
+    --news-tint: var(--ys-rose);
+    --news-ink: var(--ys-rose-ink);
+}
+
+.news-card-photo {
+    display: grid;
+    overflow: hidden;
+    aspect-ratio: 16 / 8;
+    place-items: center;
+    background: var(--news-tint);
+}
+
+.news-card-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Bài không có ảnh: tin tức hiện làng tuyết, sự kiện và thông báo hiện hình minh họa. */
+.news-card.is-news .news-card-photo:not(:has(img)) {
+    background: var(--news-tint) url('../../images/lang-tuyet.svg') center bottom / 720px auto no-repeat;
+}
+
+.news-card-photo > i {
+    color: var(--news-ink);
+    font-size: 3.6rem;
+}
+
+.news-card-photo .gift-box {
+    width: 96px;
+    height: 90px;
+}
+
+.news-card-copy {
+    padding: 1.1rem 1.25rem 1.35rem;
+}
+
+.news-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .7rem;
+    margin: 0 0 .7rem;
+    color: var(--ys-muted);
+    font-size: .9rem;
+}
+
+.news-card-type {
+    padding: .2rem .65rem;
+    color: var(--news-ink);
+    background: var(--news-tint);
+    border-radius: 99px;
+    font-weight: 600;
+}
+
+.news-card h3 {
+    margin: 0 0 .5rem;
+    font-family: var(--ys-font-title);
+    font-size: 1.35rem;
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+.news-card h3 a {
+    color: var(--ys-ink);
+    text-decoration: none;
+}
+
+.news-card h3 a:hover {
+    color: var(--ys-red);
+}
+
+.news-card-summary {
+    margin: 0;
+    color: var(--ys-silver);
+}
+
+/* Bài đọc. */
+.news-article {
+    --news-tint: var(--ys-powder);
+    --news-ink: var(--ys-powder-ink);
+    max-width: 780px;
+}
+
+:is(.news-card, .news-article).is-event {
+    --news-tint: var(--ys-butter);
+    --news-ink: var(--ys-butter-ink);
+}
+
+:is(.news-card, .news-article).is-notice {
+    --news-tint: var(--ys-sage);
+    --news-ink: var(--ys-sage-ink);
+}
+
+.news-article h1 {
+    font-size: clamp(2rem, 3.6vw, 2.75rem);
+    line-height: 1.25;
+}
+
+.news-article-summary {
+    color: var(--ys-muted);
+    font-size: 1.12rem;
+}
+
+.news-article-photo {
+    width: 100%;
+    margin: .5rem 0 1rem;
+    border-radius: 12px;
+}
+
+.news-article-body {
+    margin: 1rem 0 2rem;
+    font-size: 1.05rem;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+}
+
+.news-form-photo {
+    display: block;
+    width: 240px;
+    max-width: 100%;
+    margin: .75rem 0;
+    border-radius: 8px;
+}
+
+/* Mã giảm giá: phiếu nền hồng nhạt. */
+.promotion-card {
+    padding: 1.35rem 1.5rem;
+    background: #fff;
+    border: 1px solid var(--ys-paper-line);
+    border-top: 6px solid var(--ys-rose);
+    border-radius: 12px;
+}
+
+.promotion-card-value {
+    color: var(--ys-rose-ink);
+    font-size: 1.1rem;
+    font-weight: 700;
+}

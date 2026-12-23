@@ -4,23 +4,14 @@
 
 @section('content')
 <div class="container py-5">
-    <section class="service-hero mb-5">
-        <span class="hero-kicker">Đồng hành cùng YUNFLIMS</span>
-        <h1 class="display-6 fw-bold mt-2 mb-3">Dịch vụ điện ảnh</h1>
-        <p class="text-secondary mb-0 ys-page-medium">
-            Địa chỉ các rạp, loại phòng chiếu, bắp nước, quyền lợi thành viên và giải đáp khi đặt vé.
-        </p>
-    </section>
+    <x-page-heading kicker="Đồng hành cùng YUNFLIMS" title="Rạp & hỗ trợ" lead="Địa chỉ các rạp, loại phòng chiếu, quyền lợi thành viên và giải đáp khi đặt vé." />
 
     <div class="row g-3 mb-5">
-        <div class="col-6 col-lg">
-            <a class="service-shortcut" href="#concessions"><i class="bi bi-cup-straw" aria-hidden="true"></i><span>Bắp nước</span></a>
-        </div>
         <div class="col-6 col-lg">
             <a class="service-shortcut" href="#membership"><i class="bi bi-person-badge" aria-hidden="true"></i><span>Thành viên</span></a>
         </div>
         <div class="col-6 col-lg">
-            <a class="service-shortcut" href="{{ route('services.vouchers') }}"><i class="bi bi-stars" aria-hidden="true"></i><span>Khuyến mãi</span></a>
+            <a class="service-shortcut" href="{{ route('news.index') }}"><i class="bi bi-stars" aria-hidden="true"></i><span>Tin tức &amp; ưu đãi</span></a>
         </div>
         <div class="col-6 col-lg">
             <a class="service-shortcut" href="#cinema-formats"><i class="bi bi-badge-3d" aria-hidden="true"></i><span>Phòng chiếu</span></a>
@@ -31,15 +22,7 @@
     </div>
 
     <div class="row g-4">
-        <section class="col-md-6" id="concessions">
-            <article class="service-card p-4 h-100">
-                <span class="service-icon"><i class="bi bi-cup-straw" aria-hidden="true"></i></span>
-                <h2 class="h4 mt-3">Bắp nước</h2>
-                <p class="text-secondary mt-3">Chọn đồ ăn, thức uống và combo. Bạn có thể đặt riêng hoặc thêm vào đơn vé.</p>
-                <a href="{{ route('concessions.index') }}" class="btn btn-red mt-2">Xem sản phẩm</a>
-            </article>
-        </section>
-        <section class="col-md-6" id="membership">
+        <section class="col-12" id="membership">
             <article class="service-card p-4 h-100">
                 <span class="service-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
                 <h2 class="h4 mt-3">Thành viên</h2>

@@ -65,7 +65,7 @@ class Labels
         'auto' => 'lịch chiếu tự động', 'movies' => 'phim', 'movie' => 'phim', 'formats' => 'định dạng', 'format' => 'định dạng',
         'pricing' => 'quy tắc giá', 'pricingrule' => 'quy tắc giá', 'holidays' => 'ngày lễ', 'base-prices' => 'giá vé cơ bản',
         'promotions' => 'mã giảm giá', 'promotion' => 'mã giảm giá', 'concession-products' => 'món bắp nước', 'concessionproduct' => 'món bắp nước',
-        'reviews' => 'đánh giá', 'review' => 'đánh giá', 'users' => 'tài khoản', 'user' => 'tài khoản', 'role' => 'vai trò', 'active' => 'trạng thái khóa',
+        'news-posts' => 'bài tin tức', 'newspost' => 'bài tin tức', 'reviews' => 'đánh giá', 'review' => 'đánh giá', 'users' => 'tài khoản', 'user' => 'tài khoản', 'role' => 'vai trò', 'active' => 'trạng thái khóa',
         'bookings' => 'đơn vé', 'booking' => 'đơn vé', 'concessions' => 'đơn bắp nước', 'concessionorder' => 'đơn bắp nước',
         'pos' => 'vé tại quầy', 'scan' => 'vé', 'shifts' => 'ca làm', 'staffshift' => 'ca làm', 'reports' => 'báo cáo',
         'payments' => 'thanh toán', 'refunds' => 'hoàn tiền',
@@ -73,6 +73,7 @@ class Labels
 
     /** Tên đầy đủ cho các thao tác mà cách ghép động từ + đối tượng đọc không rõ nghĩa. */
     private const ACTIONS = [
+        'admin.news-posts.toggle' => 'Ẩn / hiện bài tin tức',
         'admin.rooms.cancel-showtimes.store' => 'Hủy suất chiếu theo phòng',
         'room.showtimes_cancelled' => 'Kết quả hủy suất chiếu theo phòng',
         'admin.rooms.seats.toggle' => 'Khóa / mở khóa ghế',

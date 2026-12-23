@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\CatalogCache;
 use App\Models\Movie;
+use App\Models\NewsPost;
+use App\Models\Promotion;
 use App\Services\Booking\CustomerSchedule;
 use App\Services\Booking\MovieSaleStatus;
+use App\Support\CatalogCache;
 use App\Support\MovieGenres;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class HomeController extends Controller
@@ -64,25 +67,12 @@ class HomeController extends Controller
             ->limit(10)
             ->get();
 
-        $comingSoon = $withStats($publicMovies()->where('status', 'coming_soon'))
-            ->orderByRaw('release_date IS NULL')
-            ->orderBy('release_date')
-            ->latest()
-            ->limit(5)
-            ->get();
-
-        // Thanh "Đặt vé nhanh": chỉ liệt kê phim đang có suất mở bán.
-        $quickMovies = Movie::query()
-            ->whereIn('id', CustomerSchedule::query()->select('movie_id'))
-            ->orderBy('title')
-            ->get(['id', 'title']);
-
-        // Giờ chiếu của ngày gần nhất, bấm vào là tới thẳng trang chọn ghế.
-        $movieShowtimes = CustomerSchedule::nearestDay(
-            $bannerMovies->concat($nowShowing)->pluck('id')->unique()->values()
-        );
-
-        return view('home', compact('bannerMovies', 'nowShowing', 'comingSoon', 'quickMovies', 'movieShowtimes'));
+        return view('home', [
+            'bannerMovies' => $bannerMovies,
+            'nowShowing' => $nowShowing,
+            'newsPosts' => NewsPost::published()->current()->newestFirst()->limit(6)->get(),
+            'promotions' => Promotion::openToEveryone()->limit(3)->get(),
+        ]);
     }
 
     /** Câu sắp xếp đưa phim đang bán vé lên trước. */
@@ -132,10 +122,6 @@ class HomeController extends Controller
             $query->where('title', 'like', "%{$search}%");
         }
 
-        if (! empty($filters['status'])) {
-            $query->where('status', $filters['status']);
-        }
-
         if (! empty($filters['genre'])) {
             MovieGenres::applyFilter($query, $filters['genre']);
         }
@@ -144,6 +130,14 @@ class HomeController extends Controller
             $query->where('age_rating_verified', true)
                 ->where('age_rating', $filters['age_rating']);
         }
+
+        $statusCounts = (clone $query)->reorder()->toBase()
+            ->select('status')->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')->pluck('total', 'status');
+        // Mặc định là phim đang chiếu; tìm tên mà chỉ có ở phim sắp chiếu thì mở luôn thẻ đó.
+        $status = $filters['status']
+            ?? (empty($statusCounts['now_showing']) && ! empty($statusCounts['coming_soon']) ? 'coming_soon' : 'now_showing');
+        $query->where('status', $status);
 
         match ($filters['sort'] ?? 'newest') {
             'popular' => $query->orderByDesc('bookings_count'),
@@ -157,7 +151,9 @@ class HomeController extends Controller
         return view('movies.index', compact(
             'movies',
             'genres',
-            'ageRatings'
+            'ageRatings',
+            'status',
+            'statusCounts'
         ));
     }
 
@@ -248,7 +244,7 @@ class HomeController extends Controller
                 'label' => match ($offset) {
                     0 => 'Hôm nay',
                     1 => 'Ngày mai',
-                    default => \Illuminate\Support\Str::ucfirst($day->isoFormat('dddd')),
+                    default => Str::ucfirst($day->isoFormat('dddd')),
                 },
                 'cinemas' => $showtimes->groupBy(fn ($showtime) => $showtime->room->cinema_id),
                 'count' => $showtimes->count(),

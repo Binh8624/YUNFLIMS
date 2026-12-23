@@ -328,32 +328,6 @@ document.querySelectorAll('[data-quick-booking]').forEach((form) => {
     });
 })();
 
-// Nút lọc thể loại trên trang chủ: ẩn/hiện thẻ phim ngay, không tải lại trang.
-document.querySelectorAll('[data-genre-filter]').forEach((group) => {
-    const grid = document.querySelector(group.dataset.genreFilter);
-    const emptyMessage = grid?.parentElement.querySelector('[data-genre-empty]');
-    if (!grid) return;
-
-    group.addEventListener('click', (event) => {
-        const chip = event.target.closest('[data-genre]');
-        if (!chip) return;
-        const genre = chip.dataset.genre;
-        let visible = 0;
-
-        group.querySelectorAll('[data-genre]').forEach((button) => {
-            const isActive = button === chip;
-            button.classList.toggle('active', isActive);
-            button.setAttribute('aria-pressed', String(isActive));
-        });
-        grid.querySelectorAll(':scope > [data-genres]').forEach((card) => {
-            const show = genre === '' || card.dataset.genres.split('|').includes(genre);
-            card.hidden = !show;
-            if (show) visible += 1;
-        });
-        emptyMessage?.classList.toggle('d-none', visible > 0);
-    });
-});
-
 // Ảnh phim: hiện khung chờ lấp lánh cho tới khi ảnh tải xong (ảnh lỗi thì giữ nền trơn).
 document.querySelectorAll('img.movie-poster, .hero-poster img, .ys-showtime-poster, .e-ticket-poster').forEach((image) => {
     if (image.complete && image.naturalWidth > 0) return;

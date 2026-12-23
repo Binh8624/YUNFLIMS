@@ -43,9 +43,6 @@
                                         @if ($movie->duration)
                                             <span><i class="bi bi-clock" aria-hidden="true"></i>{{ $movie->duration }} phút</span>
                                         @endif
-                                        @if ($movie->format)
-                                            <span><i class="bi bi-badge-3d" aria-hidden="true"></i>{{ $movie->format->name }}</span>
-                                        @endif
                                         <span><i class="bi bi-person-check" aria-hidden="true"></i>{{ $movie->ageRatingFullLabel() }}</span>
                                         @if ($movie->is_dubbed)
                                             <span><i class="bi bi-mic" aria-hidden="true"></i>Có lồng tiếng</span>
@@ -55,23 +52,6 @@
                                         @endif
                                         @if ($movie->status === 'coming_soon')
                                             <span><i class="bi bi-calendar3" aria-hidden="true"></i>{{ $movie->releaseDateLabel() }}</span>
-                                        @endif
-                                    </div>
-                                    <div class="hero-showtimes">
-                                        @if ($showtimes = $movieShowtimes->get($movie->id))
-                                            @php($manyCinemas = $showtimes->pluck('room.cinema_id')->unique()->count() > 1)
-                                            <h2>Suất {{ \App\Services\Booking\MovieSaleStatus::dayLabel($showtimes->first()->starts_at) }}, bấm giờ để chọn ghế</h2>
-                                            <div class="time-strip">
-                                                @foreach ($showtimes as $showtime)
-                                                    <a href="{{ route('bookings.seats', $showtime) }}" title="{{ $showtime->room->cinema->name }}">
-                                                        <strong>{{ $showtime->starts_at->format('H:i') }}</strong>
-                                                        <span>{{ $manyCinemas ? $showtime->room->cinema->name : $showtime->room->name }}</span>
-                                                    </a>
-                                                @endforeach
-                                            </div>
-                                        @else
-                                            <h2>Chưa mở bán vé</h2>
-                                            <p class="hero-no-showtime">{{ $movie->status === 'coming_soon' ? $movie->releaseDateLabel().'.' : 'Rạp đang xếp lịch cho phim này.' }} Bạn xem trước thông tin phim, có suất chiếu là giờ hiện ngay tại đây.</p>
                                         @endif
                                     </div>
                                     <div class="hero-actions">
@@ -142,54 +122,6 @@
         </div>
     </section>
 
-    <section class="container quick-booking-wrap" aria-labelledby="quick-booking-title">
-        <form
-            class="quick-booking"
-            method="GET"
-            action="{{ route('showtimes.index') }}"
-            data-quick-booking="{{ route('quick-booking.options') }}"
-        >
-            <h2 class="quick-booking-title" id="quick-booking-title">
-                <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>Đặt vé nhanh
-            </h2>
-            <div class="quick-booking-field">
-                <label for="qb-movie">1. Chọn phim</label>
-                <select id="qb-movie" name="movie_id" class="form-select" data-qb-step="movie">
-                    <option value="">Chọn phim</option>
-                    @foreach ($quickMovies as $quickMovie)
-                        <option value="{{ $quickMovie->id }}">{{ $quickMovie->title }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="quick-booking-field">
-                <label for="qb-cinema">2. Chọn rạp</label>
-                <select id="qb-cinema" name="cinema_id" class="form-select" data-qb-step="cinema" disabled>
-                    <option value="">Chọn rạp</option>
-                </select>
-            </div>
-            <div class="quick-booking-field">
-                <label for="qb-date">3. Chọn ngày</label>
-                <select id="qb-date" name="date" class="form-select" data-qb-step="date" disabled>
-                    <option value="">Chọn ngày</option>
-                </select>
-            </div>
-            <div class="quick-booking-field">
-                <label for="qb-showtime">4. Chọn suất</label>
-                <select id="qb-showtime" class="form-select" data-qb-step="showtime" disabled>
-                    <option value="">Chọn giờ chiếu</option>
-                </select>
-            </div>
-            <button type="submit" class="btn btn-red quick-booking-submit" data-qb-submit>
-                <i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i><span data-qb-submit-text>Xem suất chiếu</span>
-            </button>
-            <p class="quick-booking-note" data-qb-note role="status" aria-live="polite">
-                @if ($quickMovies->isEmpty())
-                    Hiện chưa có suất chiếu nào mở bán. Bạn quay lại sau nhé.
-                @endif
-            </p>
-        </form>
-    </section>
-
     <section class="container home-section" id="movies" aria-labelledby="now-showing-title">
         <div class="home-section-heading">
             <h2 class="section-title mb-0" id="now-showing-title">Phim đang chiếu</h2>
@@ -205,77 +137,45 @@
                 <a href="{{ route('movies.index') }}">Xem các phim</a>
             </div>
         @else
-            @php($nowShowingGenres = $nowShowing->flatMap(fn ($movie) => $movie->genre_labels)->unique()->sort(fn ($a, $b) => strcoll($a, $b))->values())
-            @if ($nowShowingGenres->count() > 1)
-                {{-- Lọc nhanh theo thể loại ngay tại chỗ, không tải lại trang. --}}
-                <div class="genre-chips mb-3" role="group" aria-label="Lọc phim đang chiếu theo thể loại" data-genre-filter="#now-showing-grid">
-                    <button type="button" class="genre-chip active" data-genre="" aria-pressed="true">Tất cả</button>
-                    @foreach ($nowShowingGenres as $genre)
-                        <button type="button" class="genre-chip" data-genre="{{ $genre }}" aria-pressed="false">{{ $genre }}</button>
-                    @endforeach
-                </div>
-            @endif
-            <div class="hung-movies" id="now-showing-grid">
+            <div class="hung-movies">
                 @foreach ($nowShowing as $movie)
-                    <div class="hung-movies-item" data-genres="{{ implode('|', $movie->genre_labels) }}">@include('partials.hung-movie', ['movie' => $movie, 'showtimes' => $movieShowtimes->get($movie->id, collect())])</div>
+                    <div class="hung-movies-item">@include('partials.hung-movie', ['movie' => $movie])</div>
                 @endforeach
             </div>
-            <p class="text-secondary small mt-3 d-none" data-genre-empty>Chưa có phim đang chiếu thuộc thể loại này. <a href="{{ route('movies.index') }}">Xem tất cả phim</a></p>
         @endif
     </section>
 
-    <section class="home-news" id="coming-soon" aria-labelledby="coming-soon-title">
+    <section class="home-news" id="news" aria-labelledby="home-news-title">
         <div class="container">
-            <div class="home-news-heading">
-                <h2 id="coming-soon-title">Phim sắp chiếu</h2>
-                <a href="{{ route('movies.index', ['status' => 'coming_soon']) }}" class="home-see-all">
+            <div class="home-section-heading">
+                <h2 class="section-title mb-0" id="home-news-title">Sự kiện và thông báo</h2>
+                <a href="{{ route('news.index') }}" class="home-see-all">
                     Xem tất cả <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
                 </a>
             </div>
 
-            @if ($comingSoon->isEmpty())
-                <p class="mb-0">Hiện chưa có phim sắp chiếu. <a href="{{ route('movies.index') }}">Xem các phim</a></p>
+            @if ($newsPosts->isEmpty() && $promotions->isEmpty())
+                <p class="mb-0">Rạp chưa có tin mới. Bạn quay lại sau nhé.</p>
             @else
-                <div class="home-news-grid">
-                    @foreach ($comingSoon as $movie)
-                        <article class="home-news-item">
-                            <a href="{{ route('movies.show', $movie) }}" class="home-news-photo" tabindex="-1" aria-hidden="true">
-                                <img src="{{ $movie->posterUrl() }}" alt="" loading="lazy">
+                <div class="news-grid">
+                    @foreach ($newsPosts as $post)
+                        @include('partials.news-card', ['post' => $post])
+                    @endforeach
+                    @foreach ($promotions as $promotion)
+                        <article class="news-card is-promotion">
+                            <a href="{{ route('news.index') }}#uu-dai" class="news-card-photo" tabindex="-1" aria-hidden="true">
+                                @include('partials.gift-box')
                             </a>
-                            <div class="home-news-copy">
-                                @if ($movie->release_date)
-                                    <p class="home-news-date" title="{{ $movie->releaseDateLabel() }}"><strong>{{ $movie->release_date->format('d') }}</strong> tháng {{ $movie->release_date->format('n') }}</p>
-                                @else
-                                    <p class="home-news-date">{{ $movie->releaseDateLabel() }}</p>
-                                @endif
-                                <h3><a href="{{ route('movies.show', $movie) }}" title="{{ $movie->title }}">{{ $movie->title }}</a></h3>
-                                <p class="home-news-meta">{{ implode(' · ', array_slice($movie->genre_labels, 0, 2)) ?: 'Đang cập nhật' }}{{ $movie->is_dubbed ? ' · Có lồng tiếng' : '' }}</p>
-                                <div class="home-news-actions">
-                                    @if ($movie->nextShowtimeAt())
-                                        <a href="{{ route('showtimes.index', ['movie_id' => $movie->id]) }}">Đặt vé sớm</a>
-                                    @else
-                                        <a href="{{ route('movies.show', $movie) }}">Xem thông tin</a>
-                                    @endif
-                                    @if ($movie->trailer_url)
-                                        @include('partials.trailer-button', ['movie' => $movie, 'class' => 'home-news-trailer'])
-                                    @endif
-                                </div>
+                            <div class="news-card-copy">
+                                <p class="news-card-meta"><span class="news-card-type">Ưu đãi</span>{{ $promotion->ends_at ? 'Đến hết '.$promotion->ends_at->format('d/m/Y') : 'Đang áp dụng' }}</p>
+                                <h3><a href="{{ route('news.index') }}#uu-dai">{{ $promotion->name }}</a></h3>
+                                <p class="news-card-summary">{{ $promotion->describeDiscount() }}. Nhập mã <strong>{{ $promotion->code }}</strong> khi thanh toán.</p>
                             </div>
-                            @include('partials.favorite-button', ['movie' => $movie])
                         </article>
                     @endforeach
                 </div>
             @endif
         </div>
-    </section>
-
-    <section class="container home-invite" id="promotions" aria-labelledby="promotions-title">
-        @include('partials.gift-box')
-        <div class="home-invite-copy">
-            <h2 id="promotions-title">Quà cho thành viên</h2>
-            <p>Mỗi vé đặt online đều được tích điểm. Đổi điểm lấy mã giảm giá, nhận quà sinh nhật và xem các khuyến mãi đang có.</p>
-        </div>
-        <a href="{{ route('services.vouchers') }}" class="btn btn-red">Xem ưu đãi</a>
     </section>
 </div>
 @endsection
