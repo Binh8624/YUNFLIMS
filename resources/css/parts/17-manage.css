@@ -146,6 +146,8 @@
 }
 
 .pos-seat-scroll {
+    /* Giữ các ô chọn ẩn nằm trong khung cuộn, để trang không bị kéo ngang trên điện thoại. */
+    position: relative;
     overflow-x: auto;
     padding-bottom: .5rem;
 }

@@ -142,7 +142,7 @@
 .staff-action.tone-red .staff-action-icon { background: rgb(165 66 63 / 9.6%); color: var(--ys-red-soft); }
 .staff-action.tone-green .staff-action-icon { background: rgb(59 107 87 / 18%); color: var(--ys-good); }
 .staff-action.tone-amber .staff-action-icon { background: rgb(224 181 101 / 24%); color: var(--ys-gold); }
-.staff-action.tone-blue .staff-action-icon { background: rgb(13 110 253 / .16); color: #7cb4ff; }
+.staff-action.tone-blue .staff-action-icon { background: #d9e4ea; color: #35546a; }
 .staff-action.tone-slate .staff-action-icon { color: #3c5348; }
 
 .staff-action-text {

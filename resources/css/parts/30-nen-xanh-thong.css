@@ -47,7 +47,8 @@
     .movie-card, .feature-box, .service-card, .card, .voucher-note, .cinema-panel, .ys-panel, .ys-showtime-card,
     .showtime-card, .schedule-cinema-card, .seat-stage, .booking-total-bar, .payment-option, .hold-timer-panel,
     .account-card, .pay-method, .snack-item, .e-ticket, .checkout-mobile-bar, .modal-content, .ticket-card, .news-card,
-    .promotion-card, .admin-stat-card, .admin-panel, .admin-dashboard-filters, .ys-empty-state, .accordion-item
+    .promotion-card, .admin-stat-card, .admin-panel, .admin-dashboard-filters, .ys-empty-state, .accordion-item,
+    .staff-today-date, .staff-action, .pos-showtime, .admin-quick-action, .service-shortcut, .movie-schedule-empty, .list-group-item
 ) {
     color: var(--ys-ink);
 }
@@ -97,6 +98,45 @@ footer {
     color: #22382f;
     background: #e0b565;
     border-color: #e0b565;
+}
+
+/* Rê chuột hoặc đang chọn: luôn là màu đặc, không dùng màu trong suốt vì nền xanh sẽ lộ ra làm chìm chữ. */
+.service-shortcut:hover,
+.catalog-tabs a:not(.active):hover,
+.ticket-tabs a:not(.active):hover,
+.payment-option:has(input:checked),
+.pos-showtime.active {
+    color: #22382f;
+    background: #f3d9a4 !important;
+    border-color: #c2924a;
+}
+
+.account-menu-toggle:is(:hover, :focus-visible, .show),
+.admin-pro-link:hover,
+.admin-pro-link.active {
+    color: #f8efdc;
+    background: #41695a;
+    border-color: #e0b565;
+}
+
+.admin-pro-link.active i {
+    color: #f0cf8d;
+}
+
+:is(.navbar-search, .admin-pro-search) :is(.bi, .btn, .btn:hover) {
+    color: #22382f;
+}
+
+.ys-thumb-56 .bi-cup-straw {
+    color: #22382f;
+}
+
+.admin-pro-main code {
+    color: #8f3636;
+}
+
+.movie-favorite .btn-dark:hover {
+    color: #f8efdc !important;
 }
 
 /* Tên phim ở trang chọn ghế nằm thẳng trên nền, không có khung. */
