@@ -37,10 +37,10 @@
                             type="number"
                             name="{{ $seatType }}"
                             class="form-control"
-                            min="1"
-                            max="99999999.99"
-                            step="1000"
-                            value="{{ old($seatType, $basePrices[$seatType]->amount ?? config('pricing.base_prices.'.$seatType)) }}"
+                            min="{{ \App\Support\PriceLimits::BASE_MIN }}"
+                            max="{{ \App\Support\PriceLimits::BASE_MAX }}"
+                            step="1"
+                            value="{{ old($seatType, (int) ($basePrices[$seatType]->amount ?? config('pricing.base_prices.'.$seatType))) }}"
                             required
                         >
                     </div>
@@ -341,7 +341,7 @@
 
                 <div class="col-md-3">
                     <label class="form-label">Giá trị (đ hoặc %)</label>
-                    <input type="number" name="amount" class="form-control" min="0" step="1000" required>
+                    <input type="number" name="amount" class="form-control" min="0" step="any" required>
                 </div>
 
                 <div class="col-md-3">

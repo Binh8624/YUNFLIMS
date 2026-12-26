@@ -10,7 +10,7 @@
             <div class="d-flex flex-wrap justify-content-between gap-3">
                 <div>
                     <span class="hero-kicker">ĐƠN ĐỒ ĂN</span>
-                    <h1 class="h3 mt-2">{{ $order->order_code }}</h1>
+                    <h1 class="h3 mt-2 text-break">{{ $order->order_code }}</h1>
                     <p class="text-secondary">Tạo lúc {{ $order->created_at->format('d/m/Y H:i') }}</p>
                 </div>
                 <div class="text-end">

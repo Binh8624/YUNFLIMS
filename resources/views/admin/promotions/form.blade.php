@@ -46,11 +46,11 @@
             </div>
             <div class="col-md-4">
                 <label for="promo-max" class="form-label">Giảm tối đa (đ)</label>
-                <input id="promo-max" type="number" name="max_discount_amount" class="form-control" min="0" step="1000" value="{{ old('max_discount_amount', $promotion->max_discount_amount !== null ? (float) $promotion->max_discount_amount : null) }}">
+                <input id="promo-max" type="number" name="max_discount_amount" class="form-control" min="0" step="1" value="{{ old('max_discount_amount', $promotion->max_discount_amount !== null ? (float) $promotion->max_discount_amount : null) }}">
             </div>
             <div class="col-md-4">
                 <label for="promo-min" class="form-label">Đơn tối thiểu (đ)</label>
-                <input id="promo-min" type="number" name="min_order_amount" class="form-control" min="0" step="1000" value="{{ old('min_order_amount', (float) $promotion->min_order_amount) }}">
+                <input id="promo-min" type="number" name="min_order_amount" class="form-control" min="0" step="1" value="{{ old('min_order_amount', (float) $promotion->min_order_amount) }}">
             </div>
             <div class="col-md-4">
                 <label for="promo-limit" class="form-label">Tổng lượt dùng</label>

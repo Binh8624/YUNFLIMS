@@ -37,7 +37,7 @@
                 @csrf
                 <div class="col-md-3">
                     <label class="form-label" for="counted_cash">Tiền mặt đếm thực tế (đ)</label>
-                    <input id="counted_cash" name="counted_cash" type="number" min="0" step="1000" class="form-control" required value="{{ old('counted_cash') }}">
+                    <input id="counted_cash" name="counted_cash" type="number" min="0" step="1" class="form-control" required value="{{ old('counted_cash') }}">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="handed_to">Bàn giao cho</label>
@@ -74,7 +74,7 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label" for="opening_cash">Tiền đầu ca (đ)</label>
-                        <input id="opening_cash" name="opening_cash" type="number" min="0" max="100000000" step="1000" class="form-control" required value="{{ old('opening_cash', 0) }}">
+                        <input id="opening_cash" name="opening_cash" type="number" min="0" max="100000000" step="1" class="form-control" required value="{{ old('opening_cash', 0) }}">
                     </div>
                     <div class="col-md-3"><button class="btn btn-danger w-100" type="submit">Mở ca</button></div>
                 </form>

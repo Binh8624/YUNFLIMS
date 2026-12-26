@@ -5,7 +5,7 @@
 @section('content')
 <div class="container-fluid py-4 px-lg-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div><h1 class="h2 fw-bold mb-1">Đơn {{ $booking->booking_code }}</h1><p class="text-secondary mb-0">Tạo lúc {{ $booking->created_at->format('d/m/Y H:i') }}</p></div>
+        <div><h1 class="h2 fw-bold mb-1 text-break">Đơn {{ $booking->booking_code }}</h1><p class="text-secondary mb-0">Tạo lúc {{ $booking->created_at->format('d/m/Y H:i') }}</p></div>
         {{-- Quay lại đúng trang danh sách (bộ lọc, trang) vừa mở; vào từ nơi khác hoặc sau khi hủy đơn thì về danh sách đơn. --}}
         @php
             $listUrl = route('admin.bookings.index');

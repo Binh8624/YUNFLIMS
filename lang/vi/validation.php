@@ -287,6 +287,8 @@ return [
         'proofs.*' => 'ảnh giấy tờ',
         'proof.*' => 'kết quả kiểm tra giấy tờ',
         'proof' => 'ảnh giấy tờ',
+        'times' => 'giờ chiếu',
+        'times.*' => 'giờ chiếu',
         'room_ids' => 'phòng chiếu',
         'room_ids.*' => 'phòng chiếu',
         'movie_ids' => 'phim',
