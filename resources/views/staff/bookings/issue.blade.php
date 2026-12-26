@@ -15,7 +15,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <span class="hero-kicker">QUẦY VÉ</span>
-            <h1 class="h3 mt-1 mb-0">Nhận vé tại quầy · {{ $booking->booking_code }}</h1>
+            <h1 class="h3 mt-1 mb-0 text-break">Nhận vé tại quầy · {{ $booking->booking_code }}</h1>
         </div>
         <form method="POST" action="{{ route('staff.tickets.lookup') }}" class="d-flex gap-2">
             @csrf

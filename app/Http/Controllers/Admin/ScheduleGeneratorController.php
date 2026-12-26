@@ -134,6 +134,8 @@ class ScheduleGeneratorController extends Controller
             'break_minutes.integer' => 'Khoảng nghỉ phải là số phút nguyên.',
             'break_minutes.min' => 'Khoảng nghỉ giữa hai suất tối thiểu 10 phút để dọn phòng.',
             'break_minutes.max' => 'Khoảng nghỉ không được vượt quá 180 phút.',
+            'times.required' => 'Vui lòng chọn ít nhất một giờ chiếu.',
+            'room_ids.required' => 'Vui lòng chọn ít nhất một phòng chiếu.',
             'room_ids.size' => 'Chế độ lấp lịch trong ngày chỉ chọn đúng một phòng chiếu.',
             'starts_on.before' => 'Chỉ xếp lịch trong vòng một năm tới.',
             'ends_on.before' => 'Chỉ xếp lịch trong vòng một năm tới.',

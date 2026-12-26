@@ -11,7 +11,7 @@
             <div class="d-flex flex-wrap justify-content-between gap-3">
                 <div>
                     <span class="hero-kicker">VÉ XEM PHIM</span>
-                    <h1 class="h3 mt-2">{{ $booking->booking_code }}</h1>
+                    <h1 class="h3 mt-2 text-break">{{ $booking->booking_code }}</h1>
                     <p class="text-secondary">Tạo lúc {{ $booking->created_at->format('d/m/Y H:i') }} · Nhân viên: {{ $booking->seller?->name ?? 'Đặt trực tuyến' }}</p>
                 </div>
                 <div class="text-end">

@@ -38,7 +38,7 @@
             </div>
             <div class="col-md-6">
                 <label for="product-price" class="form-label">Giá bán (đ) *</label>
-                <input id="product-price" type="number" name="price" class="form-control" min="0" max="99999999.99" step="0.01" value="{{ old('price', $product->price) }}" required>
+                <input id="product-price" type="number" name="price" class="form-control" min="1000" max="5000000" step="1" value="{{ old('price', $product->price !== null ? (int) $product->price : null) }}" required>
             </div>
         </div>
 

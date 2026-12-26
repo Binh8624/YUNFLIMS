@@ -50,7 +50,7 @@
                 @csrf
                 <div class="col-md-3">
                     <label class="form-label" for="counted_cash">Tiền mặt đếm thực tế (đ)</label>
-                    <input id="counted_cash" name="counted_cash" type="number" min="0" step="1000" class="form-control" required value="{{ old('counted_cash') }}">
+                    <input id="counted_cash" name="counted_cash" type="number" min="0" step="1" class="form-control" required value="{{ old('counted_cash') }}">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="handed_to">Bàn giao cho</label>

@@ -75,7 +75,7 @@
 </div>
 <div class="col-md-3">
     <label class="form-label">Giá trị (đ hoặc %)</label>
-    <input type="number" name="amount" class="form-control" min="0" step="1000" value="{{ old('amount', $rule?->amount) }}" required>
+    <input type="number" name="amount" class="form-control" min="0" step="any" value="{{ old('amount', $rule ? (float) $rule->amount : null) }}" required>
 </div>
 <div class="col-md-3">
     <label class="form-label">Có hiệu lực từ</label>

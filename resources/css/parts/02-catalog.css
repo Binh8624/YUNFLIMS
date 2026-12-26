@@ -42,9 +42,9 @@
 }
 
 .cinema-hero .carousel-indicators {
-    z-index: 3;
+    z-index: 4; /* nằm trên mũi tên "Phim trước", nếu không thì không bấm được vạch đầu tiên */
     right: auto;
-    bottom: 1.5rem;
+    bottom: calc(1.5rem - 10px);
     left: max(calc((100vw - 1320px) / 2 + 12px), 1.25rem);
     justify-content: flex-start;
     margin: 0;
@@ -53,8 +53,8 @@
 .cinema-hero .carousel-indicators [data-bs-target] {
     width: 1.5rem;
     height: 3px;
-    border: 0;
-    border-radius: 2px;
+    border: 0 solid transparent;
+    border-width: 10px 0; /* vùng bấm cao hơn vạch nhìn thấy */
 }
 
 .cinema-hero .carousel-control-prev,
