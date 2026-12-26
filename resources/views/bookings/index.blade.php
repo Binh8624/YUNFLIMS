@@ -113,11 +113,12 @@
                             </div>
                         </div>
 
-                        @foreach ($movieShowtimes->groupBy('room_id') as $roomShowtimes)
+                        @foreach ($movieShowtimes->groupBy(fn ($showtime) => $showtime->room_id.'-'.$showtime->format_id) as $roomShowtimes)
                             @php($firstShowtime = $roomShowtimes->first())
                             <div class="schedule-room">
                                 <div class="schedule-room-heading">
                                     <strong>{{ $firstShowtime->room->name }}</strong>
+                                    <span>· {{ $firstShowtime->format->name }}</span>
                                 </div>
                                 <div class="schedule-time-list">
                                     @foreach ($roomShowtimes as $showtime)
