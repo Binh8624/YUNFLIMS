@@ -1,0 +1,641 @@
+/* ===== Đầu trang dùng chung, trang tin tức & ưu đãi, biểu mẫu đăng bài ===== */
+
+/* Đầu trang: mọi trang khách cùng lề trái, cùng cỡ chữ, không đóng khung. */
+.page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-bottom: 2rem;
+}
+
+.page-heading-copy {
+    min-width: 0;
+    flex: 1 1 320px;
+}
+
+.page-heading h1 {
+    margin: .5rem 0 0;
+    color: #fff;
+    font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+    line-height: 1.2;
+}
+
+.page-heading p {
+    max-width: 80ch;
+    margin: .5rem 0 0;
+    color: var(--ys-muted);
+}
+
+.page-heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+/* Trang chữ dài: khung rộng bằng các trang khác, dòng chữ vẫn vừa mắt. */
+.info-page .ys-info-card p,
+.info-page .ys-info-card li {
+    max-width: 90ch;
+}
+
+/* Ô giờ chiếu chỉ còn giờ bắt đầu: chữ to hơn, nằm giữa ô. */
+.schedule-page .schedule-time {
+    min-width: 5.25rem;
+    min-height: 2.75rem;
+    justify-content: center;
+    font-size: 1.1rem;
+}
+
+/* ---------- Thẻ bài ---------- */
+.news-card,
+.news-article,
+.news-aside-item,
+.news-row {
+    --news-tone: #d6d6de;
+    --news-glow: rgb(255 255 255 / 9%);
+}
+
+.is-event:is(.news-card, .news-article, .news-aside-item, .news-row) {
+    --news-tone: var(--ys-gold);
+    --news-glow: rgb(245 196 81 / 20%);
+}
+
+.is-notice:is(.news-card, .news-article, .news-aside-item, .news-row) {
+    --news-tone: #ff9aa0;
+    --news-glow: rgb(229 9 20 / 26%);
+}
+
+.news-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.news-grid.is-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.news-card {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    overflow: hidden;
+    flex-direction: column;
+    background: var(--ys-card);
+    border: 1px solid var(--ys-border);
+    border-radius: var(--ys-radius);
+    transition: border-color .2s ease, background-color .2s ease;
+}
+
+.news-card:has(a):hover,
+.news-card:focus-within {
+    background: #22222a;
+    border-color: #6a6a78;
+}
+
+.news-card.is-lead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+
+.news-card.is-lead + .news-grid {
+    margin-top: 1.5rem;
+}
+
+.news-card-photo {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    background: #141419;
+}
+
+.news-card-photo img,
+.news-aside-photo img,
+.news-row-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Bài chưa có ảnh: ánh đèn chiếu trên nền tối, hai dải lỗ phim ở mép. */
+.news-art {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    place-items: center;
+    color: var(--news-tone);
+    background:
+        repeating-linear-gradient(90deg, transparent 0 14px, #35353f 14px 28px) 0 12px / 100% 9px no-repeat,
+        repeating-linear-gradient(90deg, transparent 0 14px, #35353f 14px 28px) 0 calc(100% - 12px) / 100% 9px no-repeat,
+        radial-gradient(ellipse at 50% 45%, var(--news-glow), transparent 62%),
+        #17171d;
+    font-size: clamp(2.6rem, 5vw, 4rem);
+}
+
+.news-art[hidden] {
+    display: none;
+}
+
+.news-card-copy {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.25rem 1.35rem 1.35rem;
+}
+
+.news-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .85rem;
+    margin: 0 0 .75rem;
+    color: #b9b9c3;
+    font-size: .875rem;
+}
+
+.news-type {
+    padding: .15rem .65rem;
+    color: #17171c;
+    background: var(--news-tone);
+    border-radius: 99px;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.news-card-title {
+    margin: 0 0 .5rem;
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: 650;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.news-card-title a {
+    color: #fff;
+    text-decoration: none;
+}
+
+/* Bấm chỗ nào trên thẻ cũng mở bài. */
+.news-card-title a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
+.news-card-title a:focus-visible {
+    outline: none;
+}
+
+.news-card:has(a:focus-visible) {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+}
+
+.news-card-summary {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0 0 1.1rem;
+    color: #c9c9d1;
+    font-size: .95rem;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.news-card-more {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: auto;
+    color: #ff9aa0;
+    font-size: .9rem;
+    font-weight: 650;
+}
+
+.news-card:hover .news-card-more {
+    color: #fff;
+}
+
+/* Hình cao theo thẻ và không bao giờ rộng hơn cột của nó, dù tiêu đề dài mấy dòng. */
+.news-card.is-lead .news-card-photo {
+    width: 100%;
+    height: 100%;
+    min-height: clamp(260px, 30vw, 420px);
+    aspect-ratio: auto;
+}
+
+.news-card.is-lead .news-card-photo > * {
+    position: absolute;
+    inset: 0;
+}
+
+.news-card.is-lead .news-card-copy {
+    justify-content: center;
+    padding: clamp(1.5rem, 3vw, 2.75rem);
+}
+
+.news-card.is-lead .news-card-title {
+    margin-bottom: .75rem;
+    font-size: clamp(1.45rem, 2.4vw, 2rem);
+    line-height: 1.3;
+}
+
+.news-card.is-lead .news-card-summary {
+    font-size: 1.05rem;
+    -webkit-line-clamp: 4;
+}
+
+.news-card.is-lead .news-card-more {
+    margin-top: .25rem;
+}
+
+.news-empty {
+    padding: 3rem 1.5rem;
+    text-align: center;
+}
+
+.news-empty > i {
+    display: block;
+    margin-bottom: .75rem;
+    color: #ff9aa0;
+    font-size: 2.4rem;
+}
+
+.news-offers {
+    margin-top: 3.5rem;
+}
+
+/* ---------- Mã giảm giá dạng tấm vé ---------- */
+.offer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+    gap: 1.5rem;
+}
+
+.offer-ticket {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    background: var(--ys-card);
+    border: 1px solid var(--ys-border);
+    border-radius: var(--ys-radius);
+}
+
+.offer-ticket-head {
+    padding: 1.35rem 1.4rem .25rem;
+}
+
+.offer-ticket-value {
+    margin: 0 0 .35rem;
+    color: var(--ys-gold);
+    font-size: 1.3rem;
+    font-weight: 750;
+    line-height: 1.3;
+}
+
+.offer-ticket h3 {
+    margin: 0 0 .35rem;
+    color: #fff;
+    font-size: 1.05rem;
+    line-height: 1.4;
+}
+
+.offer-ticket-text {
+    margin: 0;
+    color: #c9c9d1;
+    font-size: .92rem;
+}
+
+.offer-ticket-terms {
+    margin: .6rem 0 1.25rem;
+    padding: 0 1.4rem 0 2.5rem;
+    color: #b9b9c3;
+    font-size: .9rem;
+}
+
+/* Đường xé vé: nét đứt và hai vết khuyết ở hai mép. */
+.offer-ticket-code {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: auto;
+    padding: 1.1rem 1.4rem;
+    border-top: 2px dashed #494954;
+}
+
+.offer-ticket-code::before,
+.offer-ticket-code::after {
+    position: absolute;
+    top: -11px;
+    width: 11px;
+    height: 20px;
+    background: var(--ys-bg);
+    border: 1px solid var(--ys-border);
+    content: "";
+}
+
+.offer-ticket-code::before {
+    left: -1px;
+    border-left: 0;
+    border-radius: 0 20px 20px 0;
+}
+
+.offer-ticket-code::after {
+    right: -1px;
+    border-right: 0;
+    border-radius: 20px 0 0 20px;
+}
+
+.offer-ticket-code span {
+    min-width: 0;
+}
+
+.offer-ticket-code small {
+    display: block;
+    color: #b9b9c3;
+    font-size: .8rem;
+}
+
+.offer-ticket-code strong {
+    display: block;
+    color: #fff;
+    font-size: 1.1rem;
+    letter-spacing: .04em;
+    overflow-wrap: anywhere;
+}
+
+.offer-ticket-code .btn {
+    flex: 0 0 auto;
+}
+
+/* ---------- Trang đọc bài ---------- */
+.news-back {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1.5rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.news-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+}
+
+.news-article {
+    max-width: 780px;
+}
+
+.news-article h1 {
+    margin: 0 0 1rem;
+    color: #fff;
+    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.news-article-summary {
+    margin: 0 0 1.75rem;
+    color: #d6d6de;
+    font-size: 1.15rem;
+}
+
+.news-article-photo {
+    display: block;
+    width: 100%;
+    max-height: 560px;
+    margin-bottom: 1.75rem;
+    border-radius: var(--ys-radius);
+    object-fit: cover;
+}
+
+.news-article-body {
+    padding-top: 1.75rem;
+    color: #e6e6ec;
+    border-top: 1px solid var(--ys-border);
+    font-size: 1.05rem;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.news-article-photo ~ .news-article-body {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.news-article-body p,
+.news-article-body ul {
+    margin: 0 0 1.25rem;
+}
+
+.news-article-body ul {
+    padding-left: 1.35rem;
+}
+
+.news-article-body li + li {
+    margin-top: .4rem;
+}
+
+.news-article-body li::marker {
+    color: #ff5a63;
+}
+
+.news-article-body h2 {
+    margin: 2rem 0 .75rem;
+    color: #fff;
+    font-size: 1.35rem;
+    line-height: 1.4;
+}
+
+.news-article-body h2:first-child {
+    margin-top: 0;
+}
+
+.news-article-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-top: 2rem;
+}
+
+.news-aside {
+    position: sticky;
+    top: 6.5rem;
+}
+
+.news-aside .section-title {
+    margin-bottom: 1rem;
+    font-size: 1.25rem;
+}
+
+.news-aside-item {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: .9rem;
+    align-items: center;
+    padding: .85rem 0;
+    color: #fff;
+    border-top: 1px solid var(--ys-border);
+    text-decoration: none;
+}
+
+.news-aside-photo,
+.news-row-photo {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    border-radius: .55rem;
+}
+
+:is(.news-aside-photo, .news-row-photo) .news-art {
+    background: radial-gradient(ellipse at 50% 45%, var(--news-glow), transparent 70%), #1f1f27;
+    font-size: 1.5rem;
+}
+
+.news-aside-copy strong {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: .95rem;
+    font-weight: 650;
+    line-height: 1.4;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.news-aside-copy small {
+    display: block;
+    margin-top: .25rem;
+    color: #b9b9c3;
+    font-size: .82rem;
+}
+
+.news-aside-item:hover strong {
+    color: #ffc2c6;
+}
+
+/* ---------- Khu quản lý ---------- */
+.news-row {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+}
+
+.news-row-photo {
+    width: 84px;
+    flex: 0 0 auto;
+}
+
+.news-row-title {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .6rem;
+}
+
+.news-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.news-form-side {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.news-file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1rem;
+    color: #c9c9d1;
+    overflow-wrap: anywhere;
+}
+
+.news-file input:focus-visible + label {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+}
+
+.news-form [hidden] {
+    display: none !important;
+}
+
+@media (max-width: 991px) {
+    .news-grid,
+    .news-grid.is-two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .news-layout,
+    .news-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .news-aside {
+        position: static;
+    }
+}
+
+@media (max-width: 767px) {
+    .home-section-heading .section-title {
+        font-size: 1.2rem;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .home-see-all {
+        flex: 0 0 auto;
+    }
+
+    .news-row-photo {
+        display: none;
+    }
+
+    .news-row,
+    .news-row-title {
+        justify-content: flex-end;
+    }
+
+    .news-card.is-lead,
+    .news-grid,
+    .news-grid.is-two {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.1rem;
+    }
+
+    .news-card.is-lead {
+        display: flex;
+    }
+
+    .news-card.is-lead .news-card-photo {
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 16 / 9;
+    }
+
+    .news-card.is-lead .news-card-copy {
+        padding: 1.25rem 1.35rem 1.35rem;
+    }
+
+    .news-card.is-lead + .news-grid {
+        margin-top: 1.1rem;
+    }
+
+    .news-article-foot .btn {
+        flex: 1 1 100%;
+    }
+}

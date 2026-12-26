@@ -4,12 +4,8 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="mx-auto ys-page-xwide">
-        <div class="text-center mb-5">
-            <span class="hero-kicker">LIÊN HỆ</span>
-            <h1 class="fw-bold mt-2">Liên hệ với rạp</h1>
-            <p class="text-secondary mx-auto mb-0 ys-page-medium">Đến quầy vé hoặc gọi cho rạp gần bạn. Khi hỏi về vé đã đặt, bạn mang theo mã đặt vé nhé.</p>
-        </div>
+    <div class="info-page">
+        <x-page-heading kicker="LIÊN HỆ" title="Liên hệ với rạp" lead="Đến quầy vé hoặc gọi cho rạp gần bạn. Khi hỏi về vé đã đặt, bạn mang theo mã đặt vé nhé." />
         <div class="row g-3 mb-5">
             @forelse ($cinemas as $cinema)
                 <div class="{{ $cinemas->count() === 1 ? 'col-12' : 'col-md-6' }}">

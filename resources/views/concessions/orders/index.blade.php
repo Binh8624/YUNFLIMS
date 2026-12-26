@@ -4,13 +4,7 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-        <div>
-            <span class="hero-kicker">TÀI KHOẢN CỦA BẠN</span>
-            <h1 class="section-title mt-2 mb-0">Đơn đồ ăn của tôi</h1>
-        </div>
-        <a href="{{ route('concessions.index') }}" class="btn btn-red"><i class="bi bi-cup-straw me-2"></i>Đặt đồ ăn</a>
-    </div>
+    <x-page-heading kicker="TÀI KHOẢN CỦA BẠN" title="Đơn đồ ăn của tôi" />
 
     @if ($orders->isEmpty())
         <div class="alert alert-secondary border-0">Bạn chưa có đơn đồ ăn nào.</div>

@@ -4,12 +4,8 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="mx-auto ys-page-xwide">
-        <div class="text-center mb-5">
-            <span class="hero-kicker">VỀ YUNFLIMS</span>
-            <h1 class="fw-bold mt-2">Rạp chiếu phim YUNFLIMS</h1>
-            <p class="text-secondary mx-auto mb-0 ys-page-medium">Chọn phim, chọn đúng ghế mình thích, thanh toán rồi đến rạp nhận vé.</p>
-        </div>
+    <div class="info-page">
+        <x-page-heading kicker="VỀ YUNFLIMS" title="Rạp chiếu phim YUNFLIMS" lead="Chọn phim, chọn đúng ghế mình thích, thanh toán rồi đến rạp nhận vé." />
         <div class="row g-3 mb-5">
             <div class="col-md-4">
                 <div class="feature-box h-100">

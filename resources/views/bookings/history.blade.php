@@ -20,17 +20,11 @@
 @endphp
 
 @section('content')
-<div class="container py-4 py-lg-5 ys-page-xwide">
-    <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-3">
-        <div>
-            <span class="hero-kicker">TÀI KHOẢN CỦA BẠN</span>
-            <h1 class="section-title mt-2 mb-0">Vé của tôi</h1>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('payments.history') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>Giao dịch</a>
-            <a href="{{ route('concession-orders.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-cup-straw me-1" aria-hidden="true"></i>Đơn đồ ăn</a>
-        </div>
-    </div>
+<div class="container py-5">
+    <x-page-heading kicker="TÀI KHOẢN CỦA BẠN" title="Vé của tôi">
+        <a href="{{ route('payments.history') }}" class="btn btn-outline-light"><i class="bi bi-clock-history me-2" aria-hidden="true"></i>Giao dịch</a>
+        <a href="{{ route('concession-orders.index') }}" class="btn btn-outline-light"><i class="bi bi-cup-straw me-2" aria-hidden="true"></i>Đơn đồ ăn</a>
+    </x-page-heading>
 
     <nav class="ticket-tabs mb-4" aria-label="Lọc vé">
         @foreach ($tabs as $key => $label)

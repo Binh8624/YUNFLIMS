@@ -61,10 +61,7 @@
                     <a class="nav-link {{ request()->routeIs('showtimes.*', 'bookings.seats') ? 'active' : '' }}" @if (request()->routeIs('showtimes.*', 'bookings.seats')) aria-current="page" @endif href="{{ route('showtimes.index') }}">Lịch chiếu</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('concessions.*') ? 'active' : '' }}" @if (request()->routeIs('concessions.*')) aria-current="page" @endif href="{{ route('concessions.index') }}">Bắp nước</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('services.vouchers', 'services.gift-cards') ? 'active' : '' }}" @if (request()->routeIs('services.vouchers', 'services.gift-cards')) aria-current="page" @endif href="{{ route('services.vouchers') }}">Ưu đãi</a>
+                    <a class="nav-link {{ request()->routeIs('news.*', 'services.gift-cards') ? 'active' : '' }}" @if (request()->routeIs('news.*', 'services.gift-cards')) aria-current="page" @endif href="{{ route('news.index') }}">Tin tức &amp; ưu đãi</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('services.index') ? 'active' : '' }}" @if (request()->routeIs('services.index')) aria-current="page" @endif href="{{ route('services.index') }}">Rạp &amp; hỗ trợ</a>
@@ -142,16 +139,16 @@
             <div class="col-6 col-md">
                 <h2 class="footer-title">Xem phim</h2>
                 <ul class="footer-links">
-                    <li><a href="{{ route('home') }}#movies">Phim đang chiếu</a></li>
-                    <li><a href="{{ route('home') }}#coming-soon">Phim sắp chiếu</a></li>
+                    <li><a href="{{ route('movies.index', ['status' => 'now_showing']) }}">Phim đang chiếu</a></li>
+                    <li><a href="{{ route('movies.index', ['status' => 'coming_soon']) }}">Phim sắp chiếu</a></li>
                     <li><a href="{{ route('showtimes.index') }}">Lịch chiếu</a></li>
-                    <li><a href="{{ route('concessions.index') }}">Bắp nước</a></li>
                 </ul>
             </div>
             <div class="col-6 col-md">
-                <h2 class="footer-title">Ưu đãi</h2>
+                <h2 class="footer-title">Tin tức &amp; ưu đãi</h2>
                 <ul class="footer-links">
-                    <li><a href="{{ route('services.vouchers') }}">Khuyến mãi</a></li>
+                    <li><a href="{{ route('news.index') }}">Tin tức và sự kiện</a></li>
+                    <li><a href="{{ route('news.index', ['type' => 'offer']) }}">Mã giảm giá</a></li>
                     <li><a href="{{ route('membership.index') }}">Thành viên &amp; điểm</a></li>
                     <li><a href="{{ route('services.gift-cards') }}">Thẻ quà tặng</a></li>
                 </ul>

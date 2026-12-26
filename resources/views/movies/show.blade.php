@@ -176,12 +176,12 @@
 
                     <div class="row g-3">
                         @foreach ($movie->gallery as $image)
-                            <div class="col-6 col-md-4">
+                            <div class="col-6">
                                 <a href="{{ $image }}" target="_blank" rel="noopener noreferrer">
                                     <img
                                         src="{{ $image }}"
                                         alt="Hình ảnh {{ $movie->title }}"
-                                        class="img-fluid rounded movie-gallery-image"
+                                        class="rounded movie-gallery-image"
                                         loading="lazy"
                                     >
                                 </a>
@@ -388,7 +388,9 @@
 
     .movie-gallery-image {
         width: 100%;
-        height: 180px;
+        display: block;
+        height: auto;
+        aspect-ratio: 16 / 9;
         object-fit: cover;
         border: 1px solid #3a3a43;
         transition: transform .2s ease;

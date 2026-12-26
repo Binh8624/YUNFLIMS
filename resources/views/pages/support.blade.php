@@ -5,12 +5,8 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="mx-auto ys-page-xwide">
-        <div class="text-center mb-5">
-            <span class="hero-kicker">TRUNG TÂM HỖ TRỢ</span>
-            <h1 class="text-white fw-bold">Trung tâm hỗ trợ</h1>
-            <p class="text-secondary">Giải đáp những câu hỏi thường gặp khi sử dụng YUNFLIMS.</p>
-        </div>
+    <div class="info-page">
+        <x-page-heading kicker="TRUNG TÂM HỖ TRỢ" title="Trung tâm hỗ trợ" lead="Giải đáp những câu hỏi thường gặp khi sử dụng YUNFLIMS." />
 
         <div class="accordion" id="supportAccordion">
             @php

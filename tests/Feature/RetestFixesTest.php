@@ -234,6 +234,5 @@ class RetestFixesTest extends TestCase
     {
         $this->get('/showtimes?date=abc&cinema_id=999999')->assertOk();
         $this->get('/movies?genre[]=x&sort=drop')->assertOk();
-        $this->get('/concessions?category=abc')->assertOk();
     }
 }

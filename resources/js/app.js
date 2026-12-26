@@ -328,29 +328,32 @@ document.querySelectorAll('[data-quick-booking]').forEach((form) => {
     });
 })();
 
-// Nút lọc thể loại trên trang chủ: ẩn/hiện thẻ phim ngay, không tải lại trang.
-document.querySelectorAll('[data-genre-filter]').forEach((group) => {
-    const grid = document.querySelector(group.dataset.genreFilter);
-    const emptyMessage = grid?.parentElement.querySelector('[data-genre-empty]');
-    if (!grid) return;
-
-    group.addEventListener('click', (event) => {
-        const chip = event.target.closest('[data-genre]');
-        if (!chip) return;
-        const genre = chip.dataset.genre;
-        let visible = 0;
-
-        group.querySelectorAll('[data-genre]').forEach((button) => {
-            const isActive = button === chip;
-            button.classList.toggle('active', isActive);
-            button.setAttribute('aria-pressed', String(isActive));
-        });
-        grid.querySelectorAll(':scope > [data-genres]').forEach((card) => {
-            const show = genre === '' || card.dataset.genres.split('|').includes(genre);
-            card.hidden = !show;
-            if (show) visible += 1;
-        });
-        emptyMessage?.classList.toggle('d-none', visible > 0);
+// Mã giảm giá: bấm để chép mã, nút báo lại ngay tại chỗ.
+document.querySelectorAll('[data-copy-text]').forEach((button) => {
+    const label = button.querySelector('[data-copy-label]') ?? button;
+    const original = label.textContent;
+    button.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(button.dataset.copyText);
+        } catch {
+            // Trang mở bằng địa chỉ http:// thì trình duyệt không cho dùng cách trên.
+            const field = document.createElement('textarea');
+            field.value = button.dataset.copyText;
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            document.body.append(field);
+            field.select();
+            const copied = document.execCommand('copy');
+            field.remove();
+            button.focus();
+            if (!copied) {
+                label.textContent = 'Chưa chép được';
+                setTimeout(() => { label.textContent = original; }, 2000);
+                return;
+            }
+        }
+        label.textContent = 'Đã chép';
+        setTimeout(() => { label.textContent = original; }, 2000);
     });
 });
 
@@ -480,4 +483,67 @@ document.querySelectorAll('input[type="date"]:not([data-no-date-hint])').forEach
     input.addEventListener('input', render);
     input.addEventListener('change', render);
     render();
+});
+
+// Biểu mẫu đăng bài tin tức: xem trước thẻ bài ngay khi gõ, đếm chữ, ẩn ô ngày khi không phải sự kiện.
+document.querySelectorAll('[data-news-form]').forEach((form) => {
+    const field = (name) => form.elements.namedItem(name);
+    const preview = form.querySelector('[data-news-preview]');
+    const part = (name) => preview.querySelector(`[data-preview-${name}]`);
+    const photo = part('photo');
+    const savedImage = photo.getAttribute('src') || '';
+    let chosenImage = '';
+
+    const refresh = () => {
+        const type = field('type').selectedOptions[0];
+        const isEvent = type.value === 'event';
+        const card = preview.querySelector('.news-card');
+        card.classList.remove('is-news', 'is-event', 'is-notice');
+        card.classList.add(`is-${type.value}`);
+        part('type').textContent = type.textContent.trim();
+        part('icon').className = `bi ${type.dataset.icon}`;
+        part('title').textContent = field('title').value.trim() || 'Tiêu đề bài';
+        part('summary').textContent = field('summary').value.trim() || 'Tóm tắt một hai câu sẽ hiện ở đây.';
+        form.querySelectorAll('[data-event-only]').forEach((box) => { box.hidden = !isEvent; });
+
+        const image = chosenImage || (field('remove_image')?.checked ? '' : savedImage);
+        photo.hidden = image === '';
+        if (image) photo.src = image;
+        part('art').hidden = image !== '';
+    };
+
+    form.querySelectorAll('[data-count-for]').forEach((counter) => {
+        const input = field(counter.dataset.countFor);
+        const count = () => { counter.textContent = `${input.value.length}/${input.maxLength} chữ cái`; };
+        input.addEventListener('input', count);
+        count();
+    });
+
+    field('image').addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        form.querySelector('[data-file-name]').textContent = file ? file.name : (savedImage ? 'Đang dùng ảnh đã lưu' : 'Chưa chọn ảnh');
+        if (chosenImage) URL.revokeObjectURL(chosenImage);
+        chosenImage = file && file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
+        refresh();
+    });
+
+    // Hai nút trên ô nội dung: thêm dấu đầu dòng cho những dòng đang chọn.
+    form.querySelectorAll('[data-insert]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const content = field('content');
+            const mark = button.dataset.insert;
+            const from = content.value.lastIndexOf('\n', content.selectionStart - 1) + 1;
+            const nextBreak = content.value.indexOf('\n', content.selectionEnd);
+            const to = nextBreak === -1 ? content.value.length : nextBreak;
+            const lines = content.value.slice(from, to).split('\n')
+                .map((line) => mark + line.replace(/^(#+|[-•])\s+/, ''))
+                .join('\n');
+            content.setRangeText(lines, from, to, 'end');
+            content.focus();
+        });
+    });
+
+    form.addEventListener('input', refresh);
+    form.addEventListener('change', refresh);
+    refresh();
 });

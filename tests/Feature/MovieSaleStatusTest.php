@@ -48,6 +48,15 @@ class MovieSaleStatusTest extends TestCase
         ]);
     }
 
+    public function test_searching_a_coming_movie_opens_the_coming_tab(): void
+    {
+        $this->movie('Phim Độc Nhất Sắp Tới', 'coming_soon');
+
+        $this->get(route('movies.index', ['search' => 'Độc Nhất Sắp Tới']))->assertOk()
+            ->assertViewHas('status', 'coming_soon')
+            ->assertSee('Phim Độc Nhất Sắp Tới');
+    }
+
     public function test_card_offers_booking_only_when_the_movie_has_showtimes(): void
     {
         $onSale = $this->movie('Phim Có Suất');
@@ -55,8 +64,8 @@ class MovieSaleStatusTest extends TestCase
         $notYet = $this->movie('Phim Chưa Có Suất');
 
         $page = $this->get(route('movies.index', ['search' => 'Suất']))->assertOk();
-        $page->assertSee('Chiếu 19:30 ngày mai')
-            ->assertSee('Chưa mở bán vé')
+        $page->assertDontSee('Chiếu 19:30 ngày mai')
+            ->assertDontSee('Chưa mở bán vé')
             ->assertSee(route('showtimes.index', ['movie_id' => $onSale->id]), false)
             ->assertDontSee(route('showtimes.index', ['movie_id' => $notYet->id]), false);
     }

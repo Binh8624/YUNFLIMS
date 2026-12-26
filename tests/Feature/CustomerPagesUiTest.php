@@ -70,13 +70,21 @@ class CustomerPagesUiTest extends TestCase
         $this->assertStringContainsString("frame-src 'self' https://www.youtube-nocookie.com", $csp);
     }
 
-    public function test_movie_catalog_has_genre_chips(): void
+    public function test_movie_catalog_only_has_the_two_status_tabs(): void
     {
         $this->makeBooking();
 
         $this->get(route('movies.index'))
             ->assertOk()
-            ->assertSee('aria-label="Lọc theo thể loại"', false)
-            ->assertSee('Tất cả thể loại');
+            ->assertViewHas('status', 'now_showing')
+            ->assertSee('status=coming_soon', false)
+            ->assertDontSee('Tất cả phim')
+            ->assertDontSee('Lọc theo thể loại');
+    }
+
+    public function test_old_food_page_leads_to_the_schedule(): void
+    {
+        $this->get('/concessions')->assertRedirect('/showtimes');
+        $this->get(route('home'))->assertDontSee('href="'.url('/concessions').'"', false);
     }
 }

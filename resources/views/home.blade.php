@@ -58,6 +58,9 @@
                                             <span><i class="bi bi-badge-3d" aria-hidden="true"></i>{{ $movie->format->name }}</span>
                                         @endif
                                         <span><i class="bi bi-person-check" aria-hidden="true"></i>{{ $movie->ageRatingFullLabel() }}</span>
+                                        @if ($movie->is_dubbed)
+                                            <span><i class="bi bi-mic" aria-hidden="true"></i>Có lồng tiếng</span>
+                                        @endif
                                         @if ($movie->reviews_count > 0)
                                             <span class="hero-score"><i class="bi bi-star-fill" aria-hidden="true"></i>{{ number_format((float) $movie->reviews_avg_rating, 1, ',', '.') }}/5</span>
                                         @endif
@@ -117,125 +120,34 @@
         </div>
     </section>
 
-    <section class="container quick-booking-wrap" aria-labelledby="quick-booking-title">
-        <form
-            class="quick-booking"
-            method="GET"
-            action="{{ route('showtimes.index') }}"
-            data-quick-booking="{{ route('quick-booking.options') }}"
-        >
-            <h2 class="quick-booking-title" id="quick-booking-title">
-                <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>Đặt vé nhanh
-            </h2>
-            <div class="quick-booking-field">
-                <label for="qb-movie">1. Chọn phim</label>
-                <select id="qb-movie" name="movie_id" class="form-select" data-qb-step="movie">
-                    <option value="">Chọn phim</option>
-                    @foreach ($quickMovies as $quickMovie)
-                        <option value="{{ $quickMovie->id }}">{{ $quickMovie->title }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="quick-booking-field">
-                <label for="qb-cinema">2. Chọn rạp</label>
-                <select id="qb-cinema" name="cinema_id" class="form-select" data-qb-step="cinema" disabled>
-                    <option value="">Chọn rạp</option>
-                </select>
-            </div>
-            <div class="quick-booking-field">
-                <label for="qb-date">3. Chọn ngày</label>
-                <select id="qb-date" name="date" class="form-select" data-qb-step="date" disabled>
-                    <option value="">Chọn ngày</option>
-                </select>
-            </div>
-            <div class="quick-booking-field">
-                <label for="qb-showtime">4. Chọn suất</label>
-                <select id="qb-showtime" class="form-select" data-qb-step="showtime" disabled>
-                    <option value="">Chọn giờ chiếu</option>
-                </select>
-            </div>
-            <button type="submit" class="btn btn-red quick-booking-submit" data-qb-submit>
-                <i class="bi bi-ticket-perforated me-1" aria-hidden="true"></i><span data-qb-submit-text>Xem suất chiếu</span>
-            </button>
-            <p class="quick-booking-note" data-qb-note role="status" aria-live="polite">
-                @if ($quickMovies->isEmpty())
-                    Hiện chưa có suất chiếu nào mở bán. Bạn quay lại sau nhé.
-                @endif
-            </p>
-        </form>
-    </section>
-
-    <section class="container home-section" id="movies" aria-labelledby="now-showing-title">
+    <section class="container home-section" id="news" aria-labelledby="home-news-title">
         <div class="home-section-heading">
-            <h2 class="section-title mb-0" id="now-showing-title">Phim đang chiếu</h2>
-            <a href="{{ route('movies.index', ['status' => 'now_showing']) }}" class="home-see-all">
+            <h2 class="section-title mb-0" id="home-news-title">Sự kiện và thông báo</h2>
+            <a href="{{ route('news.index') }}" class="home-see-all">
                 Xem tất cả <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
             </a>
         </div>
 
-        @if ($nowShowing->isEmpty())
+        @if ($newsPosts->isEmpty())
             <div class="cinema-panel home-empty-state">
-                <i class="bi bi-film" aria-hidden="true"></i>
-                <span>Hiện chưa có phim đang chiếu.</span>
-                <a href="{{ route('movies.index') }}">Xem các phim</a>
+                <i class="bi bi-megaphone" aria-hidden="true"></i>
+                <span>Rạp chưa có tin mới. Bạn quay lại sau nhé.</span>
             </div>
         @else
-            @php($nowShowingGenres = $nowShowing->flatMap(fn ($movie) => $movie->genre_labels)->unique()->sort(fn ($a, $b) => strcoll($a, $b))->values())
-            @if ($nowShowingGenres->count() > 1)
-                {{-- Lọc nhanh theo thể loại ngay tại chỗ, không tải lại trang. --}}
-                <div class="genre-chips mb-3" role="group" aria-label="Lọc phim đang chiếu theo thể loại" data-genre-filter="#now-showing-grid">
-                    <button type="button" class="genre-chip active" data-genre="" aria-pressed="true">Tất cả</button>
-                    @foreach ($nowShowingGenres as $genre)
-                        <button type="button" class="genre-chip" data-genre="{{ $genre }}" aria-pressed="false">{{ $genre }}</button>
-                    @endforeach
-                </div>
-            @endif
-            <div class="home-movies-grid" id="now-showing-grid">
-                @foreach ($nowShowing as $movie)
-                    <div data-genres="{{ implode('|', $movie->genre_labels) }}">@include('partials.movie-card', ['movie' => $movie])</div>
-                @endforeach
-            </div>
-            <p class="text-secondary small mt-3 d-none" data-genre-empty>Chưa có phim đang chiếu thuộc thể loại này. <a href="{{ route('movies.index') }}">Xem tất cả phim</a></p>
+            @include('partials.news-list', ['posts' => $newsPosts, 'level' => 'h3'])
         @endif
     </section>
 
-    <section class="container home-section" id="coming-soon" aria-labelledby="coming-soon-title">
-        <div class="home-section-heading">
-            <h2 class="section-title mb-0" id="coming-soon-title">Phim sắp chiếu</h2>
-            <a href="{{ route('movies.index', ['status' => 'coming_soon']) }}" class="home-see-all">
-                Xem tất cả <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-            </a>
-        </div>
-
-        @if ($comingSoon->isEmpty())
-            <div class="cinema-panel home-empty-state">
-                <i class="bi bi-calendar-event" aria-hidden="true"></i>
-                <span>Hiện chưa có phim sắp chiếu.</span>
-                <a href="{{ route('movies.index') }}">Xem các phim</a>
+    @if ($promotions->isNotEmpty())
+        <section class="container home-section" id="promotions" aria-labelledby="promotions-title">
+            <div class="home-section-heading">
+                <h2 class="section-title mb-0" id="promotions-title">Ưu đãi đang có</h2>
+                <a href="{{ route('news.index', ['type' => 'offer']) }}" class="home-see-all">
+                    Xem tất cả <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                </a>
             </div>
-        @else
-            <div class="home-movies-grid">
-                @foreach ($comingSoon as $movie)
-                    <div>@include('partials.movie-card', ['movie' => $movie])</div>
-                @endforeach
-            </div>
-        @endif
-    </section>
-
-    <section class="container home-section" id="promotions" aria-labelledby="promotions-title">
-        <h2 class="visually-hidden" id="promotions-title">Ưu đãi</h2>
-        <div class="home-promo-strip">
-            <div class="home-promo-icon" aria-hidden="true">
-                <i class="bi bi-gift"></i>
-            </div>
-            <div class="home-promo-copy">
-                <h3>Ưu đãi dành cho thành viên YUNFLIMS</h3>
-                <p>Mỗi vé đặt online đều được tích điểm. Đổi điểm lấy mã giảm giá, nhận quà sinh nhật và xem các khuyến mãi đang có.</p>
-            </div>
-            <a href="{{ route('services.vouchers') }}" class="btn btn-red">
-                Xem ưu đãi <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-            </a>
-        </div>
-    </section>
+            @include('partials.promotion-tickets', ['promotions' => $promotions])
+        </section>
+    @endif
 </div>
 @endsection

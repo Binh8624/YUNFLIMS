@@ -4,16 +4,7 @@
 
 @section('content')
 <div class="container py-5 schedule-page">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
-        <div>
-            <span class="hero-kicker">LỊCH CHIẾU</span>
-            <h1 class="section-title mt-2 mb-1">Lịch chiếu tổng hợp</h1>
-            <p class="text-secondary mb-0">Chọn ngày, rồi bấm vào giờ chiếu để chọn ghế.</p>
-        </div>
-        <a href="{{ route('movies.index') }}" class="btn btn-outline-light d-none d-md-inline-block">
-            <i class="bi bi-film me-2" aria-hidden="true"></i>Khám phá phim
-        </a>
-    </div>
+    <x-page-heading kicker="LỊCH CHIẾU" title="Lịch chiếu tổng hợp" lead="Chọn ngày, rồi bấm vào giờ chiếu để chọn ghế." />
 
     @if ($selectedMovie)
         <div class="schedule-selected-movie mb-3">
@@ -120,7 +111,6 @@
                                     <span class="badge {{ $movie->age_rating_verified ? 'movie-age-badge age-'.$movie->age_rating : 'bg-warning text-dark' }}" title="{{ $movie->age_rating_verified ? 'Phân loại đã xác minh' : 'Phân loại đang chờ xác minh' }}">{{ $movie->ageRatingFullLabel() }}</span>
                                 </div>
                             </div>
-                            <span class="badge badge-red">{{ $movie->format?->name ?? 'Định dạng chưa cập nhật' }}</span>
                         </div>
 
                         @foreach ($movieShowtimes->groupBy(fn ($showtime) => $showtime->room_id.'-'.$showtime->format_id) as $roomShowtimes)
@@ -128,7 +118,7 @@
                             <div class="schedule-room">
                                 <div class="schedule-room-heading">
                                     <strong>{{ $firstShowtime->room->name }}</strong>
-                                    <span>{{ $firstShowtime->room->format?->name ?? 'Chưa thiết lập định dạng' }}</span>
+                                    <span>· {{ $firstShowtime->format->name }}</span>
                                 </div>
                                 <div class="schedule-time-list">
                                     @foreach ($roomShowtimes as $showtime)
@@ -136,8 +126,6 @@
                                         @if ($hasSeats)
                                             <a href="{{ route('bookings.seats', $showtime) }}" class="schedule-time" aria-label="{{ $movie->title }}, {{ $showtime->starts_at->format('d/m H:i') }}, {{ $firstShowtime->room->name }}">
                                                 <strong>{{ $showtime->starts_at->format('H:i') }}</strong>
-                                                <small class="schedule-time-end">đến {{ $showtime->ends_at->format('H:i') }}</small>
-                                                <small>{{ $showtime->format?->name }}{{ $showtime->is_special ? ' · Đặc biệt' : '' }}</small>
                                             </a>
                                         @else
                                             <span class="schedule-time is-unavailable" aria-label="Suất {{ $showtime->starts_at->format('H:i') }} đã hết ghế hoặc chưa có sơ đồ ghế">

@@ -4,8 +4,7 @@
 
 @section('content')
 <div class="container py-5">
-    <span class="hero-kicker">THÀNH VIÊN</span>
-    <h1 class="h2 mt-2 mb-4">Điểm thưởng và ưu đãi</h1>
+    <x-page-heading kicker="TÀI KHOẢN CỦA BẠN" title="Điểm thưởng và ưu đãi" />
 
     @if ($errors->any())
         <div class="alert alert-danger">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
