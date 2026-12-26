@@ -220,9 +220,17 @@
     color: #fff;
 }
 
+/* Hình cao theo thẻ và không bao giờ rộng hơn cột của nó, dù tiêu đề dài mấy dòng. */
 .news-card.is-lead .news-card-photo {
+    width: 100%;
     height: 100%;
-    min-height: 100%;
+    min-height: clamp(260px, 30vw, 420px);
+    aspect-ratio: auto;
+}
+
+.news-card.is-lead .news-card-photo > * {
+    position: absolute;
+    inset: 0;
 }
 
 .news-card.is-lead .news-card-copy {
@@ -616,6 +624,7 @@
     .news-card.is-lead .news-card-photo {
         height: auto;
         min-height: 0;
+        aspect-ratio: 16 / 9;
     }
 
     .news-card.is-lead .news-card-copy {
