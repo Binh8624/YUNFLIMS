@@ -159,7 +159,6 @@
                         <h2 id="concession-heading" class="ys-panel-title mb-1"><i class="bi bi-cup-straw" aria-hidden="true"></i>Thêm đồ ăn và combo</h2>
                         <p class="small text-secondary mb-0">Bấm dấu cộng để thêm, rồi bấm "Lưu đồ ăn vào đơn".</p>
                     </div>
-                    <a href="{{ route('concessions.index') }}" class="small">Xem toàn bộ sản phẩm</a>
                 </div>
 
                 @if ($concessionProducts->isEmpty())

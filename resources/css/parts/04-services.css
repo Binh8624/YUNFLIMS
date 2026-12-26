@@ -4,11 +4,6 @@
     padding-bottom: clamp(2.5rem, 7vw, 5rem);
 }
 
-.catalog-heading {
-    background: linear-gradient(110deg, rgb(229 9 20 / 9%), transparent 58%);
-    border-bottom: 1px solid rgb(255 255 255 / 6%);
-}
-
 .catalog-filter .input-group-text {
     color: var(--ys-muted);
     background: #16161c;
@@ -81,17 +76,6 @@
         #17171d;
     border: 1px solid rgb(255 255 255 / 8%);
     border-radius: .95rem;
-}
-
-.service-hero {
-    position: relative;
-    overflow: hidden;
-    padding: clamp(2rem, 5vw, 3.5rem);
-    background:
-        radial-gradient(ellipse at 82% 10%, rgb(229 9 20 / 23%), transparent 34rem),
-        linear-gradient(120deg, #1d171b, #15151a 70%);
-    border: 1px solid rgb(255 255 255 / 8%);
-    border-radius: 1.1rem;
 }
 
 .service-shortcut {

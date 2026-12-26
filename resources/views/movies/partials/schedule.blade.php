@@ -64,8 +64,7 @@
                                 @if ($hasSeats)
                                     <a href="{{ route('bookings.seats', $showtime) }}" class="schedule-time" aria-label="Suất {{ $showtime->starts_at->format('H:i') }} ngày {{ $showtime->starts_at->format('d/m') }}, {{ $showtime->room->name }}, {{ $showtime->format?->name }}">
                                         <strong>{{ $showtime->starts_at->format('H:i') }}</strong>
-                                        <small class="schedule-time-end">đến {{ $showtime->ends_at->format('H:i') }}</small>
-                                        <small>{{ $showtime->format?->name }} · {{ $showtime->room->name }}{{ $showtime->is_special ? " · Đặc biệt" : "" }}</small>
+                                        <small>{{ $showtime->room->name }}</small>
                                     </a>
                                 @else
                                     <span class="schedule-time is-unavailable" aria-label="Suất {{ $showtime->starts_at->format('H:i') }} đã hết ghế">

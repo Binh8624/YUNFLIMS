@@ -4,16 +4,10 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-        <div>
-            <span class="hero-kicker">TÀI KHOẢN CỦA BẠN</span>
-            <h1 class="section-title mt-2 mb-0">Lịch sử giao dịch</h1>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('bookings.history') }}" class="btn btn-outline-light">Vé của tôi</a>
-            <a href="{{ route('concession-orders.index') }}" class="btn btn-outline-light">Đơn đồ ăn</a>
-        </div>
-    </div>
+    <x-page-heading kicker="TÀI KHOẢN CỦA BẠN" title="Lịch sử giao dịch">
+        <a href="{{ route('bookings.history') }}" class="btn btn-outline-light">Vé của tôi</a>
+        <a href="{{ route('concession-orders.index') }}" class="btn btn-outline-light">Đơn đồ ăn</a>
+    </x-page-heading>
 
     @php
         $statusLabels = ['pending' => 'Đang chờ cổng xác nhận', 'succeeded' => 'Thành công', 'failed' => 'Thất bại / đã hủy', 'timeout' => 'Hết thời gian', 'refunded' => 'Đã hoàn tiền'];

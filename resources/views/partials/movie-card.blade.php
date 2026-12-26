@@ -80,24 +80,6 @@
                 <i class="bi bi-person-check" aria-hidden="true"></i>
                 <span>{{ $movie->ageRatingFullLabel() }}</span>
             </div>
-
-            {{-- Phim nào cũng có dòng này để các thẻ cùng hàng cao bằng nhau. --}}
-            @if ($nextShowtime)
-                <div class="movie-meta-row is-on-sale">
-                    <i class="bi bi-ticket-perforated" aria-hidden="true"></i>
-                    <span>Chiếu {{ \App\Services\Booking\MovieSaleStatus::label($nextShowtime) }}</span>
-                </div>
-            @elseif ($movie->status === 'coming_soon')
-                <div class="movie-meta-row">
-                    <i class="bi bi-calendar3" aria-hidden="true"></i>
-                    <span>{{ $movie->releaseDateLabel() }}</span>
-                </div>
-            @else
-                <div class="movie-meta-row">
-                    <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-                    <span>Chưa mở bán vé</span>
-                </div>
-            @endif
         </div>
 
         <div class="movie-card-actions">

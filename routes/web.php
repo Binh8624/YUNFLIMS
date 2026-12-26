@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ConcessionProductController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\FormatController;
 use App\Http\Controllers\Admin\MovieController;
+use App\Http\Controllers\Admin\NewsPostController;
 use App\Http\Controllers\Admin\PricingRuleController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\QuickBookingController;
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\PaymentHistoryController;
@@ -58,11 +60,14 @@ Route::get('/quick-booking/options', [QuickBookingController::class, 'options'])
     ->middleware('throttle:120,1,quick-booking.options')
     ->name('quick-booking.options');
 
+Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+Route::get('/news/{newsPost}', [NewsController::class, 'show'])->whereNumber('newsPost')->name('news.show');
 Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
-Route::get('/services/vouchers', [ServiceController::class, 'vouchers'])->name('services.vouchers');
+Route::redirect('/services/vouchers', '/news?type=offer');
 Route::get('/services/gift-cards', [ServiceController::class, 'giftCards'])->name('services.gift-cards');
 
-Route::get('/concessions', [ConcessionOrderController::class, 'index'])->name('concessions.index');
+// Trang bắp nước riêng đã bỏ: khách thêm đồ ăn ở bước thanh toán vé hoặc mua tại quầy.
+Route::redirect('/concessions', '/showtimes');
 Route::get('/concession-orders/{orderCode}/verify', [ConcessionOrderController::class, 'verify'])
     ->middleware('throttle:30,1,concession-orders.verify')
     ->name('concession-orders.verify');
@@ -439,6 +444,9 @@ Route::prefix('admin')
         Route::middleware('can:manage-content')->group(function () {
             Route::resource('movies', MovieController::class)->except(['show']);
             Route::resource('concession-products', ConcessionProductController::class)->except(['show', 'destroy']);
+
+            Route::resource('news-posts', NewsPostController::class)->parameters(['news-posts' => 'newsPost'])->except(['show']);
+            Route::post('/news-posts/{newsPost}/toggle', [NewsPostController::class, 'toggle'])->name('news-posts.toggle');
 
             Route::get('/reviews', [AdminReviewController::class, 'index'])->name('reviews.index');
             Route::delete('/reviews/{review}', [AdminReviewController::class, 'destroy'])->name('reviews.destroy');

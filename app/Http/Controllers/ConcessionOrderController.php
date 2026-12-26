@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Cinema;
 use App\Models\ConcessionOrder;
-use App\Models\ConcessionProduct;
 use App\Models\Payment;
 use App\Services\ConcessionOrderPricing;
 use App\Services\Payment\PaymentService;
@@ -17,26 +16,6 @@ use Illuminate\Validation\ValidationException;
 
 class ConcessionOrderController extends Controller
 {
-    public function index(Request $request)
-    {
-        $filters = $this->lenientFilters($request, [
-            'category' => ['nullable', 'in:food,drink,combo'],
-        ]);
-        $products = ConcessionProduct::query()
-            ->where('is_active', true)
-            ->when(
-                ! empty($filters['category']),
-                fn ($query) => $query->where('category', $filters['category'])
-            )
-            ->orderBy('category')
-            ->orderBy('name')
-            ->paginate(24)
-            ->withQueryString();
-        $cinemas = Cinema::query()->where('is_active', true)->orderBy('name')->get();
-
-        return view('concessions.index', compact('products', 'filters', 'cinemas'));
-    }
-
     public function store(Request $request, ConcessionOrderPricing $pricing)
     {
         $validated = $request->validate([

@@ -5,10 +5,8 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="mx-auto ys-page-xwide">
-        <span class="hero-kicker">THÔNG TIN CHO KHÁCH</span>
-        <h1 class="text-white fw-bold mb-3">Phân loại độ tuổi phim</h1>
-        <p class="text-secondary mb-4">Tìm hiểu các mức phân loại độ tuổi trước khi lựa chọn bộ phim phù hợp.</p>
+    <div class="info-page">
+        <x-page-heading kicker="THÔNG TIN CHO KHÁCH" title="Phân loại độ tuổi phim" lead="Tìm hiểu các mức phân loại độ tuổi trước khi lựa chọn bộ phim phù hợp." />
 
         <div class="card border-0 shadow-lg mb-4 ys-info-card">
             <div class="card-body p-4">

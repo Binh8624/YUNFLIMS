@@ -1,26 +1,20 @@
 @extends('layouts.app')
 
-@section('title', 'Dịch vụ - YUNFLIMS')
+@section('title', 'Rạp & hỗ trợ - YUNFLIMS')
 
 @section('content')
 <div class="container py-5">
-    <section class="service-hero mb-5">
-        <span class="hero-kicker">ĐỒNG HÀNH CÙNG YUNFLIMS</span>
-        <h1 class="display-6 fw-bold mt-2 mb-3">Dịch vụ điện ảnh</h1>
-        <p class="text-secondary mb-0 ys-page-medium">
-            Địa chỉ các rạp, loại phòng chiếu, bắp nước, quyền lợi thành viên và giải đáp khi đặt vé.
-        </p>
-    </section>
+    <x-page-heading kicker="ĐỒNG HÀNH CÙNG YUNFLIMS" title="Rạp & hỗ trợ" lead="Địa chỉ các rạp, loại phòng chiếu, quyền lợi thành viên và giải đáp khi đặt vé." />
 
     <div class="row g-3 mb-5">
         <div class="col-6 col-lg">
-            <a class="service-shortcut" href="#concessions"><i class="bi bi-cup-straw" aria-hidden="true"></i><span>Bắp nước</span></a>
+            <a class="service-shortcut" href="#cinemas"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>Địa chỉ rạp</span></a>
         </div>
         <div class="col-6 col-lg">
             <a class="service-shortcut" href="#membership"><i class="bi bi-person-badge" aria-hidden="true"></i><span>Thành viên</span></a>
         </div>
         <div class="col-6 col-lg">
-            <a class="service-shortcut" href="{{ route('services.vouchers') }}"><i class="bi bi-stars" aria-hidden="true"></i><span>Khuyến mãi</span></a>
+            <a class="service-shortcut" href="{{ route('news.index', ['type' => 'offer']) }}"><i class="bi bi-stars" aria-hidden="true"></i><span>Ưu đãi</span></a>
         </div>
         <div class="col-6 col-lg">
             <a class="service-shortcut" href="#cinema-formats"><i class="bi bi-badge-3d" aria-hidden="true"></i><span>Phòng chiếu</span></a>
@@ -35,8 +29,8 @@
             <article class="service-card p-4 h-100">
                 <span class="service-icon"><i class="bi bi-cup-straw" aria-hidden="true"></i></span>
                 <h2 class="h4 mt-3">Bắp nước</h2>
-                <p class="text-secondary mt-3">Chọn đồ ăn, thức uống và combo. Bạn có thể đặt riêng hoặc thêm vào đơn vé.</p>
-                <a href="{{ route('concessions.index') }}" class="btn btn-red mt-2">Xem sản phẩm</a>
+                <p class="text-secondary mt-3">Chọn đồ ăn, thức uống và combo ở bước thanh toán vé, hoặc mua trực tiếp tại quầy.</p>
+                <a href="{{ route('showtimes.index') }}" class="btn btn-outline-light mt-2">Đặt vé kèm bắp nước</a>
             </article>
         </section>
         <section class="col-md-6" id="membership">
@@ -77,7 +71,7 @@
             @endif
         </section>
 
-        <section class="col-12">
+        <section class="col-12" id="cinemas">
             <div class="d-flex justify-content-between align-items-end gap-3 mb-3">
                 <div>
                     <span class="hero-kicker">ĐỊA ĐIỂM</span>

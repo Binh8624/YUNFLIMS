@@ -101,8 +101,9 @@ class CinemaDiscoveryTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('data-home-carousel', false)
-            ->assertSee('Phim đang chiếu')
-            ->assertSee('Đặt vé nhanh')
+            ->assertDontSee('id="now-showing-title"', false)
+            ->assertDontSee('Đặt vé nhanh')
+            ->assertSee('Sự kiện và thông báo')
             ->assertSee($movie->title)
             ->assertSee(route('showtimes.index', ['movie_id' => $movie->id]));
 
@@ -169,11 +170,6 @@ class CinemaDiscoveryTest extends TestCase
         $showtime = $this->showtime($movie, 'Hà Nội', $format, $startsAt);
         $otherMovie = $this->movie($format, 'Hành động');
 
-        $this->get(route('home'))
-            ->assertOk()
-            ->assertSee('<option value="'.$movie->id.'">', false)
-            ->assertDontSee('<option value="'.$otherMovie->id.'">', false);
-
         $this->getJson(route('quick-booking.options', ['movie_id' => $movie->id]))
             ->assertOk()
             ->assertJsonPath('cinemas.0.id', $showtime->room->cinema_id)
@@ -223,7 +219,7 @@ class CinemaDiscoveryTest extends TestCase
         $this->actingAs($user)->get(route('home'))
             ->assertOk()
             ->assertSee('<span class="account-menu-name">Bình</span>', false)
-            ->assertSee('Bắp nước')
+            ->assertSee('Tin tức &amp; ưu đãi', false)
             ->assertSee('Rạp &amp; hỗ trợ', false)
             ->assertDontSee('>Dịch vụ<', false);
     }

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Support\CatalogCache;
 use App\Models\Movie;
+use App\Models\NewsPost;
+use App\Models\Promotion;
 use App\Services\Booking\CustomerSchedule;
 use App\Services\Booking\MovieSaleStatus;
 use App\Support\MovieGenres;
@@ -55,29 +57,11 @@ class HomeController extends Controller
                 ->get();
         }
 
-        // Phim đang mở bán vé đứng trước, để khách không phải bấm thử từng phim.
-        $nowShowing = $withStats($publicMovies()->where('status', 'now_showing'))
-            ->when(MovieSaleStatus::nextShowtimes()->isNotEmpty(), fn (Builder $query) => $query->orderByRaw(self::onSaleFirst()))
-            ->orderByDesc('bookings_count')
-            ->orderByDesc('reviews_avg_rating')
-            ->orderByDesc('created_at')
-            ->limit(10)
-            ->get();
-
-        $comingSoon = $withStats($publicMovies()->where('status', 'coming_soon'))
-            ->orderByRaw('release_date IS NULL')
-            ->orderBy('release_date')
-            ->latest()
-            ->limit(5)
-            ->get();
-
-        // Thanh "Đặt vé nhanh": chỉ liệt kê phim đang có suất mở bán.
-        $quickMovies = Movie::query()
-            ->whereIn('id', CustomerSchedule::query()->select('movie_id'))
-            ->orderBy('title')
-            ->get(['id', 'title']);
-
-        return view('home', compact('bannerMovies', 'nowShowing', 'comingSoon', 'quickMovies'));
+        return view('home', [
+            'bannerMovies' => $bannerMovies,
+            'newsPosts' => NewsPost::published()->current()->newestFirst()->limit(4)->get(),
+            'promotions' => Promotion::openToEveryone()->with(['movie:id,title', 'product:id,name'])->limit(3)->get(),
+        ]);
     }
 
     /** Câu sắp xếp đưa phim đang bán vé lên trước. */
@@ -127,10 +111,6 @@ class HomeController extends Controller
             $query->where('title', 'like', "%{$search}%");
         }
 
-        if (! empty($filters['status'])) {
-            $query->where('status', $filters['status']);
-        }
-
         if (! empty($filters['genre'])) {
             MovieGenres::applyFilter($query, $filters['genre']);
         }
@@ -139,6 +119,14 @@ class HomeController extends Controller
             $query->where('age_rating_verified', true)
                 ->where('age_rating', $filters['age_rating']);
         }
+
+        $statusCounts = (clone $query)->reorder()->toBase()
+            ->select('status')->selectRaw('COUNT(*) AS total')
+            ->groupBy('status')->pluck('total', 'status');
+        // Mặc định là phim đang chiếu; tìm tên mà chỉ có ở phim sắp chiếu thì mở luôn thẻ đó.
+        $status = $filters['status']
+            ?? (empty($statusCounts['now_showing']) && ! empty($statusCounts['coming_soon']) ? 'coming_soon' : 'now_showing');
+        $query->where('status', $status);
 
         match ($filters['sort'] ?? 'newest') {
             'popular' => $query->orderByDesc('bookings_count'),
@@ -152,7 +140,9 @@ class HomeController extends Controller
         return view('movies.index', compact(
             'movies',
             'genres',
-            'ageRatings'
+            'ageRatings',
+            'status',
+            'statusCounts'
         ));
     }
 

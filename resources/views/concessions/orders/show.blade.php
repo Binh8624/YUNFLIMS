@@ -92,8 +92,7 @@
                     </button>
                 </form>
             @endif
-            <a href="{{ route('concessions.index') }}" class="btn btn-outline-light mt-3">Quay lại sản phẩm</a>
-            <a href="{{ route('concession-orders.index') }}" class="btn btn-outline-light mt-3 ms-2">Đơn đồ ăn của tôi</a>
+            <a href="{{ route('concession-orders.index') }}" class="btn btn-outline-light mt-3">Đơn đồ ăn của tôi</a>
         </div>
     </div>
 </div>
