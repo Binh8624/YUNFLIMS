@@ -116,7 +116,7 @@ class TicketIssueController extends Controller
             }
 
             return [$reprint, $extraTotal];
-        });
+        }, 3);
 
         AdminActivityLog::create([
             'actor_id' => $user->id,

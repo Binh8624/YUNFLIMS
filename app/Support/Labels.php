@@ -81,6 +81,8 @@ class Labels
         'admin.pricing.base-prices' => 'Lưu bảng giá vé cơ bản',
         'admin.pricing.ticket-types' => 'Lưu giá vé theo đối tượng',
         'payment.bank_transfer_confirm' => 'Xác nhận đã nhận tiền chuyển khoản',
+        'payment.wrong_amount_return' => 'Trả lại tiền khách chuyển sai số',
+        'payment.wrong_amount_done' => 'Ghi nhận đã xử lý tiền chuyển sai số',
         'refund.transferred' => 'Xác nhận đã chuyển trả tiền cho khách',
         'staff.shift.open' => 'Mở ca làm',
         'staff.shift.close' => 'Đóng ca làm',

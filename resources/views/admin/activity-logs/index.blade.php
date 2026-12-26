@@ -12,6 +12,8 @@
         </div>
     </div>
 
+    @if ($errors->any())<div class="alert alert-danger" role="alert">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
+
     <form method="GET" action="{{ route('admin.activity-logs.index') }}" class="admin-dashboard-filters">
         <div>
             <label for="activity-search" class="form-label">Tìm quản trị viên / đối tượng</label>

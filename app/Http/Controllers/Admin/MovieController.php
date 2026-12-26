@@ -291,7 +291,7 @@ class MovieController extends Controller
             'age_rating_verified' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
             'is_dubbed' => ['nullable', 'boolean'],
-            'release_date' => ['nullable', 'date', 'after_or_equal:1900-01-01', 'before_or_equal:'.now()->addYears(3)->toDateString()],
+            'release_date' => ['nullable', 'date', new \App\Rules\CalendarDate(1900), 'after_or_equal:1900-01-01', 'before_or_equal:'.now()->addYears(3)->toDateString()],
             'country' => ['nullable', 'string', 'max:100'],
             'director' => ['nullable', 'string', 'max:150'],
             'cast_members' => ['nullable', 'string', 'max:10000'],

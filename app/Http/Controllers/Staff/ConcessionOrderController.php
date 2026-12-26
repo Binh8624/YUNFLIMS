@@ -107,22 +107,21 @@ class ConcessionOrderController extends Controller
 
         $this->assertShiftOpen($request->user(), (int) $cinema->id);
 
+        // Bấm bán hai lần: mở lại đơn đã tạo. Không khóa dòng chưa có (hai quầy bán cùng lúc sẽ chờ lẫn nhau);
+        // bấm trùng đúng cùng lúc đã có khóa duy nhất trong kho dữ liệu chặn.
+        $existing = ConcessionOrder::query()->where('pos_request_key', $data['pos_request_key'])->first();
+        if ($existing) {
+            if ((int) $existing->created_by !== (int) $request->user()->id) {
+                throw ValidationException::withMessages([
+                    'order' => 'Mã yêu cầu này đã được một nhân viên khác sử dụng.',
+                ]);
+            }
+
+            return $this->soldResponse($existing);
+        }
+
         try {
             $order = DB::transaction(function () use ($request, $data, $cinema, $quantities, $pricing) {
-                $existing = ConcessionOrder::query()
-                    ->where('pos_request_key', $data['pos_request_key'])
-                    ->lockForUpdate()
-                    ->first();
-                if ($existing) {
-                    if ((int) $existing->created_by !== (int) $request->user()->id) {
-                        throw ValidationException::withMessages([
-                            'order' => 'Mã yêu cầu này đã được một nhân viên khác sử dụng.',
-                        ]);
-                    }
-
-                    return $existing;
-                }
-
                 $items = $pricing->pricedItems($quantities);
                 $order = ConcessionOrder::create([
                     'order_code' => ConcessionOrder::generateOrderCode(),
@@ -143,7 +142,7 @@ class ConcessionOrderController extends Controller
                 $this->log($request, 'staff.concessions.counter_sale', $order, 201);
 
                 return $order;
-            });
+            }, 3);
         } catch (QueryException $exception) {
             if (! in_array($exception->getCode(), ['23000', '23505'], true)) {
                 throw $exception;
@@ -158,6 +157,11 @@ class ConcessionOrderController extends Controller
             }
         }
 
+        return $this->soldResponse($order);
+    }
+
+    private function soldResponse(ConcessionOrder $order)
+    {
         return redirect()->route('staff.concessions.show', $order)
             ->with('success', 'Đã tạo đơn đồ ăn tại quầy và ghi nhận thu tiền mặt.');
     }
@@ -312,7 +316,7 @@ class ConcessionOrderController extends Controller
             $lockedOrder->load('booking.showtime.room');
             $change($lockedOrder);
             $this->log($request, $action, $lockedOrder, 200);
-        });
+        }, 3);
     }
 
     private function assertShiftOpen($user, int $cinemaId): void

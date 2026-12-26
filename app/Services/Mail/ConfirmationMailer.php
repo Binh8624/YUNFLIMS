@@ -104,7 +104,7 @@ class ConfirmationMailer
             DB::afterCommit(fn () => self::deliver($logId));
 
             return $log;
-        });
+        }, 3);
     }
 
     /**

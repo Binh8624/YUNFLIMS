@@ -20,14 +20,20 @@ class NewsController extends Controller
         ]);
         $type = $filters['type'] ?? null;
 
+        $posts = $type === self::TAB_OFFER ? null : NewsPost::published()
+            ->when($type, fn ($query) => $query->where('type', $type))
+            ->newestFirst()
+            ->paginate(10)
+            ->withQueryString();
+        // Số trang quá lớn (đường dẫn cũ, gõ tay): mở trang cuối thay vì báo "chưa có tin".
+        if ($posts?->isEmpty() && $posts->currentPage() > $posts->lastPage()) {
+            return redirect()->to($posts->url($posts->lastPage()));
+        }
+
         return view('news.index', [
             'type' => $type,
             'tabs' => [null => 'Tất cả'] + NewsPost::typeOptions() + [self::TAB_OFFER => 'Ưu đãi'],
-            'posts' => $type === self::TAB_OFFER ? null : NewsPost::published()
-                ->when($type, fn ($query) => $query->where('type', $type))
-                ->newestFirst()
-                ->paginate(10)
-                ->withQueryString(),
+            'posts' => $posts,
             // Chỉ các mã giảm giá chung (không gồm mã riêng khách đổi điểm hoặc quà sinh nhật).
             'promotions' => in_array($type, [null, self::TAB_OFFER], true)
                 ? Promotion::openToEveryone()->with(['movie:id,title', 'product:id,name'])->get()

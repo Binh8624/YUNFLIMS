@@ -408,6 +408,7 @@
     margin: 0 0 1.75rem;
     color: #d6d6de;
     font-size: 1.15rem;
+    overflow-wrap: anywhere;
 }
 
 .news-article-photo {
@@ -448,6 +449,16 @@
 
 .news-article-body li::marker {
     color: #ff5a63;
+}
+
+.news-article-body a {
+    color: #ff8087;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+.news-article-body a:hover {
+    color: #fff;
 }
 
 .news-article-body h2 {

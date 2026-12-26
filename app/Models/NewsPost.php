@@ -15,6 +15,9 @@ class NewsPost extends Model
 
     public const TYPE_NOTICE = 'notice';
 
+    /** Sức chứa của cột content (kiểu TEXT). */
+    public const MAX_CONTENT_BYTES = 65535;
+
     protected $fillable = [
         'type',
         'title',
@@ -63,10 +66,11 @@ class NewsPost extends Model
             ->orWhere('event_ends_on', '>=', today()->toDateString()));
     }
 
-    /** Bài ghim đứng trước, sau đó bài mới đứng trước. */
+    /** Bài ghim đứng trước, sau đó bài mới đứng trước. Sự kiện đã kết thúc thì hết được ghim. */
     public function scopeNewestFirst(Builder $query): void
     {
-        $query->orderByDesc('is_pinned')->orderByDesc('published_at')->orderByDesc('id');
+        $query->orderByRaw('CASE WHEN is_pinned = 1 AND (event_ends_on IS NULL OR event_ends_on >= ?) THEN 0 ELSE 1 END', [today()->toDateString()])
+            ->orderByDesc('published_at')->orderByDesc('id');
     }
 
     public function isPublished(): bool
@@ -123,6 +127,20 @@ class NewsPost extends Model
     public function hasEnded(): bool
     {
         return $this->event_ends_on !== null && $this->event_ends_on->lt(today());
+    }
+
+    /** Một dòng chữ đã an toàn để in ra trang, đường dẫn https:// trong đó bấm được. */
+    public static function lineHtml(string $line): string
+    {
+        $parts = preg_split('~(https?://[^\s<>"]*[^\s<>".,;:!?)\]}\'])~iu', $line, -1, PREG_SPLIT_DELIM_CAPTURE);
+
+        return implode('', array_map(
+            fn (string $part, int $index) => $index % 2 === 0
+                ? e($part)
+                : '<a href="'.e($part).'" target="_blank" rel="noopener noreferrer">'.e($part).'</a>',
+            $parts,
+            array_keys($parts)
+        ));
     }
 
     /**

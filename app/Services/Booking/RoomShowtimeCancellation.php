@@ -122,7 +122,10 @@ class RoomShowtimeCancellation
 
         // Bước 1: ngừng bán từng suất ngay (khóa suất, hủy đơn chờ thanh toán).
         foreach ($showtimeIds as $showtimeId) {
-            DB::transaction(function () use ($showtimeId, $actor, $reasonText, $incident, &$result, &$paidBookingIds) {
+            $before = [$result, $paidBookingIds];
+            DB::transaction(function () use ($showtimeId, $actor, $reasonText, $incident, $before, &$result, &$paidBookingIds) {
+                // Phải làm lại từ đầu (hai người thao tác cùng lúc): bỏ số đếm của lần làm dở.
+                [$result, $paidBookingIds] = $before;
                 $showtime = Showtime::whereKey($showtimeId)->lockForUpdate()->first();
                 $allowed = $incident
                     ? $showtime?->canBeCancelledForIncident()
@@ -154,7 +157,7 @@ class RoomShowtimeCancellation
                     ->where('payment_status', 'paid')
                     ->pluck('id')
                     ->all());
-            });
+            }, 3);
         }
 
         // Bước 2: hoàn tiền từng đơn đã thanh toán; đơn lỗi không làm dừng các đơn khác.

@@ -22,7 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Cổng thanh toán gọi webhook từ máy chủ của họ nên không có CSRF token;
         // tính hợp lệ được kiểm tra bằng chữ ký trong PaymentService.
         // Đổi mật khẩu thì các phiên đăng nhập khác (máy khác, trình duyệt khác) bị đăng xuất.
-        $middleware->web(append: [
+        $middleware->web(prepend: [
+            \App\Http\Middleware\TidyInput::class,
+        ], append: [
             \Illuminate\Session\Middleware\AuthenticateSession::class,
             \App\Http\Middleware\SecurityHeaders::class,
         ]);
@@ -47,6 +49,43 @@ return Application::configure(basePath: dirname(__DIR__))
                 'technical' => "Sao lưu rồi chạy: php artisan db:backup && php artisan migrate (kiểm tra bằng php artisan app:doctor).\nLỗi gốc: ".\Illuminate\Support\Str::limit($e->getPrevious()?->getMessage() ?? $e->getMessage(), 300),
                 'color' => '#f59e0b',
             ], 500);
+        });
+
+        // Đường dẫn có bộ lọc sai (ngày "abc", suất đã chiếu xong khi bấm tải lại): mặc định khách bị đưa về
+        // trang trước đó, mà trang trước đó lại chính là đường dẫn này nên trình duyệt quay vòng mãi rồi báo lỗi.
+        // Bỏ riêng phần sai, mở lại đúng trang đó và báo lý do.
+        $exceptions->render(function (\Illuminate\Validation\ValidationException $e, \Illuminate\Http\Request $request) {
+            if (! $request->isMethod('GET') || $request->expectsJson() || $e->redirectTo
+                || strtok(url()->previous(), '?') !== $request->url()) {
+                return null;
+            }
+            $query = $request->query();
+            $wrong = array_map(fn (string $key) => strtok($key, '.'), array_keys($e->errors()));
+            $kept = \Illuminate\Support\Arr::except($query, $wrong);
+            // Lỗi không nằm ở phần nào trên đường dẫn (thiếu ngày khi chọn "tùy chọn"): bỏ hết bộ lọc.
+            $kept = count($kept) === count($query) ? [] : $kept;
+            if ($query === []) {
+                return redirect('/')->withErrors($e->errors());
+            }
+
+            return redirect()->to($request->url().($kept === [] ? '' : '?'.http_build_query($kept)))->withErrors($e->errors());
+        });
+
+        // Hai người thao tác lên cùng dữ liệu đúng một lúc và hệ thống đã phải nhường một bên:
+        // chưa có gì được lưu, nên mời bấm lại thay vì hiện trang lỗi.
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, \Illuminate\Http\Request $request) {
+            if (! in_array((int) ($e->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                return null;
+            }
+            $message = 'Hệ thống đang có nhiều người thao tác cùng lúc nên chưa lưu được. Vui lòng bấm lại.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 503);
+            }
+
+            return $request->isMethod('GET') || $request->is('payment/webhook/*')
+                ? null
+                : back()->withInput($request->except(['password', 'password_confirmation', 'current_password', '_token']))
+                    ->withErrors(['busy' => $message]);
         });
 
         // Lỗi trả về cho các nút bấm chạy ngầm (chọn ghế, bán vé, quét mã): luôn là câu tiếng Việt dễ hiểu.

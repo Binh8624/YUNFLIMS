@@ -39,9 +39,9 @@
                     @if ($block['type'] === 'heading')
                         <h2>{{ $block['lines'][0] }}</h2>
                     @elseif ($block['type'] === 'list')
-                        <ul>@foreach ($block['lines'] as $line)<li>{{ $line }}</li>@endforeach</ul>
+                        <ul>@foreach ($block['lines'] as $line)<li>{!! \App\Models\NewsPost::lineHtml($line) !!}</li>@endforeach</ul>
                     @else
-                        <p>{!! implode('<br>', array_map(e(...), $block['lines'])) !!}</p>
+                        <p>{!! implode('<br>', array_map(\App\Models\NewsPost::lineHtml(...), $block['lines'])) !!}</p>
                     @endif
                 @endforeach
             </div>

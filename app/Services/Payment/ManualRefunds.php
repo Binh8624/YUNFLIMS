@@ -6,6 +6,7 @@ use App\Models\AdminActivityLog;
 use App\Models\Booking;
 use App\Models\ConcessionOrder;
 use App\Models\Payment;
+use App\Models\PaymentEvent;
 use App\Models\PaymentRefund;
 use App\Models\StaffShift;
 use App\Models\User;
@@ -46,6 +47,45 @@ class ManualRefunds
             'reason' => $reason,
             'requested_at' => now(),
         ]);
+    }
+
+    /**
+     * Khách chuyển khoản sai số tiền: đưa đúng số đã nhận vào danh sách cần trả lại.
+     * Không gắn với giao dịch của đơn vì đơn vẫn có thể được trả đúng số tiền sau đó.
+     */
+    public function returnWrongTransfer(PaymentEvent $event, User $staff): PaymentRefund
+    {
+        return DB::transaction(function () use ($event, $staff) {
+            $locked = $this->lockWrongTransfer($event);
+            $payment = $locked->payment;
+            $refund = $this->requestPayout([
+                'booking_id' => $payment->booking_id,
+                'concession_order_id' => $payment->concession_order_id,
+                'cinema_id' => $this->cinemaIdForPayment($payment),
+            ], $locked->receivedAmount(), PaymentRefund::METHOD_BANK_TRANSFER, null, $staff,
+                'Khách chuyển sai số tiền: cần '.number_format((float) $payment->amount, 0, ',', '.').' đ, đã chuyển '
+                .number_format($locked->receivedAmount(), 0, ',', '.').' đ với nội dung '.BankTransferGateway::transferContent($payment).'.');
+            $locked->update(['outcome' => PaymentEvent::OUTCOME_AMOUNT_RESOLVED]);
+
+            return $refund;
+        }, 3);
+    }
+
+    /** Khách đã chuyển bù đủ hoặc đã thỏa thuận xong: bỏ khỏi danh sách, không trả tiền. */
+    public function dismissWrongTransfer(PaymentEvent $event): void
+    {
+        DB::transaction(fn () => $this->lockWrongTransfer($event)
+            ->update(['outcome' => PaymentEvent::OUTCOME_AMOUNT_RESOLVED]), 3);
+    }
+
+    private function lockWrongTransfer(PaymentEvent $event): PaymentEvent
+    {
+        $locked = PaymentEvent::query()->wrongTransfer()->whereKey($event->id)->lockForUpdate()->first();
+        if (! $locked) {
+            throw ValidationException::withMessages(['transfer' => 'Khoản tiền này đã được xử lý trước đó.']);
+        }
+
+        return $locked;
     }
 
     /** Tạo khoản cần trả tay khi hủy một đơn đã thu tiền (chuyển khoản hoặc tiền mặt). */
@@ -115,7 +155,7 @@ class ManualRefunds
             ]);
 
             return $locked;
-        });
+        }, 3);
     }
 
     public function cinemaIdForPayment(Payment $payment): ?int

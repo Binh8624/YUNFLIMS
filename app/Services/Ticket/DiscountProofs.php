@@ -3,6 +3,7 @@
 namespace App\Services\Ticket;
 
 use App\Models\BookingSeat;
+use App\Support\PhotoOrientation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -20,11 +21,13 @@ class DiscountProofs
 
     public const KEEP_DAYS = 7;
 
+    private const BOOKING_FOLDER = 'discount-proofs/bookings';
+
     public const MAX_KB = 5120;
 
     public function storeForSeat(UploadedFile $file, BookingSeat $bookingSeat): string
     {
-        return $this->store($file, 'discount-proofs/bookings/'.$bookingSeat->booking_id);
+        return $this->store($file, self::BOOKING_FOLDER.'/'.$bookingSeat->booking_id);
     }
 
     public function storeForUser(UploadedFile $file, int $userId): string
@@ -35,7 +38,7 @@ class DiscountProofs
     /** Dùng lại ảnh đã lưu trong tài khoản cho một ghế (chép thành tệp riêng để xóa độc lập). */
     public function copyToSeat(string $userPath, BookingSeat $bookingSeat): string
     {
-        $target = 'discount-proofs/bookings/'.$bookingSeat->booking_id.'/'.Str::random(32).'.'.pathinfo($userPath, PATHINFO_EXTENSION);
+        $target = self::BOOKING_FOLDER.'/'.$bookingSeat->booking_id.'/'.Str::random(32).'.'.pathinfo($userPath, PATHINFO_EXTENSION);
         Storage::disk(self::DISK)->copy($userPath, $target);
 
         return $target;
@@ -78,6 +81,24 @@ class DiscountProofs
                 }
             });
 
+        return $count + $this->pruneOrphans();
+    }
+
+    /** Ảnh không còn ghế nào dùng tới (khách đổi ghế ở bản cũ, máy tắt giữa chừng): xóa sau một ngày. */
+    private function pruneOrphans(): int
+    {
+        $disk = Storage::disk(self::DISK);
+        $count = 0;
+        foreach (array_chunk($disk->allFiles(self::BOOKING_FOLDER), 200) as $paths) {
+            $used = BookingSeat::query()->whereIn('proof_path', $paths)->pluck('proof_path')->all();
+            foreach (array_diff($paths, $used) as $path) {
+                if ($disk->lastModified($path) < now()->subDay()->getTimestamp()) {
+                    $disk->delete($path);
+                    $count++;
+                }
+            }
+        }
+
         return $count;
     }
 
@@ -103,7 +124,8 @@ class DiscountProofs
             return null;
         }
         try {
-            $image = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+            $content = (string) file_get_contents($file->getRealPath());
+            $image = @imagecreatefromstring($content);
             if ($image === false) {
                 return null;
             }
@@ -115,6 +137,7 @@ class DiscountProofs
                 imagedestroy($image);
                 $image = $resized;
             }
+            $image = PhotoOrientation::upright($image, PhotoOrientation::of($content));
             ob_start();
             imagejpeg($image, null, 82);
             imagedestroy($image);

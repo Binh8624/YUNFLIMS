@@ -12,6 +12,8 @@
         <a href="{{ route('admin.news-posts.create') }}" class="btn btn-red"><i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Đăng bài mới</a>
     </div>
 
+    @if ($errors->any())<div class="alert alert-danger" role="alert">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
+
     <form method="GET" class="row g-2 mb-4">
         <div class="col-md-5"><input type="search" name="search" value="{{ $filters['search'] ?? '' }}" class="form-control" placeholder="Tìm theo tiêu đề" aria-label="Tìm bài theo tiêu đề"></div>
         <div class="col-6 col-md-3">

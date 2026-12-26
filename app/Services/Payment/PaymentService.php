@@ -146,7 +146,7 @@ class PaymentService
                 ?? $this->createPayment(['booking_id' => $lockedBooking->id], $gatewayName, $method, $amount, [
                     'booking_code' => $lockedBooking->booking_code,
                 ]);
-        });
+        }, 3);
     }
 
     public function initiateForConcessionOrder(ConcessionOrder $order, string $gatewayName, ?string $method = null): Payment
@@ -186,7 +186,7 @@ class PaymentService
                 ?? $this->createPayment(['concession_order_id' => $locked->id], $gatewayName, $method, $amount, [
                     'order_code' => $locked->order_code,
                 ]);
-        });
+        }, 3);
     }
 
     public function handleCallback(string $gatewayName, array $payload, string $source): PaymentEvent
@@ -223,7 +223,7 @@ class PaymentService
             }
 
             return true;
-        });
+        }, 3);
     }
 
     /** Tổng phải trả = tiền vé + các đơn bắp nước đang chờ thanh toán cùng vé − voucher. */
@@ -457,7 +457,7 @@ class PaymentService
 
             // Tiền đã về nhưng đơn không còn nhận tiền (đã hủy, đã trả bằng cách khác): báo để trả lại khách.
             return $finish($applied ? PaymentEvent::OUTCOME_PROCESSED : PaymentEvent::OUTCOME_LATE_SUCCESS);
-        });
+        }, 3);
 
         // Nhật ký riêng cho thanh toán (storage/logs/payments-*.log): không ghi payload/chữ ký.
         Log::channel('payments')->info('payment.event', [

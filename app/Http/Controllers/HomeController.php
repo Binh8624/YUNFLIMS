@@ -9,6 +9,7 @@ use App\Models\Promotion;
 use App\Services\Booking\CustomerSchedule;
 use App\Services\Booking\MovieSaleStatus;
 use App\Support\MovieGenres;
+use App\Support\SearchText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -108,7 +109,7 @@ class HomeController extends Controller
         if (! empty($filters['search'])) {
             $search = trim($filters['search']);
 
-            $query->where('title', 'like', "%{$search}%");
+            $query->where('title', 'like', SearchText::contains($search));
         }
 
         if (! empty($filters['genre'])) {
@@ -157,7 +158,7 @@ class HomeController extends Controller
         $titles = Movie::query()
             ->whereIn('status', ['now_showing', 'coming_soon'])
             ->where('age_rating', '<>', 'C')
-            ->where('title', 'like', "%{$search}%")
+            ->where('title', 'like', SearchText::contains($search))
             ->orderBy('title')
             ->limit(8)
             ->pluck('title');

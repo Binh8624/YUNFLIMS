@@ -43,7 +43,7 @@ class FavoriteController extends Controller
             $user->favoriteMovies()->syncWithoutDetaching([$movie->getKey()]);
 
             return true;
-        });
+        }, 3);
 
         return back()->with(
             'success',

@@ -320,6 +320,9 @@ Route::prefix('staff')
             Route::post('/transfers/{payment}/confirm', [\App\Http\Controllers\Staff\BankTransferController::class, 'confirm'])
                 ->middleware('throttle:30,1,staff.transfers.confirm')
                 ->name('transfers.confirm');
+            Route::post('/transfers/wrong-amount/{event}', [\App\Http\Controllers\Staff\BankTransferController::class, 'resolveWrongAmount'])
+                ->middleware('throttle:30,1,staff.transfers.wrong-amount')
+                ->name('transfers.wrong-amount');
             Route::get('/refunds', [\App\Http\Controllers\Staff\RefundPayoutController::class, 'index'])
                 ->name('refunds.index');
             Route::post('/refunds/{refund}/paid', [\App\Http\Controllers\Staff\RefundPayoutController::class, 'paid'])
@@ -348,7 +351,7 @@ Route::prefix('staff')
         Route::middleware('can:check-tickets')->group(function () {
             Route::get('/scanner', [StaffScanController::class, 'index'])->name('scanner');
             Route::post('/scanner', [StaffScanController::class, 'scan'])
-                ->middleware('throttle:30,1,scanner.scan')
+                ->middleware('throttle:120,1,scanner.scan')
                 ->name('scanner.scan');
         });
 

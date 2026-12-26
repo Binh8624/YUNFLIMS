@@ -60,7 +60,7 @@ class BankTransferController extends Controller
             $locked->update(['status' => Payment::STATUS_FAILED]);
 
             return true;
-        });
+        }, 3);
 
         if (! $closed) {
             return redirect()->to($this->doneUrl($payment))

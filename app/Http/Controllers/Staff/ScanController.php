@@ -190,7 +190,7 @@ class ScanController extends Controller
                 'code' => $order->order_code,
                 'items' => $order->items()->get(['product_name', 'quantity']),
             ];
-        });
+        }, 3);
     }
 
     private function scanTicket(string $token, int $expectedShowtimeId, $user, Request $request): array
@@ -290,7 +290,7 @@ class ScanController extends Controller
 
             // Mã đơn không dùng để vào phòng: khách phải ra quầy in vé giấy, mỗi ghế một vé.
             return $this->mustPrint(['type' => 'ticket'], $booking->booking_code, $user);
-        });
+        }, 3);
     }
 
     /**
