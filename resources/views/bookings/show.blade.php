@@ -68,6 +68,7 @@
                 [$payStateText, $payStateClass] = match (true) {
                     $booking->payment_status === 'paid' && $booking->payment_method === 'free' => ['Không cần thanh toán (đơn 0 đ)', 'text-success'],
                     $booking->payment_status === 'paid' => ['Đã thanh toán', 'text-success'],
+                    $booking->status === 'pending' => ['Chưa thanh toán', 'text-warning'],
                     $moneyBack && $moneyBack->status === \App\Models\PaymentRefund::STATUS_SUCCEEDED => ['Đã trả lại tiền cho bạn', 'text-info'],
                     $moneyBack !== null => [$booking->paid_at ? 'Đã hủy, rạp đang trả lại tiền' : 'Tiền đến sau khi đơn đã hủy, rạp đang trả lại', 'text-warning'],
                     $booking->status === 'cancelled' => ['Đã hủy, chưa thanh toán', 'text-secondary'],
@@ -152,7 +153,11 @@
                     ->where('method', '!=', \App\Models\PaymentRefund::METHOD_GATEWAY)->first();
             @endphp
             @if ($waitingPayout)
-                <p class="small text-warning mt-2 mb-0">Vé đã hủy. Rạp đang chuẩn bị trả lại {{ number_format((float) $waitingPayout->amount, 0, ',', '.') }} đ cho bạn{{ $waitingPayout->method === \App\Models\PaymentRefund::METHOD_CASH ? ' bằng tiền mặt tại quầy' : ' bằng chuyển khoản' }}. Vui lòng liên hệ quầy vé nếu cần hỗ trợ.</p>
+                <p class="small text-warning mt-2 mb-0">{{ match (true) {
+                    $booking->status === 'cancelled' => 'Vé đã hủy.',
+                    $isPaid => 'Vé của bạn vẫn dùng được bình thường. Rạp nhận được thêm một khoản tiền chuyển dư cho đơn này.',
+                    default => 'Rạp nhận được một khoản tiền chưa đúng số cần trả cho đơn này.',
+                } }} Rạp đang chuẩn bị trả lại {{ number_format((float) $waitingPayout->amount, 0, ',', '.') }} đ cho bạn{{ $waitingPayout->method === \App\Models\PaymentRefund::METHOD_CASH ? ' bằng tiền mặt tại quầy' : ' bằng chuyển khoản' }}. Vui lòng liên hệ quầy vé nếu cần hỗ trợ.</p>
             @endif
             @if ($booking->status === 'pending' && $booking->hold_expires_at)
                 <p class="small text-secondary mt-2 mb-0">Giữ ghế đến {{ $booking->hold_expires_at->format('d/m/Y H:i:s') }}</p>

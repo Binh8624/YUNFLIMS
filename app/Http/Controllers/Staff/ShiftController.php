@@ -87,7 +87,7 @@ class ShiftController extends Controller
                 'opened_at' => now(),
                 'opening_cash' => $data['opening_cash'],
             ]);
-        });
+        }, 3);
         $this->log($request, 'staff.shift.open', $shift);
 
         return redirect()->route('staff.shifts.index')->with('success', 'Đã mở ca lúc '.$shift->opened_at->format('H:i').'.');
@@ -158,7 +158,7 @@ class ShiftController extends Controller
                 'handed_to' => $data['handed_to'] ?? null,
                 'note' => $data['note'] ?? null,
             ])->save();
-        });
+        }, 3);
         $this->log($request, 'staff.shift.close', $shift);
 
         return redirect()->route('staff.shifts.show', $shift)->with('success', 'Đã đóng ca. In phiếu bàn giao bên dưới.');

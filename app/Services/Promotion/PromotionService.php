@@ -98,7 +98,7 @@ class PromotionService
             $locked = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
             $this->assertEditable($locked);
             $this->releaseLocked($locked);
-        });
+        }, 3);
     }
 
     /**

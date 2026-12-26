@@ -12,6 +12,8 @@
         <a href="{{ route('admin.promotions.create') }}" class="btn btn-red">Tạo mã giảm giá</a>
     </div>
 
+    @if ($errors->any())<div class="alert alert-danger" role="alert">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
+
     <form method="GET" class="row g-2 mb-4">
         <div class="col-md-5"><input type="search" name="search" value="{{ $filters['search'] ?? '' }}" class="form-control" placeholder="Tìm mã hoặc tên" aria-label="Tìm mã giảm giá"></div>
         <div class="col-md-3">

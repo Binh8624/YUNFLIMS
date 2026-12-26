@@ -27,7 +27,7 @@ class CustomerSchedule
                     ->where('age_rating', '<>', 'C')
                     ->when(
                         ! empty($filters['search']),
-                        fn ($movie) => $movie->where('title', 'like', '%'.trim($filters['search']).'%')
+                        fn ($movie) => $movie->where('title', 'like', \App\Support\SearchText::contains($filters['search']))
                     )
                     ->when(
                         ! empty($filters['movie_id']),

@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\PaymentEvent;
 use App\Models\User;
 use App\Services\Payment\BankTransferGateway;
+use App\Services\Payment\ManualRefunds;
 use App\Services\Payment\PaymentService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -43,7 +44,45 @@ class BankTransferController extends Controller
             ->limit(50)
             ->get();
 
-        return view('staff.transfers.index', compact('waiting', 'expired', 'search'));
+        // Tiền đã vào tài khoản nhưng không khớp số cần trả: hệ thống không tự xác nhận nên phải có người xem.
+        $wrongAmount = PaymentEvent::query()->wrongTransfer()
+            ->whereIn('payment_id', $base()->select('id'))
+            ->with(['payment.booking.user', 'payment.concessionOrder.user'])
+            ->latest('id')
+            ->limit(50)
+            ->get()
+            ->filter(fn (PaymentEvent $event) => $event->receivedAmount() > 0);
+
+        return view('staff.transfers.index', compact('waiting', 'expired', 'wrongAmount', 'search'));
+    }
+
+    /** Khách chuyển sai số tiền: trả lại khoản đã nhận, hoặc ghi nhận đã xử lý xong (khách chuyển bù đủ). */
+    public function resolveWrongAmount(Request $request, PaymentEvent $event, ManualRefunds $refunds)
+    {
+        $user = $request->user();
+        abort_unless($event->payment_id && $this->scoped(Payment::whereKey($event->payment_id), $user)->exists(), 403, 'Đơn này không thuộc rạp hoặc công việc được phân công.');
+        $data = $request->validate(
+            ['action' => ['required', 'in:return,done']],
+            ['action.*' => 'Hãy chọn trả lại tiền hoặc đã xử lý xong.']
+        );
+
+        $data['action'] === 'return'
+            ? $refunds->returnWrongTransfer($event, $user)
+            : $refunds->dismissWrongTransfer($event);
+        AdminActivityLog::create([
+            'actor_id' => $user->id,
+            'action' => 'payment.wrong_amount_'.$data['action'],
+            'subject_type' => 'PaymentEvent',
+            'subject_id' => (string) $event->id,
+            'http_method' => 'POST',
+            'response_status' => 200,
+            'ip_address' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+        ]);
+
+        return redirect()->route('staff.transfers.index')->with('success', $data['action'] === 'return'
+            ? 'Đã đưa khoản tiền vào mục "Trả tiền cho khách". Chuyển trả xong thì bấm "Đã trả" ở mục đó.'
+            : 'Đã ghi nhận khoản tiền này đã xử lý xong.');
     }
 
     public function confirm(Request $request, Payment $payment, PaymentService $payments)

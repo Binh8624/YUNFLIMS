@@ -74,7 +74,7 @@ class ConcessionOrderController extends Controller
             $pricing->persistItems($order, $items);
 
             return [$order, false];
-        });
+        }, 3);
 
         if ($reused) {
             return redirect()->route('concession-orders.show', $order)
@@ -115,12 +115,15 @@ class ConcessionOrderController extends Controller
                 ]);
             }
 
-            $order = ConcessionOrder::query()
+            // Tìm trước rồi mới khóa đúng dòng tìm thấy: khóa khi chưa có đơn nào làm các khách
+            // thêm đồ ăn cùng lúc chờ lẫn nhau (đơn vé đã được khóa ở trên nên không sợ trùng).
+            $orderId = ConcessionOrder::query()
                 ->where('booking_id', $lockedBooking->id)
                 ->where('status', 'pending')
-                ->lockForUpdate()
-                ->latest('id')
-                ->first();
+                ->max('id');
+            $order = $orderId
+                ? ConcessionOrder::query()->whereKey($orderId)->where('status', 'pending')->lockForUpdate()->first()
+                : null;
 
             if ($quantities->isEmpty()) {
                 if ($order) {
@@ -157,7 +160,7 @@ class ConcessionOrderController extends Controller
             $pricing->persistItems($order, $items);
 
             return $order;
-        });
+        }, 3);
 
         // Đồ ăn thay đổi thì tính lại voucher (mã giảm theo % hoặc theo sản phẩm).
         $promotionNotice = app(\App\Services\Promotion\PromotionService::class)
@@ -259,7 +262,7 @@ class ConcessionOrderController extends Controller
             ]);
             app(\App\Services\Booking\BookingReleaser::class)
                 ->closePendingPayments(Payment::where('concession_order_id', $order->id));
-        });
+        }, 3);
 
         return redirect()->route('concession-orders.show', $concessionOrder)
             ->with('success', 'Đã hủy đơn đồ ăn.');

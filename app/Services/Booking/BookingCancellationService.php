@@ -75,7 +75,7 @@ class BookingCancellationService
                     ? 'Đơn đã thanh toán cần quy trình hoàn tiền được duyệt.'
                     : 'Đơn này đã bị hủy hoặc không còn hủy được.',
             ]);
-        });
+        }, 3);
 
         if (! $needsRefund) {
             return self::OUTCOME_RELEASED;

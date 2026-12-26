@@ -23,6 +23,8 @@ use App\Services\Payment\PaymentService;
 use App\Services\Promotion\PromotionService;
 use App\Services\ShowtimeRules;
 use App\Services\SingleSeatRule;
+use App\Services\TicketTypePricing;
+use App\Services\Ticket\DiscountProofs;
 use App\Services\TicketPriceCalculator;
 use App\Support\MovieGenres;
 use Illuminate\Database\Eloquent\Builder;
@@ -155,7 +157,7 @@ class BookingController extends Controller
     {
         $this->expirePendingHolds();
 
-        $filters = $request->validate([
+        $filters = $this->lenientFilters($request, [
             'status' => ['nullable', 'in:upcoming,used,cancelled,pending'],
         ]);
         $query = auth()->user()
@@ -399,8 +401,11 @@ class BookingController extends Controller
                 }
 
                 if ($activeHold) {
-                    $activeHold->bookingSeats()->delete();
-                    foreach ($selectedSeats as $seat) {
+                    // Ghế vẫn được chọn thì giữ nguyên loại vé và ảnh giấy tờ khách đã gửi; chỉ bỏ các ghế khách bỏ chọn.
+                    $currentSeats = $activeHold->bookingSeats()->get();
+                    $dropped = $currentSeats->whereNotIn('seat_id', $selectedIds);
+                    $activeHold->bookingSeats()->whereKey($dropped->modelKeys())->delete();
+                    foreach ($selectedSeats->whereNotIn('id', $currentSeats->pluck('seat_id')) as $seat) {
                         BookingSeat::create([
                             'booking_id' => $activeHold->id,
                             'showtime_id' => $lockedShowtime->id,
@@ -408,6 +413,11 @@ class BookingController extends Controller
                             'price' => $seatPrices[$seat->id],
                             'ticket_code' => BookingSeat::generateTicketCode(),
                         ]);
+                    }
+                    $this->applyKeptTicketTypes($activeHold);
+                    $droppedPhotos = $dropped->pluck('proof_path')->filter()->all();
+                    if ($droppedPhotos !== []) {
+                        DB::afterCommit(fn () => array_map(app(DiscountProofs::class)->delete(...), $droppedPhotos));
                     }
                     // Số ghế đổi thì tổng tiền đổi: tính lại voucher (gỡ mã nếu không còn đủ điều kiện).
                     $promotionNotice = app(PromotionService::class)->recalculate($activeHold, $request->user(), Promotion::CHANNEL_ONLINE);
@@ -422,7 +432,7 @@ class BookingController extends Controller
                     'singleSeatMessage' => null,
                     'hold' => $this->holdPayload($activeHold),
                 ];
-            });
+            }, 3);
         } catch (QueryException $exception) {
             if (! in_array($exception->getCode(), ['23000', '23505'], true)) {
                 throw $exception;
@@ -581,7 +591,7 @@ class BookingController extends Controller
                 $seatPrices = $priceCalculator->pricesForSeats($lockedShowtime, $seats);
                 if ($activeHold) {
                     $booking = $activeHold;
-                    $booking->update(['total_amount' => $seatPrices->sum()]);
+                    $this->applyKeptTicketTypes($booking);
                 } else {
                     $booking = Booking::create([
                         'user_id' => $request->user()->id,
@@ -607,7 +617,7 @@ class BookingController extends Controller
                 }
 
                 return $booking;
-            });
+            }, 3);
 
             return redirect()
                 ->route('bookings.payment', $booking)
@@ -634,7 +644,7 @@ class BookingController extends Controller
             $this->releaser->expireLockedHold($lockedBooking);
 
             return $lockedBooking->fresh();
-        });
+        }, 3);
 
         if ($booking->status !== 'pending') {
             $redirect = redirect()->route('bookings.show', $booking);
@@ -769,7 +779,7 @@ class BookingController extends Controller
             $confirmation->confirmPaid($lockedBooking, self::MOCK_PAYMENT_METHOD, $reference);
 
             return null;
-        });
+        }, 3);
 
         $redirect = redirect()->route('bookings.show', $booking);
 
@@ -802,7 +812,7 @@ class BookingController extends Controller
             $confirmation->confirmPaid($locked, 'free', 'YF-FREE-'.strtoupper(\Illuminate\Support\Str::random(10)));
 
             return null;
-        });
+        }, 3);
 
         $redirect = redirect()->route('bookings.show', $booking);
 
@@ -938,6 +948,28 @@ class BookingController extends Controller
             ->where('status', 'pending')
             ->occupyingSeats()
             ->count();
+    }
+
+    /**
+     * Tính lại tiền theo loại vé khách đã chọn cho từng ghế. Bỏ ghế người lớn mà chỉ còn vé trẻ em,
+     * hoặc loại vé không còn áp dụng, thì ghế đó trở về vé người lớn để khách chọn lại.
+     */
+    private function applyKeptTicketTypes(Booking $booking): void
+    {
+        $pricing = app(TicketTypePricing::class);
+        $booking->unsetRelation('bookingSeats')->load(['showtime.movie', 'bookingSeats.seat']);
+        $choices = $pricing->choicesForSeats($booking->showtime, $booking->bookingSeats->pluck('seat')->filter()->values());
+        $types = $booking->bookingSeats
+            ->mapWithKeys(fn (BookingSeat $bookingSeat) => [
+                $bookingSeat->seat_id => isset($choices[$bookingSeat->seat_id][$bookingSeat->ticket_type])
+                    ? $bookingSeat->ticket_type
+                    : TicketTypePricing::ADULT,
+            ])
+            ->all();
+        if (array_unique(array_values($types)) === [TicketTypePricing::CHILD]) {
+            $types = [];
+        }
+        $pricing->applyToBooking($booking, $types);
     }
 
     private function activeHold(int $userId, int $showtimeId, bool $lock = false): ?Booking

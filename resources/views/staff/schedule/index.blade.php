@@ -11,6 +11,8 @@
         </div>
     </div>
 
+    @if ($errors->any())<div class="alert alert-danger" role="alert">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
+
     <form method="GET" class="row g-2 align-items-end mb-4">
         <div class="col-sm-3">
             <label for="date" class="form-label small text-secondary">Ngày</label>

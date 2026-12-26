@@ -13,6 +13,8 @@ class PaymentEvent extends Model
     public const OUTCOME_INVALID_SIGNATURE = 'invalid_signature';
     public const OUTCOME_ORDER_NOT_FOUND = 'order_not_found';
     public const OUTCOME_INVALID_AMOUNT = 'invalid_amount';
+    /** Tiền chuyển sai số đã được nhân viên xử lý xong. */
+    public const OUTCOME_AMOUNT_RESOLVED = 'amount_resolved';
     public const OUTCOME_PENDING = 'pending';
     public const OUTCOME_LATE_SUCCESS = 'late_success';
 
@@ -36,6 +38,21 @@ class PaymentEvent extends Model
             'raw_payload' => 'array',
             'processed_at' => 'datetime',
         ];
+    }
+
+    /** Khách chuyển khoản thật nhưng sai số tiền, chưa ai xử lý. */
+    public function scopeWrongTransfer($query)
+    {
+        return $query->where('gateway', \App\Services\Payment\BankTransferGateway::NAME)
+            ->where('signature_valid', true)
+            ->where('outcome', self::OUTCOME_INVALID_AMOUNT)
+            ->whereNotNull('payment_id');
+    }
+
+    /** Số tiền thật đã vào tài khoản (báo có của ngân hàng). */
+    public function receivedAmount(): float
+    {
+        return max(0, round((float) ($this->raw_payload['transferAmount'] ?? 0), 2));
     }
 
     public function payment(): BelongsTo

@@ -260,6 +260,7 @@ class PricingRuleController extends Controller
             'holiday_date' => [
                 'required',
                 'date',
+                new \App\Rules\CalendarDate,
                 'after_or_equal:'.now()->subYear()->toDateString(),
                 'before_or_equal:'.now()->addYears(5)->toDateString(),
                 'unique:pricing_holidays,holiday_date',
@@ -314,8 +315,8 @@ class PricingRuleController extends Controller
                 ]),
             ],
             'amount' => ['required', 'numeric', 'min:0', 'max:'.\App\Support\PriceLimits::BASE_MAX],
-            'valid_from' => ['nullable', 'date', 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYears(5)->toDateString()],
-            'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from', 'after_or_equal:today', 'before_or_equal:'.now()->addYears(5)->toDateString()],
+            'valid_from' => ['nullable', 'date', new \App\Rules\CalendarDate, 'after_or_equal:'.now()->subYear()->toDateString(), 'before_or_equal:'.now()->addYears(5)->toDateString()],
+            'valid_until' => ['nullable', 'date', new \App\Rules\CalendarDate, 'after_or_equal:valid_from', 'after_or_equal:today', 'before_or_equal:'.now()->addYears(5)->toDateString()],
             'priority' => ['required', 'integer', 'min:0', 'max:65535'],
             'is_active' => ['required', 'boolean'],
         ], [

@@ -139,6 +139,19 @@ class PosController extends Controller
             ->filter(fn (int $quantity) => $quantity > 0)
             ->sortKeys();
 
+        // Bấm bán hai lần (mạng chậm): mở lại đơn đã tạo. Không khóa dòng ở đây vì khóa một dòng chưa có
+        // làm hai quầy bán cùng lúc chờ lẫn nhau; bấm trùng đúng cùng lúc đã có khóa duy nhất trong kho dữ liệu chặn.
+        $existing = Booking::query()->where('pos_request_key', $validated['pos_request_key'])->first();
+        if ($existing) {
+            if ((int) $existing->sold_by !== (int) $user->id) {
+                throw ValidationException::withMessages([
+                    'booking' => 'Mã yêu cầu này đã được một nhân viên khác sử dụng.',
+                ]);
+            }
+
+            return $this->soldResponse($existing);
+        }
+
         try {
             $booking = DB::transaction(function () use (
                 $validated,
@@ -148,25 +161,18 @@ class PosController extends Controller
                 $singleSeatRule,
                 $concessionPricing
             ) {
-                $existing = Booking::query()
-                    ->where('pos_request_key', $validated['pos_request_key'])
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($existing) {
-                    if ($existing->sold_by !== $user->id) {
-                        throw ValidationException::withMessages([
-                            'booking' => 'Mã yêu cầu này đã được một nhân viên khác sử dụng.',
-                        ]);
-                    }
-
-                    return $existing;
-                }
-
                 $showtime = Showtime::query()
                     ->whereKey($validated['showtime_id'])
                     ->lockForUpdate()
                     ->firstOrFail();
+                // Lần bấm trùng vừa chờ lần đầu bán xong: trả lại đúng đơn đó.
+                $sold = Booking::query()
+                    ->where('pos_request_key', $validated['pos_request_key'])
+                    ->where('sold_by', $user->id)
+                    ->first();
+                if ($sold) {
+                    return $sold;
+                }
                 $showtime->load(['movie.format', 'movie.formats', 'room.cinema', 'room.format', 'room.formats', 'format']);
 
                 if (
@@ -304,7 +310,7 @@ class PosController extends Controller
                 ]);
 
                 return $booking;
-            });
+            }, 3);
         } catch (QueryException $exception) {
             if (! in_array($exception->getCode(), ['23000', '23505'], true)) {
                 throw $exception;
@@ -319,6 +325,11 @@ class PosController extends Controller
             }
         }
 
+        return $this->soldResponse($booking);
+    }
+
+    private function soldResponse(Booking $booking)
+    {
         return redirect()->route('staff.bookings.show', $booking)
             ->with('print_tickets', true)
             ->with('success', 'Đã bán vé tại quầy và ghi nhận thanh toán tiền mặt. Đang mở trang in vé giấy.');

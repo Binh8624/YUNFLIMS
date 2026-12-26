@@ -137,7 +137,7 @@ class LoyaltyService
             ]);
 
             return $promotion;
-        });
+        }, 3);
     }
 
     /** Thông tin hạng hiện tại và khoảng cách tới hạng kế tiếp. */
@@ -208,7 +208,7 @@ class LoyaltyService
                 'source' => 'birthday',
                 'is_active' => true,
             ]);
-        });
+        }, 3);
     }
 
     private function uniqueVoucherCode(): string

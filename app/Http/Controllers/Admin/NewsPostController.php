@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\NewsPost;
+use App\Rules\CalendarDate;
 use App\Services\NewsImages;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -101,11 +102,16 @@ class NewsPostController extends Controller
             'type' => ['required', Rule::in(array_keys(NewsPost::typeOptions()))],
             'title' => ['required', 'string', 'max:150'],
             'summary' => ['required', 'string', 'max:300'],
-            'content' => ['required', 'string', 'max:20000'],
+            'content' => ['required', 'string', 'max:20000', function (string $attribute, mixed $value, \Closure $fail) {
+                // Biểu tượng cảm xúc chiếm nhiều chỗ hơn chữ thường nên có thể đầy ô lưu dù chưa tới 20.000 ký tự.
+                if (strlen((string) $value) > NewsPost::MAX_CONTENT_BYTES) {
+                    $fail('Nội dung quá dài so với chỗ lưu. Hãy bớt chữ hoặc bớt biểu tượng cảm xúc.');
+                }
+            }],
             'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.NewsImages::MAX_KB],
-            'event_starts_on' => ['nullable', 'date'],
-            'event_ends_on' => ['nullable', 'date', 'after_or_equal:event_starts_on'],
-            'published_at' => ['nullable', 'date'],
+            'event_starts_on' => ['nullable', 'date', new CalendarDate],
+            'event_ends_on' => ['nullable', 'date', new CalendarDate, 'after_or_equal:event_starts_on'],
+            'published_at' => ['nullable', 'date', new CalendarDate],
         ], [
             'image.mimes' => 'Ảnh phải là tệp JPG, PNG hoặc WEBP.',
             'image.max' => 'Ảnh nặng tối đa 5 MB.',

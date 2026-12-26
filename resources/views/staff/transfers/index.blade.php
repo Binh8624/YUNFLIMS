@@ -33,6 +33,51 @@
         </div>
     </form>
 
+    @if ($wrongAmount->isNotEmpty())
+        <h2 class="h5 mt-4 mb-2">Khách chuyển sai số tiền</h2>
+        <p class="small text-secondary">Tiền đã vào tài khoản của rạp nhưng không đúng số cần trả nên đơn chưa được xác nhận. Nếu khách chuyển bù cho đủ, bấm "Đã nhận tiền" ở đơn đó bên dưới rồi bấm "Đã xử lý xong" ở đây. Nếu không, bấm "Trả lại khách".</p>
+        <div class="table-responsive cinema-panel mb-4">
+            <table class="table table-cards table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Nội dung chuyển khoản</th>
+                        <th class="text-end">Đã nhận</th>
+                        <th class="text-end">Cần trả</th>
+                        <th>Đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Lúc</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($wrongAmount as $event)
+                        @php
+                            $customer = $event->payment->booking?->user ?? $event->payment->concessionOrder?->user;
+                            $received = number_format($event->receivedAmount(), 0, ',', '.');
+                        @endphp
+                        <tr>
+                            <td><strong class="text-warning">{{ \App\Services\Payment\BankTransferGateway::transferContent($event->payment) }}</strong></td>
+                            <td class="text-end fw-bold text-nowrap">{{ $received }} đ</td>
+                            <td class="text-end text-nowrap">{{ number_format((float) $event->payment->amount, 0, ',', '.') }} đ</td>
+                            <td>{{ $event->payment->booking ? 'Vé '.$event->payment->booking->booking_code : 'Đồ ăn '.$event->payment->concessionOrder?->order_code }}</td>
+                            <td>{{ $customer?->name ?? '—' }}<br><span class="small text-secondary">{{ $customer?->phone }}</span></td>
+                            <td>{{ $event->created_at?->format('H:i d/m/Y') }}</td>
+                            <td class="text-end">
+                                <form method="POST" action="{{ route('staff.transfers.wrong-amount', $event) }}" class="d-flex flex-wrap justify-content-end gap-2">
+                                    @csrf
+                                    <button type="submit" name="action" value="return" class="btn btn-sm btn-warning"
+                                            onclick="return confirm('Đưa {{ $received }} đ vào mục Trả tiền cho khách?')">Trả lại khách</button>
+                                    <button type="submit" name="action" value="done" class="btn btn-sm btn-outline-light"
+                                            onclick="return confirm('Khoản {{ $received }} đ này đã xử lý xong, không cần trả lại khách?')">Đã xử lý xong</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
     @php
         $rows = [
             ['title' => 'Đang chờ tiền về', 'items' => $waiting, 'empty' => 'Không có khách nào đang chờ xác nhận chuyển khoản.', 'late' => false],
